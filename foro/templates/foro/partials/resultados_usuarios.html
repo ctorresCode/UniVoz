@@ -1,28 +1,25 @@
+{% load univoz %}
 {% if query %}
-    <div class="flex flex-col gap-3">
+    <div class="grid gap-3 sm:grid-cols-2">
         {% for usuario in usuarios %}
-            <a href="{% url 'perfil_usuario' usuario.username %}" class="flex items-center gap-4 bg-white p-4 rounded-2xl shadow-sm hover:shadow-md border border-gray-100 transition-all cursor-pointer group">
-                {% if usuario.avatar %}
-                    <img loading="lazy" decoding="async" src="{{ usuario.avatar.url }}" class="w-14 h-14 rounded-full object-cover ring-2 ring-transparent group-hover:ring-[#093D77]/20 transition-all">
-                {% else %}
-                    <div class="w-14 h-14 rounded-full bg-[#093D77] text-white flex items-center justify-center font-extrabold text-xl uppercase shadow-sm">
-                        {{ usuario.username|make_list|first }}
-                    </div>
-                {% endif %}
-                <div class="flex flex-col">
-                    <span class="font-extrabold text-[#2B2B2B] text-lg group-hover:text-[#093D77] transition-colors">{{ usuario.username }}</span>
-                    <span class="text-[#3A7CA5] text-sm font-semibold">@{{ usuario.username|lower }}</span>
-                </div>
+            <a href="{% url 'perfil_usuario' usuario.username %}" class="uv-card-sm uv-card-hover flex items-center gap-3 p-3">
+                <span class="uv-avatar h-12 w-12 text-lg">
+                    {% if usuario.avatar %}<img loading="lazy" decoding="async" src="{{ usuario.avatar.url }}" alt="">{% else %}{{ usuario.username|inicial }}{% endif %}
+                </span>
+                <span class="min-w-0">
+                    <span class="block truncate font-extrabold">{{ usuario.username }}</span>
+                    <span class="block truncate text-xs font-semibold text-tinta-suave">@{{ usuario.username|lower }}</span>
+                </span>
+                <svg class="ml-auto h-4 w-4 flex-shrink-0 text-tinta-suave" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
             </a>
         {% empty %}
-            <div class="py-16 text-center bg-white rounded-3xl border border-gray-100 shadow-sm mt-4">
-                <p class="text-[#2B2B2B] font-extrabold text-xl mb-2">Campus vacío para "{{ query }}"</p>
-                <p class="text-[#3A7CA5] text-sm font-medium">Revisa la ortografía o intenta otro nombre.</p>
+            <div class="col-span-full rounded-[22px] border-2 border-dashed border-tinta/30 px-6 py-12 text-center">
+                <span class="uv-icono-sticker bg-cielo-claro">{% icono 'buscar' %}</span>
+                <p class="mt-2 font-extrabold">Nadie se llama “{{ query }}” por aquí</p>
+                <p class="text-sm font-semibold text-tinta-suave">Revisa cómo se escribe o prueba con otro nombre.</p>
             </div>
         {% endfor %}
     </div>
 {% else %}
-    <div class="py-20 text-center">
-        <p class="text-[#3A7CA5] font-bold text-lg">Busca a un compañero para ver su perfil.</p>
-    </div>
+    <div class="py-10 text-center text-sm font-bold text-tinta-suave">Escribe arriba para empezar a buscar.</div>
 {% endif %}

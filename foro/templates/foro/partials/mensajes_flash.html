@@ -1,0 +1,7 @@
+{% if messages %}
+    <div class="mb-5 flex flex-col gap-2" role="status">
+        {% for message in messages %}
+            <div class="uv-card-sm px-4 py-3 text-sm font-bold {% if message.tags == 'error' %}bg-coral-claro text-coral{% else %}bg-menta-claro text-tinta{% endif %}">{{ message }}</div>
+        {% endfor %}
+    </div>
+{% endif %}

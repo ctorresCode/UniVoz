@@ -10,8 +10,14 @@ from foro.notificaciones import contadores_usuario
 CLAVE_AVISOS_ACTIVOS = 'avisos_activos_ids'
 
 
+def _autenticado(request):
+    # Peticiones que fallan antes del middleware de autenticación (p. ej. un 400) no tienen .user
+    usuario = getattr(request, 'user', None)
+    return usuario is not None and usuario.is_authenticated
+
+
 def notificaciones_sin_leer(request):
-    if not request.user.is_authenticated:
+    if not _autenticado(request):
         return {'total_notificaciones_sin_leer': 0, 'total_mensajes_sin_leer': 0}
 
     # Perezoso: solo se consulta si la plantilla usa los contadores, y ambos salen de UNA consulta.
@@ -52,7 +58,7 @@ def ids_avisos_activos():
 
 
 def avisos_globales(request):
-    if not request.user.is_authenticated:
+    if not _autenticado(request):
         return {'avisos_pendientes': []}
 
     def pendientes():

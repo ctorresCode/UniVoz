@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{# Estructura común de las páginas internas: barra superior, contenido y dock móvil. #}
+
+{% block body_class %}uv-fondo antialiased{% endblock %}
+
+{% block content %}
+    {% include 'foro/partials/sidebar.html' %}
+
+    <div class="mx-auto w-full max-w-6xl px-4 pb-32 pt-5 sm:px-6 md:pb-14 md:pt-8">
+        {% block app %}{% endblock %}
+    </div>
+
+    {% block dock %}{% include 'foro/partials/dock.html' %}{% endblock %}
+{% endblock %}

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="UniVoz">
+  <!-- Bocadillo: sombra sólida + pegatina amarilla con borde de tinta -->
+  <path d="M18 18h24a12 12 0 0 1 12 12v8a12 12 0 0 1-12 12H27l-10 9v-9.6A12 12 0 0 1 6 38v-8a12 12 0 0 1 12-12z" transform="translate(3.5 3.5)" fill="#0f1b3d"/>
+  <path d="M18 18h24a12 12 0 0 1 12 12v8a12 12 0 0 1-12 12H27l-10 9v-9.6A12 12 0 0 1 6 38v-8a12 12 0 0 1 12-12z" fill="#ffd23f" stroke="#0f1b3d" stroke-width="3" stroke-linejoin="round"/>
+  <!-- "Escribiendo..." -->
+  <circle cx="20" cy="35" r="3.2" fill="#0f1b3d"/>
+  <circle cx="30" cy="35" r="3.2" fill="#0f1b3d"/>
+  <circle cx="40" cy="35" r="3.2" fill="#0f1b3d"/>
+  <!-- Birrete -->
+  <path d="M18 14.5v5.5c0 2.3 5.4 4.5 12 4.5s12-2.2 12-4.5v-5.5" fill="#1f5bff" stroke="#0f1b3d" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M30 3.5 51 12 30 20.5 9 12z" fill="#0f1b3d" stroke="#0f1b3d" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M51 12v5.5" stroke="#0f1b3d" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="51" cy="19.6" r="2.8" fill="#ffd23f" stroke="#0f1b3d" stroke-width="2"/>
+</svg>

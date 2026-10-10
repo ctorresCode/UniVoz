@@ -1,0 +1,13 @@
+{# Botón "volver" + título de página. Parámetros: url, texto, titulo (opcional), subtitulo (opcional) #}
+<div class="mb-6 flex flex-wrap items-center gap-x-4 gap-y-3">
+    <a href="{{ url }}" class="uv-btn uv-btn-sm">
+        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+        {{ texto }}
+    </a>
+    {% if titulo %}
+    <div class="min-w-0">
+        <h1 class="uv-titulo truncate text-2xl sm:text-3xl">{{ titulo }}</h1>
+        {% if subtitulo %}<p class="text-sm font-semibold text-tinta-suave">{{ subtitulo }}</p>{% endif %}
+    </div>
+    {% endif %}
+</div>

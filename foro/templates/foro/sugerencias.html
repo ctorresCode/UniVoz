@@ -1,50 +1,38 @@
-{% extends 'base.html' %} 
-{% block title %} Sugerencias {% endblock %} 
+{% extends 'foro/app_base.html' %}
+{% load univoz %}
+{% block title %} Buzón de ideas · UniVoz {% endblock %}
 
-{% block content %}
-<style>
-    body { font-family: 'Plus Jakarta Sans', sans-serif; }
-</style>
+{% block app %}
+<section class="mb-8 grid items-end gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
+    <div>
+        <span class="uv-chip uv-uni-2">Buzón de ideas</span>
+        <h1 class="uv-titulo mt-3 text-4xl sm:text-5xl">UniVoz lo <span class="uv-subrayado">construimos juntos</span></h1>
+        <p class="mt-3 max-w-md text-[15px] font-semibold text-tinta-suave">Pega tu idea en el corcho. Las más apoyadas son las primeras que hacemos realidad.</p>
+    </div>
 
-<div class="min-h-screen flex justify-center mx-auto max-w-7xl px-0 md:px-4">
-    {% include 'foro/partials/sidebar.html' %}
-
-    <main class="flex-1 max-w-2xl w-full mx-auto mt-6 md:mt-10 px-4 md:px-0 pb-20 md:pb-0">
-        <div class="mb-6">
-            <h1 class="text-2xl font-bold text-gray-900">Buzón de Sugerencias</h1>
-            <p class="text-gray-500 text-sm mt-1">Ayúdanos a mejorar. Deja tus ideas o comentarios abajo.</p>
+    <form method="POST" action="{% url 'sugerencias' %}" class="uv-nota uv-nota-0 uv-cinta p-5 pt-6">
+        {% csrf_token %}
+        <label for="id_contenido" class="text-xs font-extrabold uppercase tracking-wider text-tinta/70">Tu idea</label>
+        <textarea name="contenido" id="id_contenido" rows="3" maxlength="1000" required
+                  placeholder="Me encantaría que UniVoz tuviera…"
+                  class="mt-1 w-full resize-none border-none bg-transparent p-0 text-[17px] font-semibold leading-relaxed text-tinta placeholder-tinta/45 outline-none focus:ring-0"></textarea>
+        {% for error in form.contenido.errors %}<p class="text-xs font-bold text-coral">{{ error }}</p>{% endfor %}
+        <div class="mt-3 flex justify-end border-t-2 border-dashed border-tinta/25 pt-3">
+            <button type="submit" class="uv-btn uv-btn-tinta">{% icono 'chincheta' 'h-4 w-4' %} Pegar en el corcho</button>
         </div>
+    </form>
+</section>
 
-        <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 mb-8">
-            <form method="POST" action="{% url 'sugerencias' %}">
-                {% csrf_token %}
-                <div class="flex items-start gap-4">
-                    <div class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0">
-                        <svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path></svg>
-                    </div>
-                    <div class="flex-1">
-                        <textarea name="contenido" rows="3" class="w-full bg-transparent border-0 focus:ring-0 resize-none placeholder-gray-400 text-gray-900 text-lg p-0 outline-none" placeholder="¿Qué te gustaría sugerir para la plataforma?" required></textarea>
-                    </div>
-                </div>
-                <div class="flex justify-end mt-4 pt-3 border-t border-gray-100">
-                    <button type="submit" class="bg-blue-900 hover:bg-blue-800 text-white font-medium py-2 px-6 rounded-full transition-colors text-sm cursor-pointer">
-                        Enviar sugerencia
-                    </button>
-                </div>
-            </form>
+<div id="lista-sugerencias" class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+    {% for sugerencia in sugerencias %}
+        {% include 'foro/partials/tarjeta_sugerencia.html' %}
+    {% empty %}
+        <div id="vacio-sugerencias" class="col-span-full rounded-[22px] border-2 border-dashed border-tinta/30 py-16 text-center">
+            <span class="uv-icono-sticker bg-sol-claro">{% icono 'chincheta' %}</span>
+            <p class="mt-2 font-extrabold">El corcho está vacío</p>
+            <p class="text-sm font-semibold text-tinta-suave">¡Sé la primera persona en aportar una idea!</p>
         </div>
-
-        <div id="lista-sugerencias" class="space-y-4">
-            {% for sugerencia in sugerencias %}
-                {% include 'foro/partials/tarjeta_sugerencia.html' %}
-            {% empty %}
-                <div id="vacio-sugerencias" class="text-center py-10 bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-                    <p class="text-gray-500">Aún no hay sugerencias. ¡Sé el primero en aportar una idea!</p>
-                </div>
-            {% endfor %}
-        </div>
-    </main>
-
+    {% endfor %}
 </div>
 
 <script>

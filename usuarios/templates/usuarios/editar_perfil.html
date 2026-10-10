@@ -1,136 +1,80 @@
-{% extends 'base.html' %} 
-{% block title %} Editar Perfil {% endblock %} 
+{% extends 'foro/app_base.html' %}
+{% load univoz %}
+{% block title %} Editar perfil · UniVoz {% endblock %}
 
-{% block content %}
-<style>
-    body { font-family: 'Plus Jakarta Sans', sans-serif; }
-    
-    .image-upload-overlay {
-        background-color: rgba(9, 61, 119, 0.4);
-        transition: all 0.3s ease;
-        backdrop-filter: blur(2px);
-    }
-    .image-upload-overlay:hover {
-        background-color: rgba(9, 61, 119, 0.6);
-        backdrop-filter: blur(4px);
-    }
-</style>
+{% block app %}
+<div class="mx-auto max-w-2xl">
+    {% url 'perfil_usuario' request.user.username as url_perfil %}
+    {% include 'foro/partials/volver.html' with url=url_perfil texto="Mi carnet" titulo="Editar perfil" %}
 
-<div class="min-h-screen flex justify-center mx-auto max-w-7xl px-0 md:px-4">
-    {% include 'foro/partials/sidebar.html' %}
+    <form id="edit-profile-form" method="POST" enctype="multipart/form-data" class="uv-card overflow-hidden">
+        {% csrf_token %}
 
-    <main class="w-full md:flex-1 md:max-w-2xl min-h-screen md:px-6 pb-24 md:pb-8 flex flex-col relative">
-        
-        <div class="sticky top-0 z-30 bg-[#F8F9FA]/90 backdrop-blur-md px-4 py-4 flex items-center justify-between">
-            <div class="flex items-center gap-4">
-                <a href="{% url 'perfil_usuario' request.user.username %}" class="p-2.5 rounded-full bg-white shadow-sm hover:bg-[#093D77] hover:text-white text-[#2B2B2B] transition-all cursor-pointer">
-                    <svg viewBox="0 0 24 24" aria-hidden="true" class="w-5 h-5 fill-current">
-                        <g><path d="M7.414 13l5.043 5.04-1.414 1.42L3.586 12l7.457-7.46 1.414 1.42L7.414 11H21v2H7.414z"></path></g>
-                    </svg>
-                </a>
-                <h2 class="text-2xl font-black text-[#2B2B2B] tracking-tight">Editar perfil</h2>
-            </div>
-            <button type="submit" form="edit-profile-form" class="px-6 py-2 bg-[#093D77] text-white rounded-full font-bold text-sm hover:bg-[#3A7CA5] shadow-md shadow-[#093D77]/20 transition-all active:scale-95 cursor-pointer">
-                Guardar
-            </button>
+        <div id="bannerContainer" class="group relative h-36 border-b-2 border-tinta sm:h-44 {{ request.user.universidad|uni_color }}">
+            {% if request.user.banner %}
+                <img src="{{ request.user.banner.url }}" alt="Banner" class="h-full w-full object-cover">
+            {% endif %}
+            <label class="absolute right-3 top-3 inline-flex cursor-pointer items-center gap-2 rounded-full border-2 border-tinta bg-white px-3 py-1.5 text-xs font-extrabold shadow-[2px_2px_0_var(--color-tinta)] transition-transform hover:-translate-y-px">
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.66-.9l.82-1.2A2 2 0 0110.07 4h3.86a2 2 0 011.66.9l.82 1.2a2 2 0 001.66.9H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                Cambiar portada
+                <input type="file" name="banner" id="id_banner" accept="image/*" class="hidden">
+            </label>
         </div>
 
-        <form id="edit-profile-form" method="POST" enctype="multipart/form-data" class="bg-white md:mt-2 md:rounded-3xl shadow-sm border border-gray-100 flex flex-col overflow-hidden mb-6">
-            {% csrf_token %}
-
-            <div id="bannerContainer" class="relative w-full h-40 bg-[#093D77]/10 group z-10">
-                {% if request.user.banner %}
-                    <img src="{{ request.user.banner.url }}" alt="Banner" class="w-full h-full object-cover">
+        <div class="px-5 pb-7 sm:px-7">
+            <div id="avatarContainer" class="group relative -mt-12 mb-6 h-24 w-24 rotate-[-3deg] overflow-hidden rounded-[30%] border-2 border-tinta bg-azul shadow-[4px_4px_0_var(--color-tinta)] sm:h-28 sm:w-28">
+                {% if request.user.avatar %}
+                    <img src="{{ request.user.avatar.url }}" alt="Avatar" class="h-full w-full object-cover">
+                {% else %}
+                    <div class="avatar-placeholder uv-titulo flex h-full w-full items-center justify-center text-4xl text-white">{{ request.user.username|inicial }}</div>
                 {% endif %}
-                <label class="absolute inset-0 flex items-center justify-center image-upload-overlay opacity-0 group-hover:opacity-100 cursor-pointer">
-                    <div class="p-3 rounded-full bg-white/20 text-white hover:bg-white/30 transition-colors shadow-sm">
-                        <svg viewBox="0 0 24 24" aria-hidden="true" class="w-7 h-7 fill-current">
-                            <g><path d="M9.697 3H11v2h-.697l-3 2H5c-.276 0-.5.224-.5.5v11c0 .276.224.5.5.5h14c.276 0 .5-.224.5-.5V10h2v8.5c0 1.381-1.119 2.5-2.5 2.5H5c-1.381 0-2.5-1.119-2.5-2.5v-11C2.5 6.119 3.619 5 5 5h1.697l3-2zM12 10.5c-1.105 0-2 .895-2 2s.895 2 2 2 2-.895 2-2-.895-2-2-2zm-4 2c0-2.209 1.791-4 4-4s4 1.791 4 4-1.791 4-4 4-4-1.791-4-4zM17 2c0 1.657-1.343 3-3 3v1c1.657 0 3 1.343 3 3h1c0-1.657 1.343-3 3-3V5c-1.657 0-3-1.343-3-3h-1z"></path></g>
-                        </svg>
-                    </div>
-                    <input type="file" name="banner" id="id_banner" accept="image/*" class="hidden">
+                <label class="absolute inset-0 flex cursor-pointer items-center justify-center bg-tinta/0 text-white opacity-0 transition-all group-hover:bg-tinta/50 group-hover:opacity-100 focus-within:opacity-100" title="Cambiar foto">
+                    <svg class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.66-.9l.82-1.2A2 2 0 0110.07 4h3.86a2 2 0 011.66.9l.82 1.2a2 2 0 001.66.9H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    <span class="sr-only">Cambiar foto de perfil</span>
+                    <input type="file" name="avatar" id="id_avatar" accept="image/*" class="hidden">
                 </label>
             </div>
 
-            <div class="relative px-6 pb-8">
-                <div id="avatarContainer" class="relative -mt-16 mb-6 w-32 h-32 rounded-full border-4 border-white bg-[#093D77] overflow-hidden group z-20 shadow-md">
-                    {% if request.user.avatar %}
-                        <img src="{{ request.user.avatar.url }}" loading="lazy" alt="Avatar" class="w-full h-full object-cover">
-                    {% else %}
-                        <div class="avatar-placeholder w-full h-full flex items-center justify-center text-white font-black text-4xl uppercase">
-                            {{ request.user.username|make_list|first }}
-                        </div>
-                    {% endif %}
-                    <label class="absolute inset-0 flex items-center justify-center image-upload-overlay opacity-0 group-hover:opacity-100 cursor-pointer">
-                        <div class="p-3 rounded-full bg-white/20 text-white hover:bg-white/30 transition-colors shadow-sm">
-                            <svg viewBox="0 0 24 24" aria-hidden="true" class="w-6 h-6 fill-current">
-                                <g><path d="M9.697 3H11v2h-.697l-3 2H5c-.276 0-.5.224-.5.5v11c0 .276.224.5.5.5h14c.276 0 .5-.224.5-.5V10h2v8.5c0 1.381-1.119 2.5-2.5 2.5H5c-1.381 0-2.5-1.119-2.5-2.5v-11C2.5 6.119 3.619 5 5 5h1.697l3-2zM12 10.5c-1.105 0-2 .895-2 2s.895 2 2 2 2-.895 2-2-.895-2-2-2zm-4 2c0-2.209 1.791-4 4-4s4 1.791 4 4-1.791 4-4 4-4-1.791-4-4z"></path></g>
-                            </svg>
-                        </div>
-                        <input type="file" name="avatar" id="id_avatar" accept="image/*" class="hidden">
-                    </label>
-                </div>
-
-                <div class="flex flex-col gap-5">
-                    <div class="relative bg-[#F8F9FA] border border-gray-200 rounded-2xl focus-within:border-[#3A7CA5] focus-within:ring-1 focus-within:ring-[#3A7CA5] transition-all px-4 pt-6 pb-2 shadow-inner">
-                        <label for="id_username" class="absolute top-2 left-4 text-[11px] font-bold text-[#3A7CA5] uppercase tracking-wider transition-all">Nombre</label>
-                        <input type="text" name="username" id="id_username" 
-                               value="{{ form.username.value|default_if_none:'' }}" 
-                               class="w-full bg-transparent text-[#2B2B2B] outline-none text-[15px] font-medium" 
-                               required>
-                    </div>
-
-                    <div>
-                        <div class="relative bg-[#F8F9FA] border border-gray-200 rounded-2xl focus-within:border-[#3A7CA5] focus-within:ring-1 focus-within:ring-[#3A7CA5] transition-all px-4 pt-6 pb-2 shadow-inner">
-                            <label for="id_email" class="absolute top-2 left-4 text-[11px] font-bold text-[#3A7CA5] uppercase tracking-wider transition-all">Correo electrónico</label>
-                            <input type="email" name="email" id="id_email" 
-                                   value="{{ form.email.value|default_if_none:'' }}" 
-                                   class="w-full bg-transparent text-[#2B2B2B] outline-none text-[15px] font-medium"
-                                   placeholder="tu-correo@ejemplo.com">
-                        </div>
-                        <p class="text-[12px] font-medium text-gray-500 ml-2 mt-1">Opcional. Te servirá para recuperar tu contraseña si la olvidas. Si lo cambias, te enviaremos un código para confirmarlo.</p>
-                        {% if request.user.email_pendiente %}
-                            <p class="text-[12px] font-semibold text-[#DAA520] ml-2 mt-1">
-                                Pendiente de confirmar: {{ request.user.email_pendiente }} ·
-                                <a href="{% url 'confirmar_email' %}" class="underline">introducir código</a>
-                            </p>
-                        {% endif %}
-                    </div>
-
-                    <div class="relative bg-[#F8F9FA] border border-gray-200 rounded-2xl focus-within:border-[#3A7CA5] focus-within:ring-1 focus-within:ring-[#3A7CA5] transition-all px-4 pt-6 pb-2 shadow-inner">
-                        <label for="id_descripcion" class="absolute top-2 left-4 text-[11px] font-bold text-[#3A7CA5] uppercase tracking-wider transition-all">Biografía</label>
-                        <textarea name="descripcion" id="id_descripcion" rows="3" maxlength="500" 
-                                  class="w-full bg-transparent text-[#2B2B2B] outline-none text-[15px] font-medium resize-none leading-relaxed">{{ form.descripcion.value|default_if_none:'' }}</textarea>
-                    </div>
-                </div>
-            </div>
-
             {% if form.errors %}
-                <div class="px-6 pb-6">
-                    <div class="bg-red-50 border border-red-100 rounded-2xl p-4">
-                        {% for field in form %}
-                            {% for error in field.errors %}
-                                <p class="text-red-600 text-sm font-semibold mb-1 flex items-center gap-2">
-                                    <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
-                                    {{ error }}
-                                </p>
-                            {% endfor %}
-                        {% endfor %}
-                        {% for error in form.non_field_errors %}
-                            <p class="text-red-600 text-sm font-semibold mb-1 flex items-center gap-2">
-                                <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
-                                {{ error }}
-                            </p>
-                        {% endfor %}
-                    </div>
+                <div class="mb-5 rounded-2xl border-2 border-coral bg-coral-claro p-4" role="alert">
+                    {% for field in form %}{% for error in field.errors %}<p class="text-sm font-bold text-coral">{{ error }}</p>{% endfor %}{% endfor %}
+                    {% for error in form.non_field_errors %}<p class="text-sm font-bold text-coral">{{ error }}</p>{% endfor %}
                 </div>
             {% endif %}
 
-        </form>
-    </main>
+            <div class="flex flex-col gap-5">
+                <div>
+                    <label for="id_username" class="mb-2 block text-sm font-extrabold">Nombre de usuario</label>
+                    <div class="relative">
+                        <span class="pointer-events-none absolute inset-y-0 left-4 flex items-center font-extrabold text-tinta-suave">@</span>
+                        <input type="text" name="username" id="id_username" required maxlength="150" value="{{ form.username.value|default_if_none:'' }}" class="uv-input pl-9">
+                    </div>
+                </div>
 
-    <aside class="hidden lg:block w-80 pl-8 py-8 sticky top-0 h-screen z-30"></aside>
+                <div>
+                    <label for="id_email" class="mb-2 block text-sm font-extrabold">Correo electrónico <span class="font-semibold text-tinta-suave">(opcional)</span></label>
+                    <input type="email" name="email" id="id_email" value="{{ form.email.value|default_if_none:'' }}" placeholder="tu-correo@ejemplo.com" class="uv-input">
+                    <p class="mt-1.5 text-xs font-semibold text-tinta-suave">Sirve para recuperar tu contraseña. Si lo cambias, te enviaremos un código para confirmarlo.</p>
+                    {% if request.user.email_pendiente %}
+                        <p class="mt-1.5 text-xs font-bold text-tinta">
+                            {% icono 'reloj' 'inline h-3.5 w-3.5 -mt-0.5' %} Pendiente de confirmar: {{ request.user.email_pendiente }} ·
+                            <a href="{% url 'confirmar_email' %}" class="text-azul underline">introducir código</a>
+                        </p>
+                    {% endif %}
+                </div>
 
+                <div>
+                    <label for="id_descripcion" class="mb-2 block text-sm font-extrabold">Biografía</label>
+                    <textarea name="descripcion" id="id_descripcion" rows="3" maxlength="500" placeholder="Carrera, intereses, lo que te define en la U…" class="uv-input resize-none leading-relaxed">{{ form.descripcion.value|default_if_none:'' }}</textarea>
+                </div>
+            </div>
+
+            <div class="mt-7 flex justify-end gap-3 border-t-2 border-dashed border-tinta/20 pt-5">
+                <a href="{{ url_perfil }}" class="uv-btn">Cancelar</a>
+                <button type="submit" class="uv-btn uv-btn-tinta">Guardar cambios</button>
+            </div>
+        </div>
+    </form>
 </div>
 
 <script>

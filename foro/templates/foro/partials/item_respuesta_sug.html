@@ -1,33 +1,45 @@
-<div class="bg-gray-50 rounded-2xl p-4 border border-gray-100 mb-3" data-resp-pk="{{ resp.pk }}">
-    <div class="flex items-center justify-between mb-2">
-        <span class="font-bold text-gray-900 text-sm">{{ resp.autor.username }}</span>
-        <span class="text-gray-400 text-xs">{{ resp.fecha_creacion|timesince }}</span>
-    </div>
-    <p class="text-gray-700 text-sm">{{ resp.contenido|linebreaksbr }}</p>
-
-    <div class="flex items-center gap-4 mt-3 pt-2 border-t border-gray-200/60 text-xs">
-        <a href="{% url 'like_respuesta_sugerencia' resp.pk %}" class="flex items-center gap-1.5 {% if request.user in resp.likes.all %}text-red-600 font-bold{% else %}text-gray-500 hover:text-red-600{% endif %}">
-            <svg class="w-4 h-4 {% if request.user in resp.likes.all %}fill-current{% else %}fill-none{% endif %} stroke-current stroke-2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>
-            {{ resp.likes.count }}
-        </a>
-        <button onclick="toggleReplyForm('reply-form-{{ resp.pk }}')" class="text-gray-500 hover:text-[#093D77] font-medium cursor-pointer">Responder</button>
-    </div>
-
-    <div id="reply-form-{{ resp.pk }}" class="hidden mt-3 pt-3 border-t border-gray-200/60">
-        <form method="POST">
-            {% csrf_token %}
-            <input type="hidden" name="respuesta_padre_id" value="{{ resp.pk }}">
-            <textarea name="contenido" rows="2" class="w-full bg-white border border-gray-200 rounded-xl p-2.5 text-xs outline-none focus:border-blue-900" placeholder="Responde a {{ resp.autor.username }}..." required></textarea>
-            <div class="flex justify-end gap-2 mt-2">
-                <button type="button" onclick="toggleReplyForm('reply-form-{{ resp.pk }}')" class="px-3 py-1.5 text-xs text-gray-500 font-medium">Cancelar</button>
-                <button type="submit" class="bg-blue-900 text-white px-4 py-1.5 rounded-full text-xs font-medium">Enviar</button>
+{% load univoz %}
+<div class="uv-entrada" data-resp-pk="{{ resp.pk }}">
+    <div class="flex gap-3">
+        <span class="uv-avatar mt-1 h-9 w-9 text-xs">
+            {% if resp.autor.avatar %}<img src="{{ resp.autor.avatar.url }}" alt="" loading="lazy">{% else %}{{ resp.autor.username|default:"?"|inicial }}{% endif %}
+        </span>
+        <div class="uv-card-sm min-w-0 flex-1 rounded-tl-md px-4 pb-2 pt-3">
+            <div class="flex items-baseline gap-2">
+                <span class="truncate text-sm font-extrabold">{{ resp.autor.username|default:"Usuario eliminado" }}</span>
+                <span class="text-xs font-semibold text-tinta-suave">{{ resp.fecha_creacion|hace }}</span>
             </div>
-        </form>
+            <p class="mt-1 whitespace-pre-line break-words text-[15px] font-medium leading-relaxed">{{ resp.contenido }}</p>
+
+            <div class="-ml-2 mt-1.5 flex items-center gap-1">
+                {% with me_gusta=request.user|in_likes:resp %}
+                <form method="post" action="{% url 'like_respuesta_sugerencia' resp.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="uv-accion uv-accion-like {% if me_gusta %}activo{% endif %}" aria-pressed="{% if me_gusta %}true{% else %}false{% endif %}" aria-label="Me gusta">
+                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="{% if me_gusta %}currentColor{% else %}none{% endif %}" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 20.5s-7.4-4.4-9.1-8.9C1.6 8.2 3.8 4.8 7.2 4.8c2 0 3.6 1.1 4.8 2.7 1.2-1.6 2.8-2.7 4.8-2.7 3.4 0 5.6 3.4 4.3 6.8-1.7 4.5-9.1 8.9-9.1 8.9z"/></svg>
+                        <span id="sug-resp-like-count-{{ resp.pk }}" class="text-xs">{{ resp.likes.count }}</span>
+                    </button>
+                </form>
+                {% endwith %}
+                <button type="button" onclick="toggleReplyForm('reply-form-{{ resp.pk }}')" class="uv-accion">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
+                    <span class="text-xs">Responder</span>
+                </button>
+            </div>
+
+            <div id="reply-form-{{ resp.pk }}" class="hidden pb-2">
+                <form method="POST" class="mt-2 border-t-2 border-dashed border-tinta/20 pt-3">
+                    {% csrf_token %}
+                    <input type="hidden" name="respuesta_padre_id" value="{{ resp.pk }}">
+                    <textarea name="contenido" rows="2" maxlength="1000" required placeholder="Responde a {{ resp.autor.username|default:'este comentario' }}…" class="uv-input text-sm"></textarea>
+                    <div class="mt-2 flex justify-end gap-2">
+                        <button type="button" onclick="toggleReplyForm('reply-form-{{ resp.pk }}')" class="uv-btn uv-btn-sm">Cancelar</button>
+                        <button type="submit" class="uv-btn uv-btn-azul uv-btn-sm">Enviar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
 
-    <div id="hijas-container-{{ resp.pk }}" class="ml-4 mt-3 space-y-3 border-l-2 border-gray-200 pl-4">
-        {% for hija in resp.respuestas_hijas.all %}
-            {% include 'foro/partials/item_respuesta_sug.html' with resp=hija %}
-        {% endfor %}
-    </div>
+    <div id="hijas-container-{{ resp.pk }}" class="ml-5 mt-3 flex flex-col gap-3 border-l-2 border-dashed border-tinta/25 pl-4 empty:hidden">{% for hija in resp.respuestas_hijas.all %}{% include 'foro/partials/item_respuesta_sug.html' with resp=hija %}{% endfor %}</div>
 </div>

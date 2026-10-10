@@ -245,7 +245,7 @@ class LikesTest(BaseForoTest):
         hilo = Hilo.objects.create(titulo='t', contenido='c', autor=self.ana)
         respuesta = Respuesta.objects.create(hilo=hilo, autor=self.ana, contenido='r')
         self.como(self.bob)
-        self.assertContains(self.client.post(reverse('like_respuesta', args=[respuesta.id])), 'text-red-500')
+        self.assertContains(self.client.post(reverse('like_respuesta', args=[respuesta.id])), 'aria-pressed="true"')
         self.assertEqual(respuesta.likes.count(), 1)
 
 
@@ -413,3 +413,51 @@ class ReportesTest(BaseForoTest):
             h = Hilo.objects.create(titulo='t', contenido='c', autor=self.bob)
             respuesta = self.client.post(reverse('reportar_hilo', args=[h.public_id]), HTTP_HX_REQUEST='true')
         self.assertEqual(respuesta.status_code, 429)
+
+
+class RediseñoTest(BaseForoTest):
+    def test_detalle_muestra_todas_las_imagenes(self):
+        """Antes el detalle del hilo solo mostraba la primera de hasta 4 fotos."""
+        self.client.post(reverse('inicio'), {'contenido': 'fotos', 'imagen': [imagen_png() for _ in range(3)]})
+        hilo = Hilo.objects.get()
+        html = self.client.get(reverse('detalle_hilo', args=[hilo.public_id])).content.decode()
+        for img in hilo.imagenes_lista:
+            self.assertIn(img.url, html)
+
+    def test_like_en_comentario_de_sugerencia_por_post(self):
+        """Antes era un enlace GET contra una vista que exige POST (error 405)."""
+        sugerencia = Sugerencia.objects.create(usuario=self.bob, contenido='idea')
+        comentario = RespuestaSugerencia.objects.create(sugerencia=sugerencia, autor=self.bob, contenido='c')
+        html = self.client.get(reverse('detalle_sugerencia', args=[sugerencia.public_id])).content.decode()
+        url = reverse('like_respuesta_sugerencia', args=[comentario.pk])
+        self.assertIn(f'action="{url}"', html)
+        self.assertNotIn(f'href="{url}"', html)
+        self.client.post(url)
+        self.assertTrue(comentario.likes.filter(pk=self.ana.pk).exists())
+
+    def test_tiempo_relativo_sin_hace_0_minutos(self):
+        Sugerencia.objects.create(usuario=self.bob, contenido='recien')
+        html = self.client.get(reverse('sugerencias')).content.decode()
+        self.assertNotIn('0 minutos', html)
+        self.assertIn('ahora', html)
+
+    def test_todas_las_paginas_internas_usan_el_nuevo_diseno(self):
+        hilo = Hilo.objects.create(titulo='t', contenido='c', autor=self.ana)
+        respuesta = Respuesta.objects.create(hilo=hilo, autor=self.bob, contenido='r')
+        sugerencia = Sugerencia.objects.create(usuario=self.bob, contenido='idea')
+        self.ana.seguidos.add(self.bob)
+        self.bob.seguidos.add(self.ana)
+        urls = [
+            reverse('inicio'), reverse('detalle_hilo', args=[hilo.public_id]),
+            reverse('detalle_respuesta', args=[respuesta.public_id]), reverse('perfil_usuario', args=['bob']),
+            reverse('editar_perfil', args=['ana']), reverse('imagenes_subidas_usuario', args=['ana']),
+            reverse('bandeja_mensajes'), reverse('chat_usuario', args=['bob']), reverse('sugerencias'),
+            reverse('detalle_sugerencia', args=[sugerencia.public_id]), reverse('explorar'),
+            reverse('notificaciones'), reverse('editar_hilo', args=[hilo.public_id]),
+            reverse('eliminar_hilo', args=[hilo.public_id]),
+        ]
+        for url in urls:
+            respuesta_http = self.client.get(url)
+            self.assertEqual(respuesta_http.status_code, 200, url)
+            self.assertContains(respuesta_http, 'uv-fondo', msg_prefix=url)
+            self.assertNotContains(respuesta_http, '#093D77', msg_prefix=url)

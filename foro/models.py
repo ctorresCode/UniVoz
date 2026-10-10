@@ -64,6 +64,11 @@ class Hilo(models.Model):
     def __str__(self):
         return self.titulo
 
+    @property
+    def imagenes_lista(self):
+        """Las imágenes que tiene el hilo, en orden (para mosaicos y galerías)."""
+        return [img for img in (self.imagen, self.imagen2, self.imagen3, self.imagen4) if img]
+
 class Respuesta(models.Model):
     public_id = models.UUIDField(default=uuid.uuid4, editable=False, unique=True, db_index=True)
     contenido = models.TextField()
@@ -118,6 +123,12 @@ class Notificacion(models.Model):
     class Meta:
         ordering = ['-ultima_actividad']
         indexes = [models.Index(fields=['destinatario', 'leido'])]
+
+    @property
+    def primer_actor(self):
+        """Primer actor usando el prefetch_related('actores') (actores.first() haría otra consulta)."""
+        actores = list(self.actores.all())
+        return actores[0] if actores else None
 
     def texto_nombres(self):
         todos_los_actores = list(self.actores.all())

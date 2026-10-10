@@ -187,3 +187,7 @@ class Mensaje(models.Model):
 
     def __str__(self):
         return f"{self.remitente.username} a {self.destinatario.username}"
+
+    @property
+    def imagenes_lista(self):
+        return [img for img in (self.imagen, self.imagen2, self.imagen3, self.imagen4) if img]

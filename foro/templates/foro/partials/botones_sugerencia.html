@@ -1,16 +1,20 @@
-{# Like/dislike de una sugerencia. Requiere la sugerencia anotada con Sugerencia.objects.con_conteos(). #}
-<form method="post" action="{% url 'interaccion_sugerencia' sugerencia.public_id 'like' %}" onclick="event.stopPropagation();" class="inline">
-    {% csrf_token %}
-    <button type="submit" class="flex items-center gap-1.5 text-sm cursor-pointer {% if sugerencia.les_gusta_al_usuario %}text-blue-600 font-bold{% else %}text-gray-500 hover:text-blue-600{% endif %}">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5"></path></svg>
-        <span id="sug-like-count-{{ sugerencia.id }}">{{ sugerencia.conteo_likes|default:"0" }}</span>
-    </button>
-</form>
-
-<form method="post" action="{% url 'interaccion_sugerencia' sugerencia.public_id 'dislike' %}" onclick="event.stopPropagation();" class="inline">
-    {% csrf_token %}
-    <button type="submit" class="flex items-center gap-1.5 text-sm cursor-pointer {% if sugerencia.no_les_gusta_al_usuario %}text-red-600 font-bold{% else %}text-gray-500 hover:text-red-600{% endif %}">
-        <svg class="w-5 h-5 transform rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5"></path></svg>
-        <span id="sug-dislike-count-{{ sugerencia.id }}">{{ sugerencia.conteo_dislikes|default:"0" }}</span>
-    </button>
-</form>
+{# Votos de una sugerencia. Requiere la sugerencia anotada con Sugerencia.objects.con_conteos(). #}
+<div class="inline-flex items-center overflow-hidden rounded-full border-2 border-tinta bg-white" onclick="event.stopPropagation();">
+    <form method="post" action="{% url 'interaccion_sugerencia' sugerencia.public_id 'like' %}">
+        {% csrf_token %}
+        <button type="submit" title="Apoyar esta idea" aria-pressed="{% if sugerencia.les_gusta_al_usuario %}true{% else %}false{% endif %}"
+                class="flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-sm font-extrabold transition-colors {% if sugerencia.les_gusta_al_usuario %}bg-menta text-white{% else %}hover:bg-menta-claro{% endif %}">
+            <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l8 10h-5v6H9v-6H4l8-10z"/></svg>
+            <span id="sug-like-count-{{ sugerencia.id }}">{{ sugerencia.conteo_likes|default:"0" }}</span>
+        </button>
+    </form>
+    <span class="h-6 w-0.5 bg-tinta/20" aria-hidden="true"></span>
+    <form method="post" action="{% url 'interaccion_sugerencia' sugerencia.public_id 'dislike' %}">
+        {% csrf_token %}
+        <button type="submit" title="No me convence" aria-pressed="{% if sugerencia.no_les_gusta_al_usuario %}true{% else %}false{% endif %}"
+                class="flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-sm font-extrabold transition-colors {% if sugerencia.no_les_gusta_al_usuario %}bg-coral text-white{% else %}hover:bg-coral-claro{% endif %}">
+            <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20l-8-10h5V4h6v6h5l-8 10z"/></svg>
+            <span id="sug-dislike-count-{{ sugerencia.id }}">{{ sugerencia.conteo_dislikes|default:"0" }}</span>
+        </button>
+    </form>
+</div>

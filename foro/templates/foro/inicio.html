@@ -1,159 +1,154 @@
-{% extends 'base.html' %} 
-{% load cache %}
-{% block title %} Inicio {% endblock %} 
+{% extends 'foro/app_base.html' %}
+{% load cache univoz %}
+{% block title %} Tablón · UniVoz {% endblock %}
 
-{% block content %}
-<style>
-    body { font-family: 'Plus Jakarta Sans', sans-serif; }
-</style>
+{% block app %}
+<div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
 
-<div class="min-h-screen flex justify-center mx-auto max-w-7xl px-0 md:px-4">
-    
-    {% include 'foro/partials/sidebar.html'%}
+    <main class="min-w-0">
+        {# Saludo #}
+        <section class="mb-5">
+            <p class="text-sm font-bold text-tinta-suave">Hola, {{ request.user.username }}</p>
+            <h1 class="uv-titulo mt-1 text-[2rem] sm:text-[2.6rem]">Lo que se habla <span class="uv-subrayado">en el campus</span></h1>
+        </section>
 
-    <main class="w-full md:flex-1 md:max-w-2xl min-h-screen md:px-6 pb-24 md:pb-8">
-        
-        <div class="flex md:hidden items-center justify-between px-4 py-3 bg-[#F8F9FA]/90 backdrop-blur-md sticky top-0 z-20">
-            <div onclick="toggleSidebar()" class="cursor-pointer transition-transform active:scale-95">
-                {% if request.user.avatar %}
-                    <img src="{{ request.user.avatar.url }}" loading="lazy" class="w-9 h-9 rounded-full object-cover shadow-sm">
-                {% else %}
-                    <div class="w-9 h-9 rounded-full bg-[#093D77] text-white flex items-center justify-center font-bold text-xs uppercase shadow-sm">
-                        {{ request.user.username|make_list|first }}
-                    </div>
-                {% endif %}
+        {# Stickers de universidades: filtro del tablón #}
+        {% cache 86400 universidades_carrusel busqueda_actual uni_actual %}
+        <div class="mb-5 flex items-start gap-2" data-carrusel>
+            <button type="button" data-carrusel-izq aria-label="Ver universidades anteriores"
+                    class="uv-btn-icono mt-1 hidden h-9 w-9 flex-shrink-0 md:inline-flex">
+                {% icono 'flecha_atras' 'h-4 w-4' %}
+            </button>
+            <div class="min-w-0 flex-1">
+            <div data-carrusel-pista role="list" aria-label="Filtrar por universidad"
+                 class="uv-scroll-oculto -mx-4 flex min-w-0 flex-1 cursor-grab gap-2 overflow-x-auto px-4 pb-2 pt-1 active:cursor-grabbing sm:mx-0 sm:px-0">
+                <a href="?q={{ busqueda_actual }}" role="listitem" class="uv-pastilla {% if not uni_actual %}activo{% endif %}">{% icono 'mundo' 'h-4 w-4' %} Todo el campus</a>
+                {% for uni in universidades %}
+                    <a href="?uni={{ uni.id }}&q={{ busqueda_actual }}" role="listitem" class="uv-pastilla {% if uni_actual == uni.id %}activo{% endif %}">
+                        <span class="h-3.5 w-3.5 rounded-full border-[1.5px] border-tinta {{ uni|uni_color }}"></span>{{ uni.nombre }}
+                    </a>
+                {% endfor %}
             </div>
-            <div class="text-xl font-black tracking-wider text-[#2B2B2B]">
-                <a href="{% url 'inicio' %}">
-                    <img src="/static/img/VozUniLogo.png" alt="VozUni Logo" class="h-10 w-auto object-contain">
-                </a>
+            {# Barra de desplazamiento propia: visible en todos los sistemas y arrastrable #}
+            <div data-carrusel-riel class="relative mt-1 h-2.5 cursor-pointer rounded-full border-2 border-tinta bg-white" aria-hidden="true">
+                <div data-carrusel-pulgar class="absolute inset-y-0 left-0 cursor-grab rounded-full bg-tinta transition-colors hover:bg-azul active:cursor-grabbing"></div>
             </div>
-            <div class="w-9"></div>
-        </div>
-
-        <div class="px-4 py-4 md:pt-8 sticky top-[60px] md:top-0 bg-[#F8F9FA]/90 backdrop-blur-md z-10">
-            <form method="get" class="relative">
-                <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                    <svg class="w-5 h-5 text-[#3A7CA5]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
-                </div>
-                <input type="text" name="q" value="{{ busqueda_actual }}" placeholder="Buscar en el campus" class="w-full pl-11 pr-5 py-3.5 text-sm md:text-base border-none rounded-2xl bg-white shadow-sm outline-none focus:ring-2 focus:ring-[#093D77] transition-all font-semibold text-[#2B2B2B] placeholder-[#3A7CA5]/60">
-                {% if uni_actual %}
-                    <input type="hidden" name="uni" value="{{ uni_actual }}">
-                {% endif %}
-            </form>
-        </div>
-
-
-        {% cache 86400 universidades_barra_superior busqueda_actual uni_actual %}
-        <div class="flex flex-nowrap gap-2.5 px-4 pb-4 pt-1 items-center overflow-x-auto whitespace-nowrap scrollbar-default relative z-0">
-            <a href="?q={{ busqueda_actual }}" class="px-5 py-2 rounded-xl font-bold transition-all text-sm flex-shrink-0 shadow-sm {% if not uni_actual %}bg-[#093D77] text-white{% else %}bg-white text-[#3A7CA5] hover:bg-gray-50 border border-gray-100{% endif %}">
-                Campus Global
-            </a>
-            
-            {% for uni in universidades %}
-                <a href="?uni={{ uni.id }}&q={{ busqueda_actual }}" class="px-5 py-2 rounded-xl font-bold transition-all text-sm flex-shrink-0 shadow-sm {% if uni_actual == uni.id %}bg-[#093D77] text-white{% else %}bg-white text-[#3A7CA5] hover:bg-gray-50 border border-gray-100{% endif %}">
-                    {{ uni.nombre }}
-                </a>
-            {% endfor %}
+            </div>
+            <button type="button" data-carrusel-der aria-label="Ver más universidades"
+                    class="uv-btn-icono mt-1 hidden h-9 w-9 flex-shrink-0 md:inline-flex">
+                {% icono 'flecha' 'h-4 w-4' %}
+            </button>
         </div>
         {% endcache %}
 
-        <div class="px-4 mb-6">
-            <form id="form-post" method="post" 
-      hx-post="{% url 'inicio' %}" 
-      hx-encoding="multipart/form-data"
-      hx-target="#lista-hilos" 
-      hx-swap="afterbegin"
-      hx-disabled-elt="#btn-publicar"
-      data-username="{{ request.user.username }}"
-      class="bg-white rounded-3xl shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-gray-100 p-5 flex gap-4 transition-all focus-within:shadow-md focus-within:border-[#3A7CA5]/30">
-    {% csrf_token %}
-    <input type="hidden" name="idem_token" id="idem_token">
-    <div class="flex-shrink-0">
-        {% if request.user.avatar %}
-            <img src="{{ request.user.avatar.url }}" loading="lazy" class="w-11 h-11 rounded-full object-cover shadow-sm">
-        {% else %}
-            <div class="w-11 h-11 rounded-full bg-[#093D77] text-white flex items-center justify-center font-bold uppercase shadow-sm text-sm">
-                {{ request.user.username|make_list|first }}
+        {# Nota adhesiva para publicar #}
+        <form id="form-post" method="post"
+              hx-post="{% url 'inicio' %}"
+              hx-encoding="multipart/form-data"
+              hx-target="#lista-hilos"
+              hx-swap="afterbegin"
+              hx-disabled-elt="#btn-publicar"
+              data-username="{{ request.user.username }}"
+              class="uv-nota uv-nota-0 uv-cinta mb-7 mt-4 flex gap-3 p-4 pt-5 sm:p-5 sm:pt-6">
+            {% csrf_token %}
+            <input type="hidden" name="idem_token" id="idem_token">
+            <div class="flex-shrink-0">
+                <span class="uv-avatar h-11 w-11 text-base">
+                    {% if request.user.avatar %}<img src="{{ request.user.avatar.url }}" alt="">{% else %}{{ request.user.username|inicial }}{% endif %}
+                </span>
             </div>
-        {% endif %}
-    </div>
 
-    <div class="flex-grow flex flex-col pt-1">
-        <input type="hidden" name="titulo" value="Publicación de {{ request.user.username }}">
-        
-        <textarea id="textarea-hilo" name="contenido" rows="2" placeholder="¿Qué está pasando en la U?" class="w-full resize-none outline-none text-[17px] text-[#2B2B2B] placeholder-[#3A7CA5]/60 bg-transparent font-medium border-none p-0 focus:ring-0 leading-relaxed" required></textarea>
-        
-        <div id="preview-container" class="hidden relative mt-3 mb-2 border border-gray-100 rounded-2xl shadow-sm w-full p-3 bg-gray-50/50">
-            <button type="button" id="btn-remover" class="absolute top-2 right-2 bg-gray-800/70 text-white rounded-full p-1.5 hover:bg-red-500 transition-colors z-10">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-            </button>
-            <div id="imagenes-grid" class="flex flex-wrap gap-2 pr-8"></div>
-        </div>
+            <div class="flex min-w-0 flex-grow flex-col">
+                <input type="hidden" name="titulo" value="Publicación de {{ request.user.username }}">
+                <label for="textarea-hilo" class="sr-only">Escribe tu publicación</label>
+                <textarea id="textarea-hilo" name="contenido" rows="2" maxlength="500" required
+                          placeholder="¿Qué está pasando en tu U?"
+                          class="w-full resize-none border-none bg-transparent p-0 pt-2 text-[17px] font-semibold leading-relaxed text-tinta placeholder-tinta/45 outline-none focus:ring-0"></textarea>
 
-        <div class="flex items-center justify-between pt-3 mt-2 border-t border-gray-50">
-            <label class="cursor-pointer text-[#3A7CA5] hover:bg-[#F8F9FA] hover:text-[#093D77] p-2 rounded-full transition-colors inline-flex items-center justify-center">
-                <svg viewBox="0 0 24 24" aria-hidden="true" class="w-5 h-5 fill-current">
-                    <path d="M19.75 2H4.25C3.01 2 2 3.01 2 4.25v15.5C2 20.99 3.01 22 4.25 22h15.5c1.24 0 2.25-1.01 2.25-2.25V4.25C22 3.01 20.99 2 19.75 2zM4.25 3.5h15.5c.41 0 .75.34.75.75v10.67l-1.44-1.44c-.29-.29-.77-.29-1.06 0l-5.38 5.38-2.63-2.63c-.29-.29-.77-.29-1.06 0L3.5 20.73V4.25c0-.41.34-.75.75-.75zm15.5 17H5.62l3.44-3.44 2.63 2.63c.29.29.77.29 1.06 0l5.38-5.38 1.62 1.62V19.75c0 .41-.34.75-.75.75zM8.25 9.5c.97 0 1.75-.78 1.75-1.75S9.22 6 8.25 6 6.5 6.78 6.5 7.75 7.28 9.5 8.25 9.5zm0-2c.14 0 .25.11.25.25s-.11.25-.25.25-.25-.11-.25-.25.11-.25.25-.25z"></path>
-                </svg>
-                <input type="file" id="imagen-input" name="imagen" accept="image/*" multiple class="hidden">
-            </label>
+                <div id="preview-container" class="relative mb-1 mt-3 hidden w-full rounded-2xl border-2 border-dashed border-tinta/40 bg-white/60 p-3">
+                    <button type="button" id="btn-remover" class="absolute right-2 top-2 z-10 rounded-full bg-tinta p-1.5 text-white" aria-label="Quitar imágenes">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                    <div id="imagenes-grid" class="flex flex-wrap gap-2 pr-8"></div>
+                </div>
 
-            <button type="submit" id="btn-publicar" class="bg-[#093D77] text-white font-bold py-2 px-6 rounded-full hover:bg-[#3A7CA5] active:scale-95 transition-all text-sm shadow-md shadow-[#093D77]/20 cursor-pointer">
-                Publicar
-            </button>
-        </div>
-    </div>
-</form>
-        </div>
+                <div class="mt-3 flex items-center justify-between gap-3 border-t-2 border-dashed border-tinta/25 pt-3">
+                    <label class="inline-flex cursor-pointer items-center gap-2 rounded-full border-2 border-tinta bg-white px-3 py-1.5 text-sm font-extrabold text-tinta transition-transform hover:-translate-y-px" title="Añadir fotos (máx. 4)">
+                        <svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                        <span>Fotos</span>
+                        <input type="file" id="imagen-input" name="imagen" accept="image/*" multiple class="hidden">
+                    </label>
 
-        <div id="lista-hilos" class="px-4 flex flex-col gap-4">
-    {% if page_obj %}
-        {% include 'foro/partials/hilos_lista.html' %}
-    {% else %}
-        <div class="text-center py-16 bg-white rounded-3xl border border-gray-100 shadow-sm mx-4">
-            <p class="text-[#3A7CA5] font-bold text-lg">El campus está silencioso.</p>
-        </div>
-    {% endif %}
-</div>
-
-    </main>
-
-
-    {% cache 3600 directorio_lateral_derecho %}
-    <aside class="hidden lg:block w-80 pl-8 py-8 sticky top-0 h-screen z-30">
-    <div class="bg-white rounded-3xl p-5 shadow-sm border border-gray-100 relative group">
-        <h3 class="font-extrabold text-[#2B2B2B] text-lg mb-4">Directorio</h3>
-        <div class="relative">
-            <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none z-20">
-                <svg viewBox="0 0 24 24" class="w-4 h-4 text-[#3A7CA5] group-focus-within:text-[#093D77] transition-colors fill-current">
-                    <path d="M10.25 3.75c-3.59 0-6.5 2.91-6.5 6.5s2.91 6.5 6.5 6.5c1.795 0 3.419-.726 4.596-1.904 1.178-1.177 1.904-2.801 1.904-4.596 0-3.59-2.91-6.5-6.5-6.5zm-8.5 6.5c0-4.694 3.806-8.5 8.5-8.5s8.5 3.806 8.5 8.5c0 1.986-.682 3.815-1.824 5.262l4.781 4.781-1.414 1.414-4.781-4.781c-1.447 1.142-3.276 1.824-5.262 1.824-4.694 0-8.5-3.806-8.5-8.5z"></path>
-                </svg>
-            </div>
-            
-            <input type="text" 
-                   name="q_usuarios" 
-                   placeholder="Buscar estudiantes..." 
-                   autocomplete="off"
-                   hx-get="{% url 'explorar' %}" 
-                   hx-trigger="keyup changed delay:300ms, search" 
-                   hx-target="#resultados-sidebar" 
-                   class="w-full bg-[#F8F9FA] text-[#2B2B2B] font-medium rounded-xl py-2.5 pl-11 pr-4 outline-none focus:bg-white focus:ring-2 focus:ring-[#3A7CA5]/30 border border-transparent transition-all relative z-10 text-sm placeholder-[#3A7CA5]/60"
-                   onkeydown="if(event.key === 'Enter') event.preventDefault();">
-        </div>
-        
-        <div class="mt-4 hidden group-focus-within:block hover:block z-50">
-            <div id="resultados-sidebar" class="max-h-[50vh] overflow-y-auto scrollbar-none pr-1">
-                <div class="py-4 text-center">
-                    <p class="text-[#3A7CA5]/70 text-xs font-bold uppercase tracking-wider">Comienza a escribir</p>
+                    <button type="submit" id="btn-publicar" class="uv-btn uv-btn-tinta">Publicar</button>
                 </div>
             </div>
-        </div>
-    </div>
-    </aside>
-{% endcache %}
+        </form>
 
-    
+        <div id="lista-hilos" class="flex flex-col gap-5">
+            {% if page_obj %}
+                {% include 'foro/partials/hilos_lista.html' %}
+            {% else %}
+                <div class="uv-card text-center py-16 px-6">
+                    <span class="uv-icono-sticker bg-sol-claro">{% icono 'lapiz' %}</span>
+                    <p class="uv-titulo mt-3 text-2xl">El campus está en silencio</p>
+                    <p class="mt-1 text-sm font-semibold text-tinta-suave">Sé la primera voz: escribe algo en la nota amarilla.</p>
+                </div>
+            {% endif %}
+        </div>
+    </main>
+
+    {# ---------- Columna lateral ---------- #}
+    <aside class="hidden lg:block">
+        <div class="sticky top-[94px] flex flex-col gap-6">
+
+            {# Carnet estudiantil #}
+            <a href="{% url 'perfil_usuario' request.user.username %}" class="uv-card uv-card-hover block overflow-hidden">
+                <div class="uv-patron-carnet flex items-center justify-between border-b-2 border-tinta bg-azul px-4 py-2.5 text-white">
+                    <span class="text-[11px] font-extrabold uppercase tracking-[0.18em]">Carnet estudiantil</span>
+                    <span class="uv-titulo text-sm">UniVoz</span>
+                </div>
+                <div class="flex items-center gap-3 p-4">
+                    <span class="uv-avatar h-14 w-14 text-xl">
+                        {% if request.user.avatar %}<img src="{{ request.user.avatar.url }}" alt="">{% else %}{{ request.user.username|inicial }}{% endif %}
+                    </span>
+                    <div class="min-w-0">
+                        <p class="truncate text-lg font-extrabold leading-tight">{{ request.user.username }}</p>
+                        {% with mi_uni=request.user|universidad_de %}{% if mi_uni %}<span class="uv-chip mt-1 {{ mi_uni|uni_color }}">{{ mi_uni.nombre }}</span>{% endif %}{% endwith %}
+                    </div>
+                </div>
+                <div class="flex items-end justify-between px-4 pb-4">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-tinta-suave">Miembro desde<br><span class="text-sm text-tinta">{{ request.user.date_joined|date:"M Y" }}</span></p>
+                    <div class="uv-codigo-barras h-8 w-24 opacity-80" aria-hidden="true"></div>
+                </div>
+            </a>
+
+            {# Buscar estudiantes #}
+            <div class="uv-card p-4">
+                <h2 class="uv-titulo text-lg">Encuentra a tu gente</h2>
+                <div class="relative mt-3">
+                    <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-tinta-suave" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.2-5.2M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z"/></svg>
+                    <input type="search" name="q_usuarios" placeholder="Buscar estudiantes…" autocomplete="off"
+                           hx-get="{% url 'explorar' %}" hx-trigger="keyup changed delay:300ms, search" hx-target="#resultados-sidebar"
+                           onkeydown="if(event.key === 'Enter') event.preventDefault();"
+                           class="uv-input py-2.5 pl-10 text-sm">
+                </div>
+                <div id="resultados-sidebar" class="mt-3 max-h-[42vh] overflow-y-auto empty:hidden"></div>
+            </div>
+
+            {# Buzón de ideas #}
+            <a href="{% url 'sugerencias' %}" class="uv-nota uv-nota-2 block -rotate-1 p-4 transition-transform hover:rotate-0">
+                <span class="uv-icono-sticker uv-icono-sticker-sm bg-white">{% icono 'idea' %}</span>
+                <p class="uv-titulo mt-1 text-lg">¿Tienes una idea para UniVoz?</p>
+                <p class="mt-1 text-sm font-semibold text-tinta-suave">Déjala en el buzón y vota las de los demás.</p>
+            </a>
+
+            <p class="px-1 text-xs font-semibold text-tinta-suave">
+                <a href="{% url 'terminos' %}" class="hover:underline">Términos</a> ·
+                <a href="{% url 'privacidad' %}" class="hover:underline">Privacidad</a> ·
+                <a href="https://ko-fi.com/cubedube" target="_blank" rel="noopener noreferrer" class="hover:underline">Apoyar</a>
+            </p>
+        </div>
+    </aside>
 </div>
 
 <script>
@@ -200,11 +195,11 @@ document.addEventListener('DOMContentLoaded', () => {
             const img = document.createElement('img');
             img.src = URL.createObjectURL(archivo);
             img.onload = () => URL.revokeObjectURL(img.src);
-            img.className = 'h-20 w-20 md:h-24 md:w-24 object-cover rounded-xl border border-gray-200 shadow-sm';
+            img.className = 'h-20 w-20 md:h-24 md:w-24 object-cover rounded-xl border-2 border-tinta';
 
             const btnEliminar = document.createElement('button');
             btnEliminar.type = 'button';
-            btnEliminar.className = 'absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 shadow-md opacity-0 group-hover:opacity-100 transition-opacity z-10';
+            btnEliminar.className = 'absolute -top-2 -right-2 bg-coral text-white rounded-full p-1 border-2 border-tinta z-10';
             btnEliminar.innerHTML = '<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>';
             btnEliminar.onclick = () => {
                 archivosAcumulados.splice(index, 1);
@@ -252,11 +247,11 @@ document.addEventListener('DOMContentLoaded', () => {
     // Tarjeta provisional que aparece al instante mientras se sube el hilo de verdad.
     const crearTarjetaProvisional = (texto, archivos) => {
         const tarjeta = document.createElement('div');
-        tarjeta.className = 'bg-white p-5 rounded-3xl shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-gray-100 opacity-80';
+        tarjeta.className = 'uv-card uv-entrada p-4 sm:p-5 opacity-90';
         tarjeta.setAttribute('aria-busy', 'true');
 
         const fila = document.createElement('div');
-        fila.className = 'flex items-start gap-4';
+        fila.className = 'flex items-start gap-3';
         const avatar = formPost.querySelector(':scope > .flex-shrink-0');
         if (avatar) fila.appendChild(avatar.cloneNode(true));
 
@@ -266,24 +261,24 @@ document.addEventListener('DOMContentLoaded', () => {
         const cabecera = document.createElement('div');
         cabecera.className = 'flex items-center gap-2 mb-1.5';
         const nombre = document.createElement('span');
-        nombre.className = 'font-extrabold text-[#2B2B2B] text-[15px]';
+        nombre.className = 'font-extrabold text-tinta text-[15px]';
         nombre.textContent = formPost.dataset.username;
         const estado = document.createElement('span');
-        estado.className = 'text-[#3A7CA5] text-xs font-semibold opacity-80';
+        estado.className = 'text-tinta-suave text-xs font-bold';
         estado.textContent = '· publicando…';
         cabecera.append(nombre, estado);
         cuerpo.appendChild(cabecera);
 
         if (texto) {
             const parrafo = document.createElement('p');
-            parrafo.className = 'text-[#2B2B2B] text-[15px] leading-relaxed whitespace-pre-line break-words';
+            parrafo.className = 'text-tinta text-[15.5px] font-medium leading-relaxed whitespace-pre-line break-words';
             parrafo.textContent = texto;  // textContent: sin riesgo de XSS
             cuerpo.appendChild(parrafo);
         }
 
         if (archivos.length) {
             const grid = document.createElement('div');
-            grid.className = 'mt-3 grid gap-1.5 rounded-2xl overflow-hidden ' + (archivos.length > 1 ? 'grid-cols-2' : 'grid-cols-1');
+            grid.className = 'mt-3 grid gap-1.5 rounded-2xl overflow-hidden border-2 border-tinta bg-tinta ' + (archivos.length > 1 ? 'grid-cols-2' : 'grid-cols-1');
             archivos.forEach(archivo => {
                 const img = document.createElement('img');
                 img.src = URL.createObjectURL(archivo);
@@ -294,9 +289,9 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const barra = document.createElement('div');
-        barra.className = 'mt-3 h-1 w-full bg-gray-100 rounded-full overflow-hidden';
+        barra.className = 'mt-3 h-2 w-full rounded-full overflow-hidden border-2 border-tinta bg-papel';
         const progreso = document.createElement('div');
-        progreso.className = 'h-full bg-[#093D77] transition-all duration-200';
+        progreso.className = 'h-full bg-sol transition-all duration-200';
         progreso.style.width = '5%';
         barra.appendChild(progreso);
         cuerpo.appendChild(barra);
@@ -449,6 +444,103 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         })
         .subscribe();
+});
+</script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    if (location.hash === '#publicar') {
+        const campo = document.getElementById('textarea-hilo');
+        if (campo) { campo.closest('form').scrollIntoView({ block: 'center' }); campo.focus({ preventScroll: true }); }
+    }
+});
+</script>
+<script>
+// Carrusel de universidades: flechas, rueda del ratón y arrastrar con el ratón.
+document.querySelectorAll('[data-carrusel]').forEach(function (carrusel) {
+    const pista = carrusel.querySelector('[data-carrusel-pista]');
+    const izq = carrusel.querySelector('[data-carrusel-izq]');
+    const der = carrusel.querySelector('[data-carrusel-der]');
+
+    const riel = carrusel.querySelector('[data-carrusel-riel]');
+    const pulgar = carrusel.querySelector('[data-carrusel-pulgar]');
+
+    function actualizarFlechas() {
+        const max = pista.scrollWidth - pista.clientWidth;
+        const hayScroll = max > 2;
+        izq.disabled = !hayScroll || pista.scrollLeft <= 2;
+        der.disabled = !hayScroll || pista.scrollLeft >= max - 2;
+        izq.classList.toggle('md:invisible', !hayScroll);
+        der.classList.toggle('md:invisible', !hayScroll);
+        // Riel: tamaño del pulgar = parte visible; posición = cuánto se ha desplazado
+        riel.classList.toggle('hidden', !hayScroll);
+        if (hayScroll) {
+            const ancho = Math.max(28, riel.clientWidth * pista.clientWidth / pista.scrollWidth);
+            pulgar.style.width = ancho + 'px';
+            pulgar.style.transform = 'translateX(' + ((riel.clientWidth - ancho) * pista.scrollLeft / max) + 'px)';
+        }
+    }
+
+    // Arrastrar el pulgar o hacer clic en el riel
+    function moverDesdeRiel(clientX, desplazamiento) {
+        const r = riel.getBoundingClientRect();
+        const ancho = pulgar.offsetWidth;
+        const fraccion = Math.min(1, Math.max(0, (clientX - r.left - desplazamiento) / (r.width - ancho)));
+        pista.scrollLeft = fraccion * (pista.scrollWidth - pista.clientWidth);
+    }
+    let agarre = null;
+    pulgar.addEventListener('pointerdown', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        agarre = e.clientX - pulgar.getBoundingClientRect().left;
+        pulgar.setPointerCapture(e.pointerId);
+    });
+    pulgar.addEventListener('pointermove', function (e) { if (agarre !== null) moverDesdeRiel(e.clientX, agarre); });
+    pulgar.addEventListener('pointerup', function () { agarre = null; });
+    riel.addEventListener('pointerdown', function (e) {
+        if (e.target === pulgar) return;
+        moverDesdeRiel(e.clientX, pulgar.offsetWidth / 2);
+    });
+
+    const paso = function () { return Math.max(200, pista.clientWidth * 0.7); };
+    izq.addEventListener('click', function () { pista.scrollBy({ left: -paso(), behavior: 'smooth' }); });
+    der.addEventListener('click', function () { pista.scrollBy({ left: paso(), behavior: 'smooth' }); });
+    pista.addEventListener('scroll', actualizarFlechas, { passive: true });
+    window.addEventListener('resize', actualizarFlechas);
+
+    // Rueda vertical del ratón -> desplazamiento horizontal (sin bloquear el scroll de la página en los extremos)
+    pista.addEventListener('wheel', function (e) {
+        if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+        const max = pista.scrollWidth - pista.clientWidth;
+        const yendo = e.deltaY > 0 ? pista.scrollLeft < max - 1 : pista.scrollLeft > 1;
+        if (!yendo) return;
+        e.preventDefault();
+        pista.scrollLeft += e.deltaY;
+    }, { passive: false });
+
+    // Arrastrar con el ratón (en táctil ya funciona de forma nativa)
+    let inicioX = 0, inicioScroll = 0, arrastrando = false, movido = false;
+    pista.addEventListener('pointerdown', function (e) {
+        if (e.pointerType !== 'mouse' || e.button !== 0) return;
+        arrastrando = true; movido = false;
+        inicioX = e.clientX; inicioScroll = pista.scrollLeft;
+    });
+    window.addEventListener('pointermove', function (e) {
+        if (!arrastrando) return;
+        const dx = e.clientX - inicioX;
+        if (Math.abs(dx) > 5) movido = true;
+        if (movido) pista.scrollLeft = inicioScroll - dx;
+    });
+    window.addEventListener('pointerup', function () { arrastrando = false; });
+    // Si se arrastró, el clic al soltar no debe abrir la universidad
+    pista.addEventListener('click', function (e) { if (movido) { e.preventDefault(); e.stopPropagation(); movido = false; } }, true);
+    pista.addEventListener('dragstart', function (e) { e.preventDefault(); });
+
+    // Centrar la universidad seleccionada
+    const activa = pista.querySelector('.uv-pastilla.activo');
+    if (activa && activa !== pista.firstElementChild) {
+        pista.scrollLeft = activa.offsetLeft - pista.offsetLeft - (pista.clientWidth - activa.offsetWidth) / 2;
+    }
+    actualizarFlechas();
+    if (document.fonts) document.fonts.ready.then(actualizarFlechas);
 });
 </script>
 {% endblock %}

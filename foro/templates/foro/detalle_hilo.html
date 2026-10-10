@@ -1,116 +1,65 @@
-{% extends 'base.html' %} 
-{% block title %} Discusión / VozUni {% endblock %} 
+{% extends 'foro/app_base.html' %}
+{% load univoz %}
+{% block title %} Hilo de {{ hilo.autor.username }} · UniVoz {% endblock %}
 
-{% block content %}
-<style>
-    body { font-family: 'Plus Jakarta Sans', sans-serif; }
-</style>
+{% block app %}
+<div class="mx-auto max-w-2xl">
+    {% url 'inicio' as url_inicio %}
+    {% include 'foro/partials/volver.html' with url=url_inicio texto="Tablón" %}
 
-<div class="min-h-screen flex justify-center mx-auto max-w-7xl px-0 md:px-4">
-    
-    {% include 'foro/partials/sidebar.html' %}
-    
-    <main class="w-full md:flex-1 md:max-w-2xl min-h-screen md:px-6 pb-24 md:pb-8">
-        
-        <div class="flex items-center gap-6 px-4 py-4 md:pt-8 bg-[#F8F9FA]/90 backdrop-blur-md sticky top-0 z-20">
-            <a href="{% url 'inicio' %}" class="p-2.5 rounded-full bg-white shadow-sm hover:bg-[#093D77] hover:text-white text-[#2B2B2B] transition-all">
-                <svg viewBox="0 0 24 24" class="w-5 h-5 fill-current"><path d="M7.414 13l5.043 5.04-1.414 1.42L3.586 12l7.457-7.46 1.414 1.42L7.414 11H21v2H7.414z"></path></svg>
+    {% include 'foro/partials/mensajes_flash.html' %}
+
+    <article class="uv-card p-5 sm:p-7">
+        <header class="flex items-center gap-3.5">
+            <a href="{% url 'perfil_usuario' hilo.autor.username %}" class="uv-avatar h-14 w-14 text-xl transition-transform hover:-rotate-3">
+                {% if hilo.autor.avatar %}<img src="{{ hilo.autor.avatar.url }}" alt="">{% else %}{{ hilo.autor.username|inicial }}{% endif %}
             </a>
-            <h1 class="text-2xl font-black text-[#2B2B2B]">Hilo</h1>
-        </div>
-
-        <div class="px-4">
-            {% if messages %}
-                <div class="mb-4">
-                    {% for message in messages %}
-                        <div class="p-3 rounded-xl text-sm font-bold shadow-sm {% if message.tags == 'error' %}bg-red-50 text-red-600 border border-red-100{% else %}bg-green-50 text-green-600 border border-green-100{% endif %}">
-                            {{ message }}
-                        </div>
-                    {% endfor %}
-                </div>
+            <div class="min-w-0 flex-1">
+                <a href="{% url 'perfil_usuario' hilo.autor.username %}" class="block truncate text-lg font-extrabold decoration-2 underline-offset-2 hover:underline">{{ hilo.autor.username }}</a>
+                <p class="text-sm font-semibold text-tinta-suave">@{{ hilo.autor.username|lower }}</p>
+            </div>
+            {% if hilo.universidad %}
+                <a href="{% url 'inicio' %}?uni={{ hilo.universidad.id }}" class="uv-chip uv-chip-girado {{ hilo.universidad|uni_color }}">{{ hilo.universidad.nombre }}</a>
             {% endif %}
+        </header>
 
-            <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 mb-6">
-                <div class="flex items-center justify-between mb-5">
-                    <div class="flex items-center gap-4">
-                        <a href="{% url 'perfil_usuario' hilo.autor.username %}" class="block hover:opacity-80 transition-opacity">
-                            {% if hilo.autor.avatar %}
-                                <img src="{{ hilo.autor.avatar.url }}" class="w-14 h-14 rounded-full object-cover shadow-sm">
-                            {% else %}
-                                <div class="w-14 h-14 rounded-full bg-[#093D77] text-white flex items-center justify-center font-extrabold uppercase text-xl shadow-sm">
-                                    {{ hilo.autor.username|make_list|first }}
-                                </div>
-                            {% endif %}
-                        </a>
-                        <div class="flex flex-col">
-                            <a href="{% url 'perfil_usuario' hilo.autor.username %}" class="font-black text-[#2B2B2B] text-lg hover:text-[#093D77] hover:underline decoration-2 underline-offset-2">{{ hilo.autor.username }}</a>
-                            <span class="text-[#3A7CA5] text-sm font-semibold">@{{ hilo.autor.username|lower }}</span>
-                        </div>
-                    </div>
-                    <span class="bg-[#DAA520]/10 text-[#DAA520] border border-[#DAA520]/20 text-[11px] font-extrabold px-3 py-1.5 rounded-full uppercase tracking-wider">
-                        {{ hilo.universidad.nombre|default:"Global" }}
-                    </span>
-                </div>
+        <p class="mt-5 whitespace-pre-line break-words text-xl font-medium leading-relaxed sm:text-[1.35rem]">{{ hilo.contenido }}</p>
 
-                <p class="text-[#2B2B2B] text-xl leading-relaxed font-medium mb-5 break-words">{{ hilo.contenido }}</p>
+        {% if hilo.imagen or hilo.imagen2 or hilo.imagen3 or hilo.imagen4 %}
+            {% include 'foro/partials/mosaico_imagenes.html' with obj=hilo alto="h-48 sm:h-64" alto_unica="max-h-[560px]" %}
+        {% endif %}
 
-                {% if hilo.imagen %}
-                    <div class="rounded-2xl overflow-hidden mb-5 border border-gray-100 shadow-sm">
-                        <img src="{{ hilo.imagen.url }}" class="max-h-[500px] w-full object-cover cursor-pointer hover:opacity-90 transition-opacity" onclick="abrirVisorGlobal('{{ hilo.imagen.url }}')">
-                    </div>
-                {% endif %}
+        <p class="mt-5 text-sm font-bold text-tinta-suave">
+            <time datetime="{{ hilo.fecha_creacion|date:'c' }}">{{ hilo.fecha_creacion|date:"g:i A · j \d\e F, Y" }}</time>
+        </p>
 
-                <div class="py-4 border-y border-gray-50 text-[#3A7CA5] text-sm font-semibold flex gap-4">
-                    <span>{{ hilo.fecha_creacion|date:"g:i A · M j, Y" }}</span>
-                </div>
+        <footer class="-ml-2 mt-4 flex items-center gap-1 border-t-2 border-dashed border-tinta/20 pt-4">
+            {% include 'foro/partials/boton_like.html' with hilo=hilo %}
+            <span class="uv-accion pointer-events-none">
+                <svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h8M8 14h5m-9 6l2.6-2.6A2 2 0 018 17h10a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v14z"/></svg>
+                <span id="contador-respuestas-total">{{ respuestas|length }}</span> respuestas
+            </span>
+            <button type="button" onclick="copiarEnlace('{% url 'detalle_hilo' hilo.public_id %}')" class="uv-accion ml-auto">
+                <svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.7 10.7l6.6-3.4m-6.6 6l6.6 3.4M21 6a3 3 0 11-6 0 3 3 0 016 0zM9 12a3 3 0 11-6 0 3 3 0 016 0zm12 6a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                Compartir
+            </button>
+        </footer>
+    </article>
 
-                <div class="flex items-center justify-around pt-4 text-[#3A7CA5] font-bold">
-                    <div class="flex items-center gap-2">
-                        <svg viewBox="0 0 24 24" class="w-6 h-6 fill-current opacity-70"><g><path d="M1.751 10c0-4.42 3.584-8 8.005-8h4.366c4.49 0 8.129 3.64 8.129 8.13 0 2.96-1.607 5.68-4.196 7.11l-8.054 4.46v-3.69h-.067c-4.49.1-8.183-3.51-8.183-8.01zm8.005-6c-3.317 0-6.005 2.69-6.005 6 0 3.37 2.77 6.08 6.138 6.01l.351-.01h1.761v2.3l5.087-2.81c1.951-1.08 3.163-3.13 3.163-5.36 0-3.39-2.744-6.13-6.129-6.13H9.756z"></path></g></svg>
-                        <span id="contador-respuestas-total" class="text-sm">{{ respuestas|length }}</span> 
-                    </div>
-                    
-                    {% include 'foro/partials/boton_like.html' with hilo=hilo %}
-                </div>
+    {% include 'foro/partials/form_respuesta.html' with form_id="form-respuesta-hilo" textarea_id="textarea-respuesta-hilo" placeholder="Suma tu voz a la conversación…" %}
+
+    <h2 class="uv-titulo mb-4 mt-9 text-xl">Respuestas</h2>
+    <div id="lista-respuestas" class="flex flex-col gap-4">
+        {% for hijo in respuestas %}
+            {% include 'foro/partials/tarjeta_respuesta.html' %}
+        {% empty %}
+            <div id="mensaje-vacio-respuestas" class="rounded-[22px] border-2 border-dashed border-tinta/30 px-6 py-10 text-center">
+                <span class="uv-icono-sticker bg-azul-claro">{% icono 'mensaje' %}</span>
+                <p class="mt-2 font-extrabold">Nadie ha respondido todavía</p>
+                <p class="text-sm font-semibold text-tinta-suave">Rompe el hielo con la primera respuesta.</p>
             </div>
-
-            <form id="form-respuesta-hilo" method="post" class="bg-white rounded-3xl shadow-sm border border-gray-100 p-5 flex gap-4 mb-6 focus-within:shadow-md transition-all">
-                {% csrf_token %}
-                <div class="flex-shrink-0">
-                    {% if request.user.avatar %}
-                        <img src="{{ request.user.avatar.url }}" loading="lazy" class="w-11 h-11 rounded-full object-cover shadow-sm">
-                    {% else %}
-                        <div class="w-11 h-11 rounded-full bg-[#093D77] text-white flex items-center justify-center font-bold uppercase text-sm shadow-sm">
-                            {{ request.user.username|make_list|first }}
-                        </div>
-                    {% endif %}
-                </div>
-
-                <div class="flex-grow flex flex-col pt-1">
-                    <textarea id="textarea-respuesta-hilo" name="contenido" rows="2" maxlength="500" placeholder="Suma tu voz a la discusión" class="w-full resize-none outline-none text-[17px] text-[#2B2B2B] placeholder-[#3A7CA5]/60 bg-transparent font-medium border-none p-0 focus:ring-0 leading-relaxed" required></textarea>
-                    
-                    <div class="flex items-center justify-end pt-3 mt-2 border-t border-gray-50">
-                        <button type="submit" class="bg-[#093D77] text-white font-bold py-2 px-6 rounded-full hover:bg-[#093D77]/90 transition-all text-sm shadow-md shadow-[#093D77]/20 active:scale-95 cursor-pointer">
-                            Responder
-                        </button>
-                    </div>
-                </div>
-            </form>
-
-            <div id="lista-respuestas" class="flex flex-col gap-4">
-                {% for hijo in respuestas %}
-                    {% include 'foro/partials/tarjeta_respuesta.html' %}
-                {% empty %}
-                    <div id="mensaje-vacio-respuestas" class="text-center py-12">
-                        <p class="text-[#3A7CA5] font-bold text-lg">Nadie ha respondido aún.</p>
-                    </div>
-                {% endfor %}
-            </div>
-        </div>
-    </main>
-
-    <aside class="hidden lg:block w-80 pl-8 py-8 sticky top-0 h-screen z-30"></aside>
-
+        {% endfor %}
+    </div>
 </div>
 
 <script>
@@ -187,7 +136,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (respuestaId) {
                 let boton = document.getElementById('like-respuesta-' + respuestaId);
                 if (boton) {
-                    let spanObj = boton.querySelector('.text-xs');
+                    let spanObj = boton.querySelector('.contador-like');
                     if (spanObj) {
                         let numeroActual = parseInt(spanObj.innerText) || 0;
                         if (payload.eventType === 'INSERT') spanObj.innerText = numeroActual + 1;

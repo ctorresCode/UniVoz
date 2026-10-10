@@ -1,0 +1,18 @@
+{# Mosaico de 1 a 4 imágenes. Clic = visor ampliado. Parámetros: obj, alto (varias), alto_unica (una sola). #}
+{% with i1=obj.imagen i2=obj.imagen2 i3=obj.imagen3 i4=obj.imagen4 %}
+{% if i2 or i3 or i4 %}
+  <div class="mt-3 grid grid-cols-2 gap-1.5 overflow-hidden rounded-2xl border-2 border-tinta bg-tinta {% if i3 and not i4 %}grid-rows-2{% endif %}">
+    {% for img in obj.imagenes_lista %}
+      <button type="button" data-visor onclick="abrirVisorGlobal('{{ img.url }}')"
+              class="group relative block cursor-zoom-in overflow-hidden bg-papel-2 {% if forloop.first and i3 and not i4 %}row-span-2{% endif %}" aria-label="Ampliar imagen">
+        <img loading="lazy" decoding="async" src="{{ img.url }}" alt=""
+             class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 {% if forloop.first and i3 and not i4 %}min-h-full{% else %}{{ alto }}{% endif %}">
+      </button>
+    {% endfor %}
+  </div>
+{% elif i1 %}
+  <button type="button" data-visor onclick="abrirVisorGlobal('{{ i1.url }}')" class="group mt-3 block w-full cursor-zoom-in overflow-hidden rounded-2xl border-2 border-tinta bg-papel-2" aria-label="Ampliar imagen">
+    <img loading="lazy" decoding="async" src="{{ i1.url }}" alt="" class="w-full object-cover transition-transform duration-500 group-hover:scale-[1.03] {{ alto_unica }}">
+  </button>
+{% endif %}
+{% endwith %}

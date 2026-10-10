@@ -1,72 +1,55 @@
-{% extends 'base.html' %} 
-{% block title %} Detalle de Sugerencia {% endblock %} 
+{% extends 'foro/app_base.html' %}
+{% load univoz %}
+{% block title %} Idea · Buzón de ideas · UniVoz {% endblock %}
 
-{% block content %}
-<style>
-    body { font-family: 'Plus Jakarta Sans', sans-serif; }
-</style>
+{% block app %}
+<div class="mx-auto max-w-2xl">
+    {% url 'sugerencias' as url_buzon %}
+    {% include 'foro/partials/volver.html' with url=url_buzon texto="Buzón de ideas" %}
 
-<div class="min-h-screen flex justify-center mx-auto max-w-7xl px-0 md:px-4">
-    {% include 'foro/partials/sidebar.html' %}
-
-    <main class="flex-1 max-w-2xl w-full mx-auto mt-6 md:mt-10 px-4 md:px-0 pb-20 md:pb-0">
-        <div class="mb-6 flex items-center justify-between">
-            <a href="{% url 'sugerencias' %}" class="text-sm font-bold text-[#093D77] hover:underline flex items-center gap-1">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
-                Volver al buzón
-            </a>
+    <article class="uv-nota {{ sugerencia.id|nota_color }} uv-cinta p-6 pt-8 sm:p-8 sm:pt-9">
+        <div class="flex items-center gap-2.5 text-sm font-bold text-tinta/70">
+            <span class="uv-avatar h-8 w-8 text-xs">
+                {% if sugerencia.usuario.avatar %}<img src="{{ sugerencia.usuario.avatar.url }}" alt="">{% else %}{{ sugerencia.usuario.username|default:"?"|inicial }}{% endif %}
+            </span>
+            <span>{% if sugerencia.usuario %}{{ sugerencia.usuario.username }}{% else %}Anónimo{% endif %}</span>
+            <span>· {{ sugerencia.created_at|hace }}</span>
         </div>
+        <p class="mt-4 whitespace-pre-line break-words text-2xl font-semibold leading-snug">{{ sugerencia.contenido }}</p>
+        <div class="mt-6 flex items-center gap-3 border-t-2 border-dashed border-tinta/25 pt-4">
+            {% include 'foro/partials/botones_sugerencia.html' %}
+            <span class="text-sm font-bold text-tinta/70">{{ sugerencia.conteo_respuestas|default:"0" }} comentarios</span>
+        </div>
+    </article>
 
-        <div class="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm mb-6">
-            <div class="flex justify-between items-start mb-2">
-                <div class="flex items-center gap-2">
-                    <div class="font-bold text-gray-900">
-                        {% if sugerencia.usuario %}{{ sugerencia.usuario.username }}{% else %}Anónimo{% endif %}
-                    </div>
-                    <span class="text-gray-400 text-sm">· {{ sugerencia.created_at|timesince }}</span>
-                </div>
-                <span class="bg-yellow-50 text-yellow-700 border border-yellow-200 text-xs font-semibold px-2 py-1 rounded-md">
-                    Sugerencia
-                </span>
+    <form method="POST" class="uv-card mt-8 p-4">
+        {% csrf_token %}
+        <label for="id_comentario" class="sr-only">Comentario</label>
+        <textarea name="contenido" id="id_comentario" rows="2" maxlength="1000" required placeholder="¿Qué opinas de esta idea?"
+                  class="w-full resize-none border-none bg-transparent p-0 text-base font-semibold text-tinta placeholder-tinta/45 outline-none focus:ring-0"></textarea>
+        <div class="mt-2 flex justify-end">
+            <button type="submit" class="uv-btn uv-btn-azul uv-btn-sm">Comentar</button>
+        </div>
+    </form>
+
+    <h2 class="uv-titulo mb-4 mt-9 text-xl">Conversación</h2>
+    <div class="flex flex-col gap-4" id="lista-discusion-sug" data-sugerencia-id="{{ sugerencia.id }}">
+        {% for resp in respuestas %}
+            {% include 'foro/partials/item_respuesta_sug.html' with resp=resp %}
+        {% empty %}
+            <div id="vacio-discusion" class="rounded-[22px] border-2 border-dashed border-tinta/30 px-6 py-10 text-center">
+                <p class="font-extrabold">Aún no hay comentarios</p>
+                <p class="text-sm font-semibold text-tinta-suave">Cuéntanos qué te parece esta idea.</p>
             </div>
-            
-            <p class="text-gray-800 mt-2 text-lg break-words">{{ sugerencia.contenido|linebreaksbr }}</p>
-
-            <div class="flex items-center gap-4 mt-4 pt-3 border-t border-gray-100">
-                {% include 'foro/partials/botones_sugerencia.html' %}
-            </div>
-        </div>
-
-        <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 mb-8">
-            <form method="POST">
-                {% csrf_token %}
-                <textarea name="contenido" rows="3" class="w-full bg-transparent border-0 focus:ring-0 resize-none placeholder-gray-400 text-gray-900 text-sm p-0 outline-none" placeholder="Escribe un comentario..." required></textarea>
-                <div class="flex justify-end mt-4 pt-3 border-t border-gray-100">
-                    <button type="submit" class="bg-blue-900 hover:bg-blue-800 text-white font-medium py-2 px-6 rounded-full transition-colors text-sm cursor-pointer">
-                        Comentar
-                    </button>
-                </div>
-            </form>
-        </div>
-
-        <div class="space-y-4" id="lista-discusion-sug" data-sugerencia-id="{{ sugerencia.id }}">
-            <h3 class="font-bold text-gray-800 text-lg mb-2">Discusión</h3>
-            {% for resp in respuestas %}
-                {% include 'foro/partials/item_respuesta_sug.html' with resp=resp %}
-            {% empty %}
-                <div id="vacio-discusion" class="text-center py-8 bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-                    <p class="text-gray-500 text-sm">Aún no hay comentarios en esta sugerencia.</p>
-                </div>
-            {% endfor %}
-        </div>
-    </main>
-
+        {% endfor %}
+    </div>
 </div>
 
 <script>
     function toggleReplyForm(id) {
         const form = document.getElementById(id);
         form.classList.toggle('hidden');
+        if (!form.classList.contains('hidden')) form.querySelector('textarea').focus();
     }
 </script>
 

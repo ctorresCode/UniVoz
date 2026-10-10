@@ -21,7 +21,11 @@
       }
     </style>
 
-    <link rel="icon" type="image/png" href="{% static 'img/wa.png' %}?v=1" />
+    <link rel="icon" type="image/svg+xml" href="{% static 'img/logo-marca.svg' %}" />
+    <link rel="icon" type="image/png" sizes="32x32" href="{% static 'img/favicon-32.png' %}" />
+    <link rel="apple-touch-icon" href="{% static 'img/apple-touch-icon.png' %}" />
+    <link rel="manifest" href="{% static 'manifest.webmanifest' %}" />
+    <meta name="theme-color" content="#f7f3ea" />
 
     {% if request.user.is_authenticated %}
     {# Navegación casi instantánea: el navegador precarga la página al pasar el ratón o poner el dedo en un enlace. #}
@@ -101,19 +105,20 @@
     </script>
     {% endif %}
   </head>
-  <body>
+  <body class="{% block body_class %}{% endblock %}">
     <div style="display:none">{% csrf_token %}</div>
     {% if avisos_pendientes %}
 <div id="contenedor-avisos">
 {% for aviso in avisos_pendientes %}
   <div id="aviso-{{ aviso.id }}"
-       style="display:flex; align-items:center; justify-content:space-between; gap:16px; padding:12px 16px; font-size:14px; font-weight:500; color:#ffffff; background-color:{% if aviso.tipo == 'alert' %}#dc2626{% elif aviso.tipo == 'feature' %}#9333ea{% else %}#2563eb{% endif %};">
+       style="display:flex; align-items:center; justify-content:space-between; gap:16px; padding:10px 16px; font-size:14px; font-weight:600; color:#0f1b3d; border-bottom:2px solid #0f1b3d; background-color:{% if aviso.tipo == 'alert' %}#ffe2de{% elif aviso.tipo == 'feature' %}#ebe7ff{% else %}#fff3bf{% endif %};">
     <span><strong>{{ aviso.titulo }}:</strong> {{ aviso.mensaje }}</span>
     <button data-url="{% url 'marcar_aviso_visto' aviso.id %}"
             onclick="marcarAvisoVisto(this)"
             onmouseover="this.style.background='rgba(255,255,255,0.2)'"
             onmouseout="this.style.background='transparent'"
-            style="flex-shrink:0; border:none; background:transparent; border-radius:9999px; padding:4px; cursor:pointer; color:#ffffff; display:flex; transition:background 0.2s;">
+            aria-label="Cerrar aviso"
+            style="flex-shrink:0; border:none; background:transparent; border-radius:9999px; padding:4px; cursor:pointer; color:#0f1b3d; display:flex; transition:background 0.2s;">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
         <path d="M18.36 5.64L12 12l6.36 6.36-1.42 1.42L10.59 13.4 4.22 19.78 2.8 18.36 9.18 12 2.8 5.64 4.22 4.22l6.37 6.36 6.36-6.36z"></path>
       </svg>
@@ -206,9 +211,22 @@
           const toast = document.createElement('div');
           toast.textContent = texto;
           toast.setAttribute('role', tipo === 'error' ? 'alert' : 'status');
-          toast.style.cssText = 'pointer-events:auto; padding:10px 16px; border-radius:14px; font-size:14px; font-weight:700; color:#fff; box-shadow:0 10px 25px rgba(0,0,0,.15); transition:opacity .2s; background:' + (tipo === 'error' ? '#dc2626' : '#093D77');
+          toast.style.cssText = 'pointer-events:auto; padding:10px 16px; border-radius:14px; font-size:14px; font-weight:800; border:2px solid #0f1b3d; box-shadow:3px 3px 0 #0f1b3d; transition:opacity .2s; color:' + (tipo === 'error' ? '#fff' : '#0f1b3d') + '; background:' + (tipo === 'error' ? '#ff5a4e' : '#ffd23f');
           contenedor.appendChild(toast);
           setTimeout(function () { toast.style.opacity = '0'; setTimeout(function () { toast.remove(); }, 250); }, 4000);
+        }
+
+        // Copia el enlace de una publicación (botón "Compartir").
+        function copiarEnlace(ruta) {
+          const url = new URL(ruta, window.location.origin).href;
+          const listo = function () { mostrarToast('Enlace copiado. ¡Compártelo!', 'ok'); };
+          if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
+            navigator.share({ url: url, title: 'UniVoz' }).catch(function () {});
+          } else if (navigator.clipboard) {
+            navigator.clipboard.writeText(url).then(listo, function () { prompt('Copia el enlace:', url); });
+          } else {
+            prompt('Copia el enlace:', url);
+          }
         }
 
         // Eventos que envía el servidor con la cabecera HX-Trigger (foro/limites.py, reportes...).

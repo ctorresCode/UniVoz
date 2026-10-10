@@ -1,146 +1,69 @@
-<div
+{% load univoz %}
+<article
   id="hilo-card-{{ hilo.id }}"
-  class="bg-white p-5 rounded-3xl shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-gray-100 hover:shadow-md hover:border-[#3A7CA5]/20 transition-all cursor-pointer group"
+  class="uv-card uv-card-hover uv-entrada cursor-pointer p-4 sm:p-5"
   data-url="{% url 'detalle_hilo' hilo.public_id %}"
-  onclick="if(!event.target.closest('.btn-opciones, .menu-opciones')) window.location.href = this.getAttribute('data-url')"
+  onclick="if(!event.target.closest('a, button, form, .btn-opciones, .menu-opciones, [data-visor]')) window.location.href = this.getAttribute('data-url')"
 >
-  <div class="flex items-start gap-4">
-    <div class="flex-shrink-0">
-      <a
-        href="{% url 'perfil_usuario' hilo.autor.username %}"
-        onclick="event.stopPropagation()"
-        class="block relative hover:opacity-80 transition-opacity"
-      >
-        {% if hilo.autor.avatar %}
-        <img loading="lazy" decoding="async"
-          src="{{ hilo.autor.avatar.url }}"
-          class="w-12 h-12 rounded-full object-cover shadow-sm ring-2 ring-transparent group-hover:ring-[#F8F9FA] transition-all"
-        />
-        {% else %}
-        <div
-          class="w-12 h-12 rounded-full bg-[#093D77] text-white flex items-center justify-center font-bold text-base uppercase select-none shadow-sm"
-        >
-          {{ hilo.autor.username|make_list|first }}
-        </div>
+  <header class="flex items-start gap-3">
+    <a href="{% url 'perfil_usuario' hilo.autor.username %}" class="uv-avatar h-11 w-11 text-base transition-transform hover:-rotate-3" aria-label="Perfil de {{ hilo.autor.username }}">
+      {% if hilo.autor.avatar %}<img loading="lazy" decoding="async" src="{{ hilo.autor.avatar.url }}" alt="">{% else %}{{ hilo.autor.username|inicial }}{% endif %}
+    </a>
+
+    <div class="min-w-0 flex-1">
+      <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <a href="{% url 'perfil_usuario' hilo.autor.username %}" class="truncate text-[15px] font-extrabold text-tinta decoration-2 underline-offset-2 hover:underline">{{ hilo.autor.username }}</a>
+        {% if hilo.universidad %}
+          <a href="{% url 'inicio' %}?uni={{ hilo.universidad.id }}" class="uv-chip uv-chip-girado {{ hilo.universidad|uni_color }} transition-transform hover:rotate-0">{{ hilo.universidad.nombre }}</a>
         {% endif %}
-      </a>
-    </div>
-
-    <div class="flex-grow min-w-0 pt-0.5">
-      <div class="flex items-center justify-between mb-1.5">
-        <div class="flex items-center gap-2 min-w-0">
-          <a
-            href="{% url 'perfil_usuario' hilo.autor.username %}"
-            onclick="event.stopPropagation()"
-            class="font-extrabold text-[#2B2B2B] text-[15px] truncate hover:text-[#093D77] hover:underline decoration-2 underline-offset-2 transition-colors"
-          >
-            {{ hilo.autor.username }}
-          </a>
-          <span class="text-[#3A7CA5] text-xs font-semibold whitespace-nowrap opacity-80">
-            · {{ hilo.fecha_creacion|timesince }}
-          </span>
-        </div>
-        
-        <div class="flex items-center gap-1">
-          <span
-            class="bg-[#DAA520]/10 text-[#DAA520] border border-[#DAA520]/20 text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider flex-shrink-0"
-          >
-            {{ hilo.universidad.nombre|default:"Global" }}
-          </span>
-        </div>
       </div>
-
-      <p class="text-[#2B2B2B] text-[15px] md:text-base leading-relaxed font-medium mb-3 opacity-90 break-words">
-        {{ hilo.contenido | truncatechars:200 }}
+      <p class="mt-0.5 text-xs font-semibold text-tinta-suave">
+        <time datetime="{{ hilo.fecha_creacion|date:'c' }}" title="{{ hilo.fecha_creacion|date:'j \d\e F, g:i A' }}">{{ hilo.fecha_creacion|hace }}</time>
       </p>
+    </div>
 
-      {% if hilo.imagen or hilo.imagen2 or hilo.imagen3 or hilo.imagen4 %}
-      <div class="grid gap-2 mb-4 {% if hilo.imagen2 %}grid-cols-2{% else %}grid-cols-1{% endif %}">
-        {% if hilo.imagen %}
-        <div class="relative rounded-2xl overflow-hidden border border-gray-100 shadow-sm h-full">
-          <img loading="lazy" decoding="async" src="{{ hilo.imagen.url }}" class="w-full h-full object-cover hover:scale-105 transition-transform duration-500 {% if not hilo.imagen2 %}max-h-[400px]{% else %}max-h-[250px]{% endif %}" />
-        </div>
-        {% endif %} 
-        
-        {% if hilo.imagen2 %}
-        <div class="relative rounded-2xl overflow-hidden border border-gray-100 shadow-sm h-full">
-          <img loading="lazy" decoding="async" src="{{ hilo.imagen2.url }}" class="w-full h-full object-cover hover:scale-105 transition-transform duration-500 max-h-[250px]" />
-        </div>
-        {% endif %} 
-        
-        {% if hilo.imagen3 %}
-        <div class="relative rounded-2xl overflow-hidden border border-gray-100 shadow-sm h-full">
-          <img loading="lazy" decoding="async" src="{{ hilo.imagen3.url }}" class="w-full h-full object-cover hover:scale-105 transition-transform duration-500 max-h-[250px]" />
-        </div>
-        {% endif %} 
-        
-        {% if hilo.imagen4 %}
-        <div class="relative rounded-2xl overflow-hidden border border-gray-100 shadow-sm h-full">
-          <img loading="lazy" decoding="async" src="{{ hilo.imagen4.url }}" class="w-full h-full object-cover hover:scale-105 transition-transform duration-500 max-h-[250px]" />
-        </div>
+    <div class="relative flex-shrink-0">
+      <button type="button" class="btn-opciones -mr-1 -mt-1 flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl text-tinta-suave transition-colors hover:bg-papel hover:text-tinta" aria-label="Opciones">
+        <svg class="pointer-events-none h-5 w-5" fill="currentColor" viewBox="0 0 20 20"><path d="M4 10a2 2 0 114 0 2 2 0 01-4 0zm6 0a2 2 0 114 0 2 2 0 01-4 0zm6 0a2 2 0 114 0 2 2 0 01-4 0z"/></svg>
+      </button>
+      <div id="dropdown-{{ hilo.id }}" class="menu-opciones uv-card-sm absolute right-0 top-full z-[60] mt-2 hidden w-40 p-1.5">
+        {% if request.user == hilo.autor %}
+          <a href="{% url 'editar_hilo' hilo.public_id %}" class="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-bold text-tinta hover:bg-papel">
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+            Editar
+          </a>
+          <a href="{% url 'eliminar_hilo' hilo.public_id %}" class="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-bold text-coral hover:bg-coral-claro">
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            Eliminar
+          </a>
+        {% else %}
+          <button type="button" hx-post="{% url 'reportar_hilo' hilo.public_id %}" hx-target="#hilo-card-{{ hilo.id }}" hx-swap="outerHTML" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+                  class="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-bold text-coral hover:bg-coral-claro">
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9"/></svg>
+            Reportar
+          </button>
         {% endif %}
       </div>
-      {% endif %}
-
-      <div class="flex items-center justify-between mt-1 relative">
-        <div class="flex items-center gap-6">
-          <button
-            data-url="{% url 'detalle_hilo' hilo.public_id %}"
-            onclick="
-              event.stopPropagation();
-              window.location.href = this.getAttribute('data-url');
-            "
-            class="flex items-center gap-1.5 group/reply hover:text-[#093D77] transition-colors cursor-pointer"
-          >
-            <div class="p-2 -ml-2 rounded-full group-hover/reply:bg-[#093D77]/10 transition-colors">
-              <svg viewBox="0 0 24 24" aria-hidden="true" class="w-[22px] h-[22px] fill-current">
-                <g>
-                  <path d="M1.751 10c0-4.42 3.584-8 8.005-8h4.366c4.49 0 8.129 3.64 8.129 8.13 0 2.96-1.607 5.68-4.196 7.11l-8.054 4.46v-3.69h-.067c-4.49.1-8.183-3.51-8.183-8.01zm8.005-6c-3.317 0-6.005 2.69-6.005 6 0 3.37 2.77 6.08 6.138 6.01l.351-.01h1.761v2.3l5.087-2.81c1.951-1.08 3.163-3.13 3.163-5.36 0-3.39-2.744-6.13-6.129-6.13H9.756z"></path>
-                </g>
-              </svg>
-            </div>
-            <span id="contador-respuestas-hilo-{{ hilo.id }}" class="text-xs font-semibold">{{ hilo.conteo_respuestas|default:"0" }}</span>
-          </button>
-
-          <div onclick="event.stopPropagation()" class="flex items-center mt-1">
-            {% include 'foro/partials/boton_like.html' %}
-          </div>
-        </div>
-
-        <div class="relative inline-block text-left">
-          <button class="btn-opciones text-gray-400 hover:text-[#093D77] focus:outline-none p-1.5 rounded-full hover:bg-gray-100 transition-colors cursor-pointer">
-              <svg class="w-5 h-5 pointer-events-none" fill="currentColor" viewBox="0 0 20 20">
-                  <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
-              </svg>
-          </button>
-          
-          <div id="dropdown-{{ hilo.id }}" class="menu-opciones hidden absolute right-0 bottom-full mb-2 z-[60] w-36 origin-bottom-right bg-white border border-gray-100 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.08)] focus:outline-none transition-all p-1.5">
-            {% if request.user == hilo.autor %}
-            <a href="{% url 'editar_hilo' hilo.public_id %}" class="flex items-center gap-2.5 px-3 py-2 text-[14px] font-bold text-[#2B2B2B] rounded-xl hover:bg-[#F8F9FA] hover:text-[#093D77] transition-colors cursor-pointer">
-                <svg class="w-4 h-4 text-[#3A7CA5]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
-                </svg>
-                Editar
-            </a>
-
-            <a href="{% url 'eliminar_hilo' hilo.public_id %}" class="flex items-center gap-2.5 px-3 py-2 text-[14px] font-bold text-red-500 rounded-xl hover:bg-red-50 hover:text-red-600 transition-colors mt-0.5 cursor-pointer">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
-                </svg>
-                Eliminar
-            </a>
-            {% else %}
-            <button hx-post="{% url 'reportar_hilo' hilo.public_id %}" hx-target="#hilo-card-{{ hilo.id }}" hx-swap="outerHTML" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}' class="w-full flex items-center gap-2.5 px-3 py-2 text-[14px] font-bold text-red-500 rounded-xl hover:bg-red-50 hover:text-red-600 transition-colors mt-0.5 cursor-pointer">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9"></path>
-                </svg>
-                Reportar
-            </button>
-            {% endif %}
-          </div>
-        </div>
-
-      </div>
     </div>
-  </div>
-</div>
+  </header>
+
+  <p class="mt-3 whitespace-pre-line break-words text-[15.5px] font-medium leading-relaxed text-tinta">{{ hilo.contenido|truncatechars:280 }}</p>
+
+  {% if hilo.imagen or hilo.imagen2 or hilo.imagen3 or hilo.imagen4 %}
+    {% include 'foro/partials/mosaico_imagenes.html' with obj=hilo alto="h-44 sm:h-56" alto_unica="max-h-[420px]" %}
+  {% endif %}
+
+  <footer class="-ml-2 mt-3 flex items-center gap-1">
+    {% include 'foro/partials/boton_like.html' %}
+
+    <a href="{% url 'detalle_hilo' hilo.public_id %}" class="uv-accion" aria-label="Ver respuestas">
+      <svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h8M8 14h5m-9 6l2.6-2.6A2 2 0 018 17h10a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v14z"/></svg>
+      <span id="contador-respuestas-hilo-{{ hilo.id }}">{{ hilo.conteo_respuestas|default:"0" }}</span>
+    </a>
+
+    <button type="button" onclick="copiarEnlace('{% url 'detalle_hilo' hilo.public_id %}')" class="uv-accion ml-auto" aria-label="Compartir">
+      <svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.7 10.7l6.6-3.4m-6.6 6l6.6 3.4M21 6a3 3 0 11-6 0 3 3 0 016 0zM9 12a3 3 0 11-6 0 3 3 0 016 0zm12 6a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+      <span class="hidden sm:inline">Compartir</span>
+    </button>
+  </footer>
+</article>

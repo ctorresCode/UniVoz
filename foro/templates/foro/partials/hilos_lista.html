@@ -5,7 +5,7 @@
         <div hx-get="?antes={{ cursor_siguiente }}{% if busqueda_actual %}&q={{ busqueda_actual }}{% endif %}{% if uni_actual %}&uni={{ uni_actual }}{% endif %}" 
              hx-trigger="revealed" 
              hx-swap="outerHTML"
-             class="flex flex-col gap-4 mt-4">
+             class="flex flex-col gap-5">
             {% include 'foro/partials/hilo_skeleton.html' %}
             {% include 'foro/partials/hilo_skeleton.html' %}
         </div>

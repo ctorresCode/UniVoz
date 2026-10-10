@@ -1,0 +1,133 @@
+"""Filtros de presentación del diseño "tablón del campus"."""
+from django import template
+from django.utils import timezone
+from django.utils.formats import date_format
+
+register = template.Library()
+
+COLORES_UNI = 8
+COLORES_NOTA = 4
+
+
+@register.filter
+def uni_color(universidad):
+    """Clase del sticker de una universidad (siempre el mismo color para la misma universidad)."""
+    pk = getattr(universidad, 'pk', universidad)
+    try:
+        return f'uv-uni-{int(pk) % COLORES_UNI}'
+    except (TypeError, ValueError):
+        return 'uv-uni-0'
+
+
+@register.filter
+def nota_color(pk):
+    """Color de nota adhesiva para las sugerencias."""
+    try:
+        return f'uv-nota-{int(pk) % COLORES_NOTA}'
+    except (TypeError, ValueError):
+        return 'uv-nota-0'
+
+
+@register.filter
+def hace(fecha):
+    """Tiempo relativo corto: 'ahora', '12 min', '3 h', '5 d' o la fecha ('8 oct')."""
+    if not fecha:
+        return ''
+    segundos = (timezone.now() - fecha).total_seconds()
+    if segundos < 60:
+        return 'ahora'
+    if segundos < 3600:
+        return f'{int(segundos // 60)} min'
+    if segundos < 86400:
+        return f'{int(segundos // 3600)} h'
+    if segundos < 7 * 86400:
+        return f'{int(segundos // 86400)} d'
+    formato = 'j M' if fecha.year == timezone.now().year else 'j M Y'
+    return date_format(timezone.localtime(fecha), formato).lower()
+
+
+@register.filter
+def inicial(nombre):
+    return (str(nombre or '?')[:1]).upper()
+
+
+@register.filter
+def in_likes(usuario, objeto):
+    """True si al usuario le gusta el objeto (para vistas que no lo anotan)."""
+    if not getattr(usuario, 'is_authenticated', False):
+        return False
+    precargados = getattr(objeto, '_prefetched_objects_cache', {})
+    if 'likes' in precargados:  # prefetch_related('likes'): sin consulta extra
+        return any(u.pk == usuario.pk for u in precargados['likes'])
+    return objeto.likes.filter(pk=usuario.pk).exists()
+
+
+ROTACIONES = ('rotate-[-1.2deg]', 'rotate-[1deg]', 'rotate-[0.6deg]', 'rotate-[-0.6deg]')
+
+
+@register.filter
+def rotacion(pk):
+    """Inclinación ligera y estable de cada nota (efecto "pegada a mano")."""
+    try:
+        return ROTACIONES[int(pk) % len(ROTACIONES)]
+    except (TypeError, ValueError):
+        return ''
+
+
+@register.filter
+def universidad_de(usuario):
+    """Universidad del usuario desde la caché (evita una consulta en cada página)."""
+    uid = getattr(usuario, 'universidad_id', None)
+    if not uid:
+        return None
+    from usuarios.models import Universidad
+    return next((u for u in Universidad.cacheadas() if u.pk == uid), None)
+
+
+# --------------------------------------------------------------------------
+# Iconos SVG propios (trazo 2.2 redondeado, 24x24). Uso: {% icono 'mensaje' 'h-5 w-5' %}
+# --------------------------------------------------------------------------
+from django.utils.html import format_html, mark_safe  # noqa: E402
+
+ICONOS = {
+    'mensaje': 'M8 10h8M8 14h5m-9 6l2.6-2.6A2 2 0 018 17h10a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v14z',
+    'idea': 'M9.66 17h4.68M12 3v1m6.36 1.64l-.7.7M21 12h-1M4 12H3m3.34-5.66l-.7-.7m2.83 9.9a5 5 0 117.07 0l-.55.55A3.37 3.37 0 0014 18.47V19a2 2 0 11-4 0v-.53c0-.9-.36-1.75-.99-2.39l-.55-.55z',
+    'mundo': 'M12 21a9 9 0 100-18 9 9 0 000 18zM3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 010 18M12 3a14 14 0 000 18',
+    'lapiz': 'M15.23 5.23l3.54 3.54m-2.04-5.04a2.5 2.5 0 113.54 3.54L6.5 21.04H3v-3.57L16.73 3.73z',
+    'luna': 'M20.35 15.35A9 9 0 018.65 3.65 9 9 0 1020.35 15.35z',
+    'buscar': 'M21 21l-5.2-5.2M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z',
+    'chincheta': 'M12 17v5M9 10.76a2 2 0 01-1.11 1.79l-1.78.9A2 2 0 005 15.24V16a1 1 0 001 1h12a1 1 0 001-1v-.76a2 2 0 00-1.11-1.79l-1.78-.9A2 2 0 0115 10.76V7a1 1 0 011-1 2 2 0 000-4H8a2 2 0 000 4 1 1 0 011 1z',
+    'reloj': 'M12 7v5l3 2m6-2a9 9 0 11-18 0 9 9 0 0118 0z',
+    'imagen': 'M4 16l4.59-4.59a2 2 0 012.82 0L16 16m-2-2l1.59-1.59a2 2 0 012.82 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z',
+    'amigos': 'M17 20h5v-2a3 3 0 00-5.36-1.86M17 20H7m10 0v-2c0-.66-.13-1.28-.36-1.86M7 20H2v-2a3 3 0 015.36-1.86M7 20v-2c0-.66.13-1.28.36-1.86m0 0a5 5 0 019.28 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z',
+    'check': 'M5 13l4 4L19 7',
+    'nota': 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.59a1 1 0 01.7.29l5.42 5.42a1 1 0 01.29.7V19a2 2 0 01-2 2z',
+    'buzon': 'M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.59a1 1 0 00-.7.29l-2.42 2.42a1 1 0 01-.7.29h-3.18a1 1 0 01-.7-.29l-2.42-2.42A1 1 0 006.59 13H4',
+    'corazon': 'M12 20.5s-7.4-4.4-9.1-8.9C1.6 8.2 3.8 4.8 7.2 4.8c2 0 3.6 1.1 4.8 2.7 1.2-1.6 2.8-2.7 4.8-2.7 3.4 0 5.6 3.4 4.3 6.8-1.7 4.5-9.1 8.9-9.1 8.9z',
+    'usuario_mas': 'M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z',
+    'usuario': 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z',
+    'responder': 'M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6',
+    'brujula': 'M12 21a9 9 0 100-18 9 9 0 000 18zm3.5-12.5l-2 5.5-5.5 2 2-5.5 5.5-2z',
+    'alerta': 'M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z',
+    'escudo': 'M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-3zm0 6v4m0 3h.01',
+    'escudo_check': 'M9 12l2 2 4-4m5.62-4.02A11.96 11.96 0 0112 2.94a11.96 11.96 0 01-8.62 3.04A12 12 0 003 9c0 5.59 3.82 10.29 9 11.62 5.18-1.33 9-6.03 9-11.62 0-1.04-.13-2.05-.38-3.02z',
+    'candado': 'M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z',
+    'correo': 'M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z',
+    'llave': 'M15 7a2 2 0 012 2m4 0a6 6 0 01-7.74 5.74L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.59a1 1 0 01.29-.7l5.97-5.97A6 6 0 1121 9z',
+    'edificio': 'M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.33A48.4 48.4 0 0012 9.75c-2.55 0-5.06.2-7.5.58V21M3 21h18M12 6.75h.01',
+    'flecha': 'M13 7l5 5m0 0l-5 5m5-5H6',
+    'flecha_atras': 'M10 19l-7-7m0 0l7-7m-7 7h18',
+    'casa': 'M3 10.5L12 4l9 6.5V20a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1v-9.5z',
+}
+
+@register.simple_tag
+def icono(nombre, clase='h-5 w-5', relleno=False):
+    trazo = ICONOS.get(nombre)
+    if not trazo:
+        return ''
+    lleno = bool(relleno)  # {% icono 'corazon' 'h-4 w-4' True %} -> relleno
+    return format_html(
+        '<svg class="{}" viewBox="0 0 24 24" fill="{}" stroke="currentColor" stroke-width="2.2" '
+        'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{}"/></svg>',
+        clase, 'currentColor' if lleno else 'none', mark_safe(trazo),
+    )

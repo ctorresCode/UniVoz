@@ -1,0 +1,14 @@
+<button type="button" id="like-respuesta-{{ respuesta.id }}"
+        hx-post="{% url 'like_respuesta' respuesta.id %}"
+        hx-target="#like-respuesta-{{ respuesta.id }}"
+        hx-swap="outerHTML"
+        hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+        onclick="event.preventDefault(); event.stopPropagation();"
+        aria-pressed="{% if me_gusta %}true{% else %}false{% endif %}"
+        aria-label="Me gusta"
+        class="uv-accion uv-accion-like {% if me_gusta %}activo{% endif %}">
+    <svg class="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true" fill="{% if me_gusta %}currentColor{% else %}none{% endif %}" stroke="currentColor" stroke-width="2.3">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 20.5s-7.4-4.4-9.1-8.9C1.6 8.2 3.8 4.8 7.2 4.8c2 0 3.6 1.1 4.8 2.7 1.2-1.6 2.8-2.7 4.8-2.7 3.4 0 5.6 3.4 4.3 6.8-1.7 4.5-9.1 8.9-9.1 8.9z"/>
+    </svg>
+    <span class="contador-like text-xs">{% if respuesta.conteo_likes is not None %}{{ respuesta.conteo_likes }}{% else %}{{ respuesta.likes.count }}{% endif %}</span>
+</button>

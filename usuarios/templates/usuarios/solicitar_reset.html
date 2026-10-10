@@ -1,127 +1,112 @@
-{% extends 'base.html' %}
-{% load static %}
-{% block title %} Recuperar contraseña {% endblock %}
+{% extends 'usuarios/auth_base.html' %}
+{% load univoz %}
+{% block title %} Recuperar contraseña · UniVoz {% endblock %}
 
-{% block content %}
-<style>
-    body { font-family: 'Plus Jakarta Sans', sans-serif; }
-</style>
-<div class="min-h-screen flex items-center justify-center relative bg-gray-950 bg-cover bg-center py-10" style="background-image: url('{% static 'img/LoginImageBackground.webp' %}');">
-  <div class="absolute inset-0 bg-black/70 z-0"></div>
+{% block enlace_cabecera %}
+    <a href="{% url 'login' %}" hx-boost="false" class="uv-btn uv-btn-sm">Iniciar sesión</a>
+{% endblock %}
 
-  <div class="w-full max-w-[92%] sm:max-w-md bg-[#0f172a] p-8 sm:p-10 rounded-2xl shadow-2xl relative z-10 border border-gray-700">
+{% block poster_titulo %}Se nos olvida a todos. <span class="uv-subrayado">Te ayudamos a volver.</span>{% endblock %}
 
-    <div class="text-center mb-8">
-      <h2 class="text-3xl font-extrabold text-white tracking-tight">Recuperar contraseña</h2>
-      <p class="text-sm text-gray-400 mt-2">
-        {% if esperando_codigo %}
-          Ingresa el código de 6 dígitos que enviamos a tu correo.
-        {% else %}
-          Ingresa tu correo y te enviaremos un código de verificación.
-        {% endif %}
-      </p>
+{% block formulario %}
+<div class="uv-card p-6 sm:p-8">
+    <div class="mb-6 flex items-center gap-4">
+        <span class="uv-icono-sticker bg-lila-claro">{% if esperando_codigo %}{% icono 'correo' %}{% else %}{% icono 'llave' %}{% endif %}</span>
+        <div>
+            <h1 class="uv-titulo text-3xl">{% if esperando_codigo %}Revisa tu correo{% else %}Recuperar contraseña{% endif %}</h1>
+            <p class="mt-1 text-sm font-semibold text-tinta-suave">
+                {% if esperando_codigo %}Escribe el código de 6 dígitos que te enviamos.{% else %}Te enviaremos un código a tu correo.{% endif %}
+            </p>
+        </div>
     </div>
 
+    {# Paso a paso #}
+    <ol class="mb-6 flex flex-wrap items-center gap-2 text-xs font-extrabold" aria-label="Pasos">
+        <li class="flex items-center gap-1.5 rounded-full border-2 border-tinta px-2.5 py-1 {% if esperando_codigo %}bg-menta-claro{% else %}bg-sol{% endif %}">
+            {% if esperando_codigo %}{% icono 'check' 'h-3.5 w-3.5' %}{% else %}1{% endif %} Correo
+        </li>
+        <li class="h-0.5 w-4 bg-tinta/30" aria-hidden="true"></li>
+        <li class="rounded-full border-2 px-2.5 py-1 {% if esperando_codigo %}border-tinta bg-sol{% else %}border-tinta/30 text-tinta-suave{% endif %}">2 Código</li>
+        <li class="h-0.5 w-4 bg-tinta/30" aria-hidden="true"></li>
+        <li class="rounded-full border-2 border-tinta/30 px-2.5 py-1 text-tinta-suave">3 Nueva contraseña</li>
+    </ol>
+
     {% for message in messages %}
-      <div class="{% if message.tags == 'error' %}bg-red-500/10 border border-red-500 text-red-500{% else %}bg-[#1e293b] ring-1 ring-inset ring-gray-600 text-white{% endif %} p-3 rounded-xl mb-6 text-sm text-center font-bold">
-        {{ message }}
-      </div>
+        {% if message.tags == 'error' %}
+            {% include 'usuarios/partials/aviso_error.html' with texto=message %}
+        {% else %}
+            <div role="status" class="mb-5 rounded-2xl border-2 border-tinta bg-menta-claro p-3.5 text-sm font-bold">{{ message }}</div>
+        {% endif %}
     {% endfor %}
 
     {% if not esperando_codigo %}
-    
-    <form method="post" hx-boost="false" class="space-y-5">
-      {% csrf_token %}
-      <input type="hidden" name="accion" value="enviar_codigo">
-      <div>
-        <label for="id_email" class="block text-sm font-medium text-gray-200 mb-2">Correo electrónico</label>
-        <input type="email" name="email" id="id_email" required autocomplete="email" placeholder="tu-correo@ejemplo.com"
-               class="w-full px-4 py-3 border-0 ring-1 ring-inset ring-gray-600 rounded-xl focus:ring-2 focus:ring-inset focus:ring-[#3b82f6] outline-none transition-shadow text-white bg-[#1e293b] sm:text-sm shadow-inner">
-      </div>
-      <button type="submit" id="btn-enviar" class="w-full bg-[#174b9e] hover:bg-[#113a7a] active:bg-[#0c2a5c] disabled:bg-gray-600 disabled:hover:bg-gray-600 disabled:cursor-not-allowed disabled:opacity-70 text-white font-bold py-3.5 px-4 rounded-xl transition-colors mt-6 text-sm shadow-lg cursor-pointer">
-        Enviar código
-      </button>
-    </form>
-    
+        <form method="post" hx-boost="false" class="space-y-5">
+            {% csrf_token %}
+            <input type="hidden" name="accion" value="enviar_codigo">
+            <div>
+                <label for="id_email" class="mb-2 block text-sm font-extrabold">Correo electrónico</label>
+                <div class="relative">
+                    <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-tinta-suave">{% icono 'correo' 'h-[18px] w-[18px]' %}</span>
+                    <input type="email" name="email" id="id_email" required autofocus autocomplete="email" placeholder="tu-correo@ejemplo.com" class="uv-input pl-11">
+                </div>
+            </div>
+            <button type="submit" id="btn-enviar" class="uv-btn uv-btn-tinta w-full py-3.5 text-[15px]">Enviar código</button>
+        </form>
     {% else %}
-    <form method="post" hx-boost="false" class="space-y-5">
-      {% csrf_token %}
-      <input type="hidden" name="accion" value="verificar_codigo">
-      <div>
-        <label for="id_codigo" class="block text-sm font-medium text-gray-200 mb-2">Código de verificación</label>
-        <input type="text" name="codigo" id="id_codigo" required autocomplete="one-time-code" inputmode="numeric" maxlength="6" placeholder="000000"
-               class="w-full px-4 py-3 border-0 ring-1 ring-inset ring-gray-600 rounded-xl focus:ring-2 focus:ring-inset focus:ring-[#3b82f6] outline-none transition-shadow text-white bg-[#1e293b] sm:text-sm shadow-inner font-mono text-center text-2xl tracking-[0.5em]">
-      </div>
-      <button type="submit" class="w-full bg-[#174b9e] hover:bg-[#113a7a] active:bg-[#0c2a5c] text-white font-bold py-3.5 px-4 rounded-xl transition-colors text-sm shadow-lg cursor-pointer">
-        Verificar código
-      </button>
-    </form>
-    
-    <form method="post" hx-boost="false" class="mt-3">
-      {% csrf_token %}
-      <input type="hidden" name="accion" value="reenviar">
-      <button type="submit" class="w-full text-center text-sm text-gray-400 hover:text-[#60a5fa] transition-colors py-2 cursor-pointer">
-        ¿No te llegó? Usar otro correo
-      </button>
-    </form>
+        <form method="post" hx-boost="false" class="space-y-5">
+            {% csrf_token %}
+            <input type="hidden" name="accion" value="verificar_codigo">
+            <div>
+                <label for="id_codigo" class="mb-2 block text-sm font-extrabold">Código de verificación</label>
+                <input type="text" name="codigo" id="id_codigo" required autofocus autocomplete="one-time-code" inputmode="numeric" maxlength="6" placeholder="000000"
+                       class="uv-input py-4 text-center font-mono text-2xl font-extrabold tracking-[0.5em]">
+            </div>
+            <button type="submit" class="uv-btn uv-btn-tinta w-full py-3.5 text-[15px]">Verificar código</button>
+        </form>
+        <form method="post" hx-boost="false" class="mt-3">
+            {% csrf_token %}
+            <input type="hidden" name="accion" value="reenviar">
+            <button type="submit" class="w-full cursor-pointer py-2 text-center text-sm font-bold text-azul hover:underline">¿No te llegó? Usar otro correo</button>
+        </form>
     {% endif %}
 
-    <div class="mt-8 pt-6 border-t border-gray-700/80 text-center">
-      <a href="{% url 'login' %}" hx-boost="false" class="text-sm text-gray-400 hover:text-[#60a5fa] transition-colors">Volver a iniciar sesión</a>
-    </div>
-  </div>
+    <p class="mt-6 border-t-2 border-dashed border-tinta/20 pt-5 text-center text-sm font-semibold">
+        <a href="{% url 'login' %}" hx-boost="false" class="inline-flex items-center gap-1.5 font-extrabold text-azul hover:underline">{% icono 'flecha_atras' 'h-4 w-4' %} Volver a iniciar sesión</a>
+    </p>
 </div>
 
 <script>
-    document.addEventListener("DOMContentLoaded", function() {
-        const btn = document.getElementById("btn-enviar"); 
-        if (!btn) return; 
-        
-        const form = btn.closest("form");
-        const cooldownTime = 60000; 
-        
-        function disableButton(secondsLeft) {
+    // Evita pedir otro código antes de 60 s (el servidor también lo limita).
+    document.addEventListener('DOMContentLoaded', function () {
+        const btn = document.getElementById('btn-enviar');
+        if (!btn) return;
+        const form = btn.closest('form');
+        const ESPERA = 60000;
+
+        function bloquear(segundos) {
             btn.disabled = true;
-            // Forzar el estilo bloqueado ignorando Tailwind
-            btn.style.backgroundColor = "#4b5563"; 
-            btn.style.opacity = "0.7";
-            btn.style.cursor = "not-allowed";
-            
-            let timeLeft = secondsLeft;
-            btn.innerText = `Espera ${timeLeft}s...`;
-            
-            const interval = setInterval(() => {
-                timeLeft--;
-                btn.innerText = `Espera ${timeLeft}s...`;
-                
-                if (timeLeft <= 0) {
-                    clearInterval(interval);
+            let quedan = segundos;
+            btn.innerText = 'Espera ' + quedan + 's…';
+            const intervalo = setInterval(function () {
+                quedan--;
+                btn.innerText = 'Espera ' + quedan + 's…';
+                if (quedan <= 0) {
+                    clearInterval(intervalo);
                     btn.disabled = false;
-                    // Restaurar el botón a la normalidad
-                    btn.style.backgroundColor = ""; 
-                    btn.style.opacity = "1";
-                    btn.style.cursor = "pointer";
-                    btn.innerText = "Enviar código"; 
-                    localStorage.removeItem('resetCooldown');
+                    btn.innerText = 'Enviar código';
+                    try { localStorage.removeItem('resetCooldown'); } catch (e) {}
                 }
             }, 1000);
         }
 
-        const lastSubmit = localStorage.getItem('resetCooldown');
-        if (lastSubmit) {
-            const timePassed = new Date().getTime() - parseInt(lastSubmit);
-            if (timePassed < cooldownTime) {
-                const secondsLeft = Math.ceil((cooldownTime - timePassed) / 1000);
-                disableButton(secondsLeft);
-            } else {
-                localStorage.removeItem('resetCooldown');
-            }
+        let ultimo = null;
+        try { ultimo = localStorage.getItem('resetCooldown'); } catch (e) {}
+        if (ultimo) {
+            const pasado = Date.now() - parseInt(ultimo, 10);
+            if (pasado < ESPERA) bloquear(Math.ceil((ESPERA - pasado) / 1000));
         }
-
-        form.addEventListener("submit", function() {
-            if (!btn.disabled) {
-                localStorage.setItem('resetCooldown', new Date().getTime());
-            }
+        form.addEventListener('submit', function () {
+            if (!btn.disabled) { try { localStorage.setItem('resetCooldown', Date.now()); } catch (e) {} }
         });
     });
 </script>
