@@ -8,6 +8,9 @@ from usuarios.views import (
     VerTodasLasImagenesSubidasPorUsuario, 
     actualizar_avatar, 
     confirmar_email,
+    codigo_recuperacion,
+    recuperar_con_codigo,
+    seguridad,
     logout_view,
     nueva_password, 
     seguir_usuario, 
@@ -38,6 +41,11 @@ urlpatterns = [
     #urls para recuperar contraseña si se le olvidó al usuario
     path('recuperar/', solicitar_reset_password, name='recuperar_password'),
     path('recuperar/nueva-password/', nueva_password, name='nueva_password'),
+    path('recuperar/con-codigo/', recuperar_con_codigo, name='recuperar_con_codigo'),
+
+    #seguridad de la cuenta
+    path('cuenta/seguridad/', seguridad, name='seguridad'),
+    path('cuenta/codigo-recuperacion/', codigo_recuperacion, name='codigo_recuperacion'),
 
     #terminos de privacidad y condiciones
     path('terminos/', TerminosView.as_view(), name='terminos'),

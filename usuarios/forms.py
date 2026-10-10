@@ -6,7 +6,7 @@ from django.utils.html import format_html
 
 from usuarios.models import MAX_DESCRIPCION, UsuarioForo, normalizar_email
 
-VERSION_TERMINOS = '2026-09'
+VERSION_TERMINOS = '2026-10'
 
 class RegistroForm(UserCreationForm):
     mayor_edad = forms.BooleanField(
@@ -90,3 +90,8 @@ class CodigoEmailForm(forms.Form):
         max_length=6,
         widget=forms.TextInput(attrs={'inputmode': 'numeric', 'autocomplete': 'one-time-code'})
     )
+
+
+class RecuperarConCodigoForm(forms.Form):
+    username = forms.CharField(label='Nombre de usuario', max_length=150)
+    codigo = forms.CharField(label='Código de recuperación', max_length=40)

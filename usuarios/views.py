@@ -2,7 +2,8 @@ import logging
 
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import login, logout
+from django.contrib.auth import login, logout, update_session_auth_hash
+from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.password_validation import validate_password
@@ -35,6 +36,7 @@ from foro.models import Hilo
 from foro.utils import MAX_LADO, MAX_LADO_AVATAR, MAX_MENSAJE, a_int, asignar_imagenes_en_paralelo, limpiar_texto, procesar_imagenes
 from usuarios.forms import (
     CodigoEmailForm,
+    RecuperarConCodigoForm,
     EditarPerfilForm,
     NuevaPasswordForm,
     RegistroForm,
@@ -46,7 +48,8 @@ from usuarios.models import Mensaje, Universidad, UsuarioForo
 logger = logging.getLogger(__name__)
 
 RESET_VERIFICACION_SEGUNDOS = 10 * 60  
-CLAVES_SESION_RESET = ('reset_usuario_id', 'reset_esperando', 'reset_verificado_id', 'reset_verificado_en')
+CLAVES_SESION_RESET = ('reset_usuario_id', 'reset_esperando', 'reset_verificado_id', 'reset_verificado_en', 'reset_via_codigo')
+SESION_CODIGO_NUEVO = 'codigo_recuperacion_nuevo'  # se muestra una sola vez y se borra de la sesión
 
 @method_decorator(limite_registro, name='post')
 class RegistroUsuarioView(CreateView):
@@ -66,8 +69,12 @@ class RegistroUsuarioView(CreateView):
         return context
 
     def form_valid(self, form):
-        form.save()
-        return redirect('login')
+        usuario = form.save()
+        # Entra directamente y recibe su código de recuperación (el correo es opcional, así que
+        # sin este código no podría recuperar la cuenta si olvida la contraseña).
+        login(self.request, usuario, backend='django.contrib.auth.backends.ModelBackend')
+        self.request.session[SESION_CODIGO_NUEVO] = usuario.generar_codigo_recuperacion()
+        return redirect('codigo_recuperacion')
 
 
 @require_POST
@@ -479,9 +486,14 @@ def nueva_password(request):
             else:
                 usuario.set_password(form.cleaned_data['password1'])
                 usuario.save(update_fields=['password'])
+                via_codigo = request.session.get('reset_via_codigo')
                 _limpiar_sesion_reset(request)
                 login(request, usuario, backend='django.contrib.auth.backends.ModelBackend')
                 messages.success(request, 'Tu contraseña fue cambiada correctamente.')
+                if via_codigo:
+                    # El código es de un solo uso: se reemplaza por uno nuevo que se muestra ahora.
+                    request.session[SESION_CODIGO_NUEVO] = usuario.generar_codigo_recuperacion()
+                    return redirect('codigo_recuperacion')
                 return redirect('inicio')
 
     return render(request, 'usuarios/nueva_password.html', {'form': form})
@@ -493,3 +505,69 @@ class TerminosView(TemplateView):
 
 class PrivacidadView(TemplateView):
     template_name = 'usuarios/privacidad.html'
+
+
+def key_username(group, request):
+    return (request.POST.get('username') or '').strip().lower() or 'sin-usuario'
+
+
+@never_cache
+def recuperar_con_codigo(request):
+    """Recuperar la cuenta con el código de recuperación (para quien no puso correo)."""
+    if request.user.is_authenticated:
+        return redirect('inicio')
+
+    form = RecuperarConCodigoForm(request.POST or None)
+    if request.method == 'POST':
+        if (
+            is_ratelimited(request, group='recuperar_codigo_ip', key=ip_key, rate='20/h', method='POST', increment=True)
+            or is_ratelimited(request, group='recuperar_codigo_usuario', key=key_username, rate='5/h', method='POST', increment=True)
+        ):
+            messages.error(request, 'Demasiados intentos. Espera un rato e inténtalo de nuevo.')
+        elif form.is_valid():
+            usuario = UsuarioForo.objects.filter(
+                username__iexact=form.cleaned_data['username'].strip(), is_active=True
+            ).first()
+            # Mismo mensaje si el usuario no existe o el código falla: no revelamos qué cuentas existen.
+            if usuario and usuario.verificar_codigo_recuperacion(form.cleaned_data['codigo']):
+                _limpiar_sesion_reset(request)
+                request.session['reset_verificado_id'] = usuario.id
+                request.session['reset_verificado_en'] = timezone.now().timestamp()
+                request.session['reset_via_codigo'] = True
+                return redirect('nueva_password')
+            messages.error(request, 'El usuario o el código no son correctos.')
+
+    return render(request, 'usuarios/recuperar_con_codigo.html', {'form': form})
+
+
+@login_required
+@never_cache
+def codigo_recuperacion(request):
+    """Muestra el código recién generado (una sola vez) o permite generar uno nuevo."""
+    if request.method == 'POST':
+        if is_ratelimited(request, group='nuevo_codigo', key='user', rate='5/h', method='POST', increment=True):
+            messages.error(request, 'Has generado muchos códigos. Inténtalo más tarde.')
+            return redirect('seguridad')
+        request.session[SESION_CODIGO_NUEVO] = request.user.generar_codigo_recuperacion()
+        return redirect('codigo_recuperacion')  # PRG: recargar no genera otro código
+
+    codigo = request.session.pop(SESION_CODIGO_NUEVO, None)
+    if not codigo:
+        return redirect('seguridad')
+    return render(request, 'usuarios/codigo_recuperacion.html', {'codigo': codigo})
+
+
+@login_required
+@never_cache
+def seguridad(request):
+    """Cambiar contraseña, código de recuperación y estado del correo."""
+    form = PasswordChangeForm(request.user, request.POST or None)
+    if request.method == 'POST':
+        if is_ratelimited(request, group='cambiar_password', key='user', rate='10/h', method='POST', increment=True):
+            messages.error(request, 'Demasiados intentos. Espera unos minutos.')
+        elif form.is_valid():
+            form.save()
+            update_session_auth_hash(request, form.user)  # no cerrar la sesión actual
+            messages.success(request, 'Tu contraseña se cambió correctamente.')
+            return redirect('seguridad')
+    return render(request, 'usuarios/seguridad.html', {'form': form})

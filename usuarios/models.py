@@ -76,6 +76,10 @@ class UsuarioForo(AbstractUser):
         self.save(update_fields=['codigo_recuperacion_hash'])
         return '-'.join(crudo[i:i + 4] for i in range(0, 16, 4))
 
+    @property
+    def tiene_codigo_recuperacion(self):
+        return bool(self.codigo_recuperacion_hash)
+
     def verificar_codigo_recuperacion(self, codigo):
         if not self.codigo_recuperacion_hash:
             return False

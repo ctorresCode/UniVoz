@@ -12,6 +12,16 @@
             <h1 class="uv-titulo mt-1 text-[2rem] sm:text-[2.6rem]">Lo que se habla <span class="uv-subrayado">en el campus</span></h1>
         </section>
 
+        {% if not request.user.email and not request.user.tiene_codigo_recuperacion %}
+        <a href="{% url 'seguridad' %}" class="mb-5 flex items-center gap-3 rounded-[18px] border-2 border-tinta bg-coral-claro p-3.5 shadow-[3px_3px_0_var(--color-tinta)] transition-transform hover:-translate-y-0.5">
+            <span class="uv-icono-sticker uv-icono-sticker-sm bg-white">{% icono 'escudo' %}</span>
+            <span class="min-w-0 text-sm font-bold">Protege tu cuenta
+                <span class="block font-semibold text-tinta/75">Si olvidas tu contraseña no podrás recuperarla. Crea tu código de recuperación (30 segundos).</span>
+            </span>
+            {% icono 'flecha' 'ml-auto h-5 w-5 flex-shrink-0' %}
+        </a>
+        {% endif %}
+
         {# Stickers de universidades: filtro del tablón #}
         {% cache 86400 universidades_carrusel busqueda_actual uni_actual %}
         <div class="mb-5 flex items-start gap-2" data-carrusel>

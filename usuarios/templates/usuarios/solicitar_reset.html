@@ -70,6 +70,13 @@
         </form>
     {% endif %}
 
+    {% if not esperando_codigo %}
+    <a href="{% url 'recuperar_con_codigo' %}" hx-boost="false" class="mt-4 flex items-center gap-3 rounded-2xl border-2 border-tinta/25 bg-papel p-3.5 text-sm font-bold transition-colors hover:border-tinta">
+        <span class="uv-icono-sticker uv-icono-sticker-sm bg-sol">{% icono 'llave' %}</span>
+        <span>¿No pusiste correo? <span class="text-azul">Usa tu código de recuperación</span></span>
+    </a>
+    {% endif %}
+
     <p class="mt-6 border-t-2 border-dashed border-tinta/20 pt-5 text-center text-sm font-semibold">
         <a href="{% url 'login' %}" hx-boost="false" class="inline-flex items-center gap-1.5 font-extrabold text-azul hover:underline">{% icono 'flecha_atras' 'h-4 w-4' %} Volver a iniciar sesión</a>
     </p>

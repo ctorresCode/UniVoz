@@ -30,6 +30,7 @@ if not DEBUG:
 
 SUPABASE_URL = config('SUPABASE_URL', default='')
 SUPABASE_ANON_KEY = config('SUPABASE_ANON_KEY', default='')
+CORREO_CONTACTO = config('CORREO_CONTACTO', default='soporte.univoz@gmail.com')
 ALLOWED_HOSTS = config('ALLOWED_HOSTS', cast=Csv())
 
 INSTALLED_APPS = [
@@ -97,6 +98,18 @@ else:
     # El pooler de Supabase (puerto 6543) funciona en modo transacción: no admite cursores
     # del lado del servidor, que Django usaría en .iterator().
     DATABASES['default']['DISABLE_SERVER_SIDE_CURSORS'] = True
+
+    # Protección: en desarrollo (DEBUG) no se permite una base de datos remota, para no tocar
+    # por accidente los datos reales (pruebas, migraciones...). Para hacerlo a propósito:
+    # PERMITIR_BD_REMOTA_EN_DEBUG=True en el .env.
+    _host_bd = DATABASES['default'].get('HOST') or ''
+    if (DEBUG and _host_bd not in ('', 'localhost', '127.0.0.1', '::1')
+            and not config('PERMITIR_BD_REMOTA_EN_DEBUG', default=False, cast=bool)):
+        from django.core.exceptions import ImproperlyConfigured
+        raise ImproperlyConfigured(
+            f'DEBUG=True con una base de datos remota ({_host_bd}). Usa una base local '
+            '(DATABASE_URL=sqlite:///db.sqlite3) o define PERMITIR_BD_REMOTA_EN_DEBUG=True si es a propósito.'
+        )
 
 AUTH_PASSWORD_VALIDATORS = [
     {

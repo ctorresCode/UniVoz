@@ -199,3 +199,112 @@ class ResetPasswordTest(BaseUsuariosTest):
         respuesta = self.client.post(reverse('recuperar_password'), {'accion': 'enviar_codigo', 'email': 'nadie@x.com'})
         self.assertEqual(respuesta.status_code, 302)
         self.assertEqual(len(mail.outbox), 0)
+
+
+class RecuperacionDeCuentaTest(BaseUsuariosTest):
+    DATOS_REGISTRO = {'username': 'nuevo', 'password1': 'Xk9!mPq2zL', 'password2': 'Xk9!mPq2zL',
+                      'mayor_edad': 'on', 'consentimiento': 'on'}
+
+    def registrar(self):
+        datos = dict(self.DATOS_REGISTRO, universidad=self.uni.id)
+        return self.client.post(reverse('registro'), datos)
+
+    def codigo_mostrado(self, respuesta):
+        m = re.search(r'([A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4})', respuesta.content.decode())
+        assert m, (respuesta.status_code, respuesta.get('Location'), respuesta.content[:200])
+        return m.group(1)
+
+    def test_registro_entra_y_muestra_el_codigo_una_vez(self):
+        self.assertRedirects(self.registrar(), reverse('codigo_recuperacion'), fetch_redirect_response=False)
+        nuevo = UsuarioForo.objects.get(username='nuevo')
+        self.assertTrue(nuevo.tiene_codigo_recuperacion)
+        pagina = self.client.get(reverse('codigo_recuperacion'))
+        codigo = self.codigo_mostrado(pagina)
+        self.assertTrue(nuevo.verificar_codigo_recuperacion(codigo))
+        # Solo se muestra una vez: recargar ya no lo enseña
+        self.assertRedirects(self.client.get(reverse('codigo_recuperacion')), reverse('seguridad'))
+
+    def test_recuperar_cuenta_con_codigo_y_recibir_uno_nuevo(self):
+        self.registrar()
+        codigo = self.codigo_mostrado(self.client.get(reverse('codigo_recuperacion')))
+        self.client.post(reverse('logout'))
+
+        url = reverse('recuperar_con_codigo')
+        malo = self.client.post(url, {'username': 'nuevo', 'codigo': 'AAAA-BBBB-CCCC-DDDD'})
+        self.assertContains(malo, 'no son correctos')
+
+        # Guiones y mayúsculas no importan
+        bien = self.client.post(url, {'username': 'NUEVO', 'codigo': codigo.lower().replace('-', ' ')})
+        self.assertRedirects(bien, reverse('nueva_password'), fetch_redirect_response=False)
+        respuesta = self.client.post(reverse('nueva_password'), {'password1': 'Otra!Clave2026', 'password2': 'Otra!Clave2026'})
+        self.assertRedirects(respuesta, reverse('codigo_recuperacion'), fetch_redirect_response=False)
+
+        nuevo = UsuarioForo.objects.get(username='nuevo')
+        self.assertTrue(nuevo.check_password('Otra!Clave2026'))
+        codigo_nuevo = self.codigo_mostrado(self.client.get(reverse('codigo_recuperacion')))
+        self.assertNotEqual(codigo, codigo_nuevo)
+        self.assertFalse(nuevo.verificar_codigo_recuperacion(codigo))  # el viejo ya no sirve
+        self.assertTrue(nuevo.verificar_codigo_recuperacion(codigo_nuevo))
+
+    def test_no_revela_si_el_usuario_existe(self):
+        r1 = self.client.post(reverse('recuperar_con_codigo'), {'username': 'nadie', 'codigo': 'AAAA-BBBB-CCCC-DDDD'})
+        r2 = self.client.post(reverse('recuperar_con_codigo'), {'username': 'ana', 'codigo': 'AAAA-BBBB-CCCC-DDDD'})
+        self.assertContains(r1, 'no son correctos')
+        self.assertContains(r2, 'no son correctos')
+
+    def test_limite_de_intentos_por_usuario(self):
+        self.ana.generar_codigo_recuperacion()
+        for _ in range(6):
+            r = self.client.post(reverse('recuperar_con_codigo'), {'username': 'ana', 'codigo': 'AAAA-BBBB-CCCC-DDDD'})
+        self.assertContains(r, 'Demasiados intentos')
+
+    def test_generar_codigo_desde_seguridad(self):
+        self.client.force_login(self.ana)
+        self.assertFalse(self.ana.tiene_codigo_recuperacion)
+        self.assertRedirects(self.client.post(reverse('codigo_recuperacion')), reverse('codigo_recuperacion'), fetch_redirect_response=False)
+        codigo = self.codigo_mostrado(self.client.get(reverse('codigo_recuperacion')))
+        self.ana.refresh_from_db()
+        self.assertTrue(self.ana.verificar_codigo_recuperacion(codigo))
+
+    def test_aviso_en_el_tablon_si_no_puede_recuperar_la_cuenta(self):
+        self.client.force_login(self.ana)
+        self.assertContains(self.client.get(reverse('inicio')), 'Protege tu cuenta')
+        self.ana.generar_codigo_recuperacion()
+        self.assertNotContains(self.client.get(reverse('inicio')), 'Protege tu cuenta')
+
+
+class CambiarPasswordTest(BaseUsuariosTest):
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.ana)
+
+    def test_contrasena_actual_incorrecta(self):
+        r = self.client.post(reverse('seguridad'), {'old_password': 'mala', 'new_password1': 'Nueva!Clave2026', 'new_password2': 'Nueva!Clave2026'})
+        self.assertEqual(r.status_code, 200)
+        self.ana.refresh_from_db()
+        self.assertTrue(self.ana.check_password('Xk9!mPq2zL'))
+
+    def test_cambia_y_sigue_con_la_sesion_iniciada(self):
+        r = self.client.post(reverse('seguridad'), {'old_password': 'Xk9!mPq2zL', 'new_password1': 'Nueva!Clave2026', 'new_password2': 'Nueva!Clave2026'})
+        self.assertRedirects(r, reverse('seguridad'))
+        self.ana.refresh_from_db()
+        self.assertTrue(self.ana.check_password('Nueva!Clave2026'))
+        self.assertEqual(self.client.get(reverse('inicio')).status_code, 200)
+
+
+class TextosLegalesTest(TestCase):
+    def test_contacto_y_promesas_correctas(self):
+        for nombre in ('terminos', 'privacidad'):
+            html = self.client.get(reverse(nombre)).content.decode()
+            self.assertIn(settings.CORREO_CONTACTO, html)
+            self.assertNotIn('[cube9486', html)
+            self.assertNotIn('bloquear el contacto', html)
+            self.assertNotIn('convierten a JPG', html)
+
+
+class CargarDemoTest(TestCase):
+    def test_se_niega_fuera_de_desarrollo(self):
+        from django.core.management import call_command
+        from django.core.management.base import CommandError
+        with self.assertRaises(CommandError):
+            call_command('cargar_demo')

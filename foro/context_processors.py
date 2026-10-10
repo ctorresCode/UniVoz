@@ -45,6 +45,7 @@ def supabase_globals(request):
         'SUPABASE_URL': getattr(settings, 'SUPABASE_URL', ''),
         'SUPABASE_ANON_KEY': getattr(settings, 'SUPABASE_ANON_KEY', ''),
         'MEDIA_ORIGIN': _origen(dominio_media) if dominio_media else '',
+        'CORREO_CONTACTO': getattr(settings, 'CORREO_CONTACTO', ''),
     }
 
 

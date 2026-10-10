@@ -69,6 +69,12 @@
                 </div>
             </div>
 
+            <a href="{% url 'seguridad' %}" class="mt-6 flex items-center gap-3 rounded-2xl border-2 border-tinta/25 bg-papel p-3.5 text-sm font-bold transition-colors hover:border-tinta">
+                <span class="uv-icono-sticker uv-icono-sticker-sm bg-azul-claro">{% icono 'candado' %}</span>
+                <span>Contraseña y recuperación de la cuenta <span class="block text-xs font-semibold text-tinta-suave">Cambia tu contraseña o crea tu código de recuperación</span></span>
+                {% icono 'flecha' 'ml-auto h-4 w-4' %}
+            </a>
+
             <div class="mt-7 flex justify-end gap-3 border-t-2 border-dashed border-tinta/20 pt-5">
                 <a href="{{ url_perfil }}" class="uv-btn">Cancelar</a>
                 <button type="submit" class="uv-btn uv-btn-tinta">Guardar cambios</button>
