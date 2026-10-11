@@ -250,6 +250,39 @@ AXES_LOCKOUT_URL = '/login/?locked=1'
 REPORTES_PARA_OCULTAR = config('REPORTES_PARA_OCULTAR', default=8, cast=int)
 REPORTES_ANTIGUEDAD_MINIMA = timedelta(days=config('REPORTES_ANTIGUEDAD_DIAS', default=3, cast=int))
 
+# Registros: todo lo de nivel WARNING o superior (incluidos los errores 500 con su traceback) sale
+# por la consola, que en Vercel aparece en los logs del proyecto. Sin esto, con DEBUG=False Django
+# solo envía los errores por correo a ADMINS, que está vacío, y se pierden.
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'simple': {'format': '{levelname} {name}: {message}', 'style': '{'},
+    },
+    'handlers': {
+        'consola': {'class': 'logging.StreamHandler', 'formatter': 'simple'},
+    },
+    'root': {'handlers': ['consola'], 'level': 'WARNING'},
+    'loggers': {
+        'django': {'handlers': ['consola'], 'level': config('DJANGO_LOG_LEVEL', default='INFO' if DEBUG else 'WARNING'), 'propagate': False},
+        # Los 404 y peticiones sospechosas son ruido normal en internet
+        'django.request': {'handlers': ['consola'], 'level': 'ERROR', 'propagate': False},
+        'django.security.DisallowedHost': {'handlers': [], 'propagate': False},
+    },
+}
+
+# Sentry (opcional, plan gratis): avisa por correo de cada error nuevo y guarda el historial.
+# Basta con definir SENTRY_DSN en Vercel. No se envían datos personales (IP, cookies, cuerpo).
+SENTRY_DSN = config('SENTRY_DSN', default='')
+if SENTRY_DSN and not (DEBUG or TESTING):
+    import sentry_sdk
+    sentry_sdk.init(
+        dsn=SENTRY_DSN,
+        send_default_pii=False,
+        traces_sample_rate=0,
+        environment=config('SENTRY_ENVIRONMENT', default='produccion'),
+    )
+
 if TESTING:
     PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
     MEDIA_ROOT = BASE_DIR / '.test_media'

@@ -14,6 +14,7 @@
 
     {# defer: se descarga en paralelo y no bloquea el pintado de la página #}
     <script defer src="{% static 'js/vendor/htmx.min.js' %}"></script>
+    <script defer src="{% static 'js/carrusel.js' %}"></script>
     <style>
       html {
         scrollbar-gutter: stable;
@@ -205,6 +206,68 @@
         window.comprimirImagenes = function (archivos) {
           return Promise.all(Array.from(archivos).map(function (a) { return window.comprimirImagen(a); }));
         };
+
+        // Vercel rechaza cualquier petición de más de 4,5 MB antes de que llegue a Django.
+        // Se deja margen para el resto de campos del formulario.
+        window.LIMITE_SUBIDA = 4 * 1024 * 1024;
+        window.MSG_SUBIDA_GRANDE = 'Las imágenes pesan demasiado (máximo 4 MB en total). Prueba con menos o con otras más ligeras.';
+        window.pesoArchivos = function (archivos) {
+          return Array.from(archivos || []).reduce(function (total, a) { return total + (a ? a.size : 0); }, 0);
+        };
+
+        // Formularios normales con fotos: <input type="file" data-comprimir="1600"> reduce la foto
+        // al elegirla (lado mayor en px) y, al enviar, espera a que termine y comprueba el peso total.
+        (function () {
+          const pendientes = new WeakMap();  // formulario -> Set de promesas en curso
+
+          document.addEventListener('change', function (e) {
+            const input = e.target;
+            if (!input.matches || !input.matches('input[type=file][data-comprimir]') || !input.files.length) return;
+            if (typeof DataTransfer === 'undefined') return;
+            const form = input.form;
+            const maxLado = parseInt(input.dataset.comprimir, 10) || 1600;
+            const originales = Array.from(input.files);
+            const tarea = Promise.all(originales.map(function (a) { return window.comprimirImagen(a, maxLado); }))
+              .then(function (reducidos) {
+                if (input.files.length !== originales.length || input.files[0] !== originales[0]) return;  // eligió otra
+                const dt = new DataTransfer();
+                reducidos.forEach(function (a) { dt.items.add(a); });
+                input.files = dt.files;
+              })
+              .catch(function () {});
+            if (!form) return;
+            if (!pendientes.has(form)) pendientes.set(form, new Set());
+            pendientes.get(form).add(tarea);
+            tarea.then(function () { pendientes.get(form).delete(tarea); });
+          }, true);
+
+          document.addEventListener('submit', function (e) {
+            const form = e.target;
+            const inputs = form.querySelectorAll('input[type=file][data-comprimir]');
+            if (!inputs.length) return;
+
+            const enCurso = pendientes.get(form);
+            if (enCurso && enCurso.size) {
+              e.preventDefault();
+              e.stopImmediatePropagation();
+              const boton = e.submitter;
+              const texto = boton && boton.textContent;
+              if (boton) { boton.disabled = true; boton.textContent = 'Optimizando fotos…'; }
+              Promise.all(Array.from(enCurso)).then(function () {
+                if (boton) { boton.disabled = false; boton.textContent = texto; }
+                if (form.requestSubmit) form.requestSubmit(boton || undefined); else form.submit();
+              });
+              return;
+            }
+
+            const peso = Array.from(inputs).reduce(function (t, i) { return t + window.pesoArchivos(i.files); }, 0);
+            if (peso > window.LIMITE_SUBIDA) {
+              e.preventDefault();
+              e.stopImmediatePropagation();
+              mostrarToast(window.MSG_SUBIDA_GRANDE, 'error');
+            }
+          }, true);
+        })();
 
         function mostrarToast(texto, tipo) {
           const contenedor = document.getElementById('toasts');

@@ -1,6 +1,6 @@
 {% load static univoz %}
 {% with ruta=request.resolver_match.url_name %}
-<header class="sticky top-0 z-40 border-b-2 border-tinta bg-papel/90 backdrop-blur-md">
+<header class="sticky top-0 z-40 border-b-2 border-tinta bg-papel">
     <div class="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6 md:h-[70px]">
 
         <a href="{% url 'inicio' %}" class="flex flex-shrink-0 items-center" aria-label="UniVoz, ir al inicio">
@@ -77,7 +77,7 @@
 {% endwith %}
 
 {# ---------- Panel de notificaciones ---------- #}
-<div id="notificaciones-overlay-bg" onclick="toggleNotifications()" class="fixed inset-0 z-[60] hidden bg-tinta/40 opacity-0 backdrop-blur-[2px] transition-opacity duration-150"></div>
+<div id="notificaciones-overlay-bg" onclick="toggleNotifications()" class="fixed inset-0 z-[60] hidden bg-tinta/50 opacity-0 transition-opacity duration-150"></div>
 
 <aside id="notificaciones-panel" aria-label="Notificaciones" class="uv-fondo fixed right-0 top-0 z-[70] flex h-[100dvh] w-full translate-x-full flex-col border-l-2 border-tinta transition-transform duration-200 ease-out md:w-[430px]">
     <div class="flex flex-shrink-0 items-center justify-between border-b-2 border-tinta bg-sol px-5 py-4">
@@ -87,11 +87,25 @@
         </button>
     </div>
 
-    <div class="uv-scroll-oculto flex flex-shrink-0 gap-2 overflow-x-auto border-b-2 border-tinta bg-white px-5 py-3">
-        <button type="button" data-filtro="todas" onclick="filtrarNotificaciones('todas')" class="filtro-notif uv-pastilla activo">Todas</button>
-        <button type="button" data-filtro="comentario" onclick="filtrarNotificaciones('comentario')" class="filtro-notif uv-pastilla">{% icono 'mensaje' 'h-4 w-4' %} Respuestas</button>
-        <button type="button" data-filtro="like_hilo" onclick="filtrarNotificaciones('like_hilo')" class="filtro-notif uv-pastilla">{% icono 'corazon' 'h-4 w-4' %} Me gusta</button>
-        <button type="button" data-filtro="seguidor" onclick="filtrarNotificaciones('seguidor')" class="filtro-notif uv-pastilla">{% icono 'usuario_mas' 'h-4 w-4' %} Seguidores</button>
+    <div data-carrusel class="flex flex-shrink-0 items-start gap-2 border-b-2 border-tinta bg-white px-4 pb-2 pt-3">
+        <button type="button" data-carrusel-izq aria-label="Ver filtros anteriores" class="uv-btn-icono hidden h-9 w-9 flex-shrink-0 md:inline-flex">
+            {% icono 'flecha_atras' 'h-4 w-4' %}
+        </button>
+        <div class="min-w-0 flex-1">
+            <div data-carrusel-pista role="group" aria-label="Filtrar notificaciones"
+                 class="uv-scroll-oculto flex cursor-grab gap-2 overflow-x-auto pb-2 active:cursor-grabbing">
+                <button type="button" data-filtro="todas" onclick="filtrarNotificaciones('todas')" class="filtro-notif uv-pastilla activo">Todas</button>
+                <button type="button" data-filtro="comentario" onclick="filtrarNotificaciones('comentario')" class="filtro-notif uv-pastilla">{% icono 'mensaje' 'h-4 w-4' %} Respuestas</button>
+                <button type="button" data-filtro="like_hilo" onclick="filtrarNotificaciones('like_hilo')" class="filtro-notif uv-pastilla">{% icono 'corazon' 'h-4 w-4' %} Me gusta</button>
+                <button type="button" data-filtro="seguidor" onclick="filtrarNotificaciones('seguidor')" class="filtro-notif uv-pastilla">{% icono 'usuario_mas' 'h-4 w-4' %} Seguidores</button>
+            </div>
+            <div data-carrusel-riel class="relative h-2.5 cursor-pointer rounded-full border-2 border-tinta bg-white" aria-hidden="true">
+                <div data-carrusel-pulgar class="absolute inset-y-0 left-0 cursor-grab rounded-full bg-tinta transition-colors hover:bg-azul active:cursor-grabbing"></div>
+            </div>
+        </div>
+        <button type="button" data-carrusel-der aria-label="Ver más filtros" class="uv-btn-icono hidden h-9 w-9 flex-shrink-0 md:inline-flex">
+            {% icono 'flecha' 'h-4 w-4' %}
+        </button>
     </div>
 
     <div id="notificaciones-lista" class="flex-1 overflow-y-auto px-4 py-4">

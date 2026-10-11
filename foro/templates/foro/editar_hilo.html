@@ -27,7 +27,7 @@
                                     Quitar esta imagen
                                 </label>
                             {% endif %}
-                            <input type="file" name="{{ campo.name }}" accept="image/*"
+                            <input type="file" name="{{ campo.name }}" accept="image/*" data-comprimir="1600"
                                    class="mt-2 w-full text-xs font-semibold file:mr-3 file:cursor-pointer file:rounded-full file:border-2 file:border-tinta file:bg-white file:px-3 file:py-1.5 file:font-extrabold">
                             {% for error in campo.errors %}<p class="mt-1 text-xs font-bold text-coral">{{ error }}</p>{% endfor %}
                         </div>

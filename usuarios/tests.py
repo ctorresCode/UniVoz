@@ -1,4 +1,6 @@
 import io
+import logging
+import os
 import re
 import shutil
 
@@ -159,6 +161,21 @@ class PerfilTest(BaseUsuariosTest):
         self.assertEqual(self.client.post(reverse('actualizar_avatar')).status_code, 400)
         self.assertEqual(self.client.post(reverse('actualizar_avatar'), {'avatar': imagen_png()}).status_code, 200)
 
+    def test_avatar_de_3mb_se_acepta(self):
+        # Si el navegador no pudo reducirla, una foto de móvil de ~3 MB debe seguir entrando.
+        buffer = io.BytesIO()
+        Image.frombytes('RGB', (1000, 1000), os.urandom(3_000_000)).save(buffer, 'PNG')
+        self.assertGreater(len(buffer.getvalue()), 2 * 1024 * 1024)
+        foto = SimpleUploadedFile('grande.png', buffer.getvalue(), content_type='image/png')
+        self.assertEqual(self.client.post(reverse('actualizar_avatar'), {'avatar': foto}).status_code, 200)
+        self.ana.refresh_from_db()
+        self.assertTrue(self.ana.avatar)
+
+    def test_formulario_de_perfil_reduce_fotos_en_el_navegador(self):
+        html = self.client.get(reverse('editar_perfil', args=['ana'])).content.decode()
+        self.assertIn('name="avatar" id="id_avatar" accept="image/*" data-comprimir="512"', html)
+        self.assertIn('name="banner" id="id_banner" accept="image/*" data-comprimir="1600"', html)
+
 
 class ChatTest(BaseUsuariosTest):
     def setUp(self):
@@ -308,3 +325,12 @@ class CargarDemoTest(TestCase):
         from django.core.management.base import CommandError
         with self.assertRaises(CommandError):
             call_command('cargar_demo')
+
+
+class RegistrosTest(TestCase):
+    def test_errores_500_salen_por_consola(self):
+        # En Vercel lo que sale por consola aparece en los logs del proyecto.
+        logger = logging.getLogger('django.request')
+        self.assertEqual(logger.level, logging.ERROR)
+        self.assertTrue(any(isinstance(h, logging.StreamHandler) for h in logger.handlers))
+        self.assertFalse(logger.propagate)

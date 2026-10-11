@@ -152,8 +152,8 @@
   .uv-nota-3 { background: #d3efff; }
   .uv-cinta::before {
     content: ""; position: absolute; top: -12px; left: 50%; width: 86px; height: 24px;
-    transform: translateX(-50%) rotate(-3deg); background: rgb(255 255 255 / .55);
-    border: 1.5px dashed rgb(15 27 61 / .35); border-radius: 3px; backdrop-filter: blur(1px);
+    transform: translateX(-50%) rotate(-3deg); background: rgb(255 255 255 / .7);
+    border: 1.5px dashed rgb(15 27 61 / .35); border-radius: 3px;
   }
 
   /* ---------- Campos ---------- */

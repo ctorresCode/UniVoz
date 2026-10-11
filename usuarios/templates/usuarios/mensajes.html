@@ -369,6 +369,10 @@
                 }
                 var formData = new FormData(this);
                 if (!formData.get('contenido') && !chatFile.files.length) return;
+                if (pesoArchivos(chatFile.files) > LIMITE_SUBIDA) {
+                    mostrarToast(MSG_SUBIDA_GRANDE, 'error');
+                    return;
+                }
 
                 chatInput.disabled = true;
 
@@ -398,11 +402,12 @@
                             scrollToBottom();
                         }
                     } else {
-                        var data = await response.json();
-                        alert(data.error || "Error al enviar mensaje.");
+                        var data = response.status === 413 ? { error: MSG_SUBIDA_GRANDE } : await response.json().catch(function () { return {}; });
+                        mostrarToast(data.error || 'No se pudo enviar el mensaje. Intenta de nuevo.', 'error');
                         chatInput.disabled = false;
                     }
                 } catch (error) {
+                    mostrarToast('Sin conexión. Revisa tu internet e inténtalo de nuevo.', 'error');
                     chatInput.disabled = false;
                 }
             };

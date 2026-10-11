@@ -151,7 +151,7 @@ def actualizar_avatar(request):
     if not archivo:
         return JsonResponse({'status': 'error', 'message': 'No se recibió ninguna imagen.'}, status=400)
 
-    limpios, error = procesar_imagenes([archivo], max_mb=2, max_lado=MAX_LADO_AVATAR)
+    limpios, error = procesar_imagenes([archivo], max_mb=4, max_lado=MAX_LADO_AVATAR)
     if error:
         return JsonResponse({'status': 'error', 'message': error}, status=400)
 
@@ -180,7 +180,7 @@ class EditarPerfilView(LoginRequiredMixin, UpdateView):
             archivo = self.request.FILES.get(campo)
             if archivo:
                 max_lado = MAX_LADO_AVATAR if campo == 'avatar' else MAX_LADO
-                limpios, error = procesar_imagenes([archivo], max_mb=2, max_lado=max_lado)
+                limpios, error = procesar_imagenes([archivo], max_mb=4, max_lado=max_lado)
                 if error:
                     form.add_error(campo, error)
                     return self.form_invalid(form)
