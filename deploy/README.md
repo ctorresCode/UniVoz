@@ -9,7 +9,7 @@ Todo corre en un servidor **Oracle Cloud Always Free** (2 núcleos ARM, 12 GB RA
 | `db` | PostgreSQL 17 (ajustado a 12 GB) |
 | `redis` | Caché, límites anti-spam y eventos en vivo (`/vivo/`) |
 | `caddy` | HTTPS automático (Let's Encrypt), compresión y fotos desde el disco |
-| `respaldo` | Copia diaria (03:00 RD) de la base de datos y fotos a un bucket **privado** de R2 |
+| `respaldo` | Copia cada 6 h (03, 09, 15 y 21 h de RD) de la base de datos y fotos a un bucket **privado** de R2 |
 
 Cada `git push` a `main` pasa los tests en GitHub y, si van bien, publica solo
 (`.github/workflows/desplegar.yml` → `deploy/actualizar.sh`, que también aplica las migraciones).

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Copias de seguridad de UniVoz en un bucket PRIVADO de Cloudflare R2 (10 GB gratis).
 #
-#   respaldo.sh programado   -> cada noche a las 03:00 (hora de RD), sin parar (servicio "respaldo")
+#   respaldo.sh programado   -> cada 6 horas: 03:00, 09:00, 15:00 y 21:00 (hora de RD), sin parar
 #   respaldo.sh ahora        -> una copia en este momento
 #   respaldo.sh listar       -> copias disponibles
 #   respaldo.sh restaurar univoz-AAAAMMDD-HHMM.dump  -> REEMPLAZA la base de datos por esa copia
@@ -10,6 +10,8 @@
 set -eu
 
 DIAS_A_CONSERVAR="${RESPALDO_DIAS:-14}"
+# Horas (de RD) en que se copia. Con 4 al día, como mucho se pierden 6 horas si el servidor fallara.
+HORAS="${RESPALDO_HORAS:-3 9 15 21}"
 
 configurar_rclone() {
     if [ -z "${R2_RESPALDO_BUCKET:-}" ] || [ -z "${R2_ACCESS_KEY_ID:-}" ]; then
@@ -58,11 +60,17 @@ case "${1:-ahora}" in
         ;;
     programado)
         export TZ=America/Santo_Domingo
-        echo "Copias programadas cada día a las 03:00 (hora de RD)."
+        echo "Copias programadas a las ${HORAS} h (hora de RD)."
         while true; do
             ahora=$(date +%s)
-            objetivo=$(date -d "$(date +%Y-%m-%d) 03:00" +%s 2>/dev/null || date -D '%Y-%m-%d %H:%M' -d "$(date +%Y-%m-%d) 03:00" +%s)
-            [ "$objetivo" -le "$ahora" ] && objetivo=$((objetivo + 86400))
+            hoy=$(date +%Y-%m-%d)
+            objetivo=""
+            for h in $HORAS; do
+                t=$(date -d "$hoy $(printf '%02d' "$h"):00" +%s 2>/dev/null || date -D '%Y-%m-%d %H:%M' -d "$hoy $(printf '%02d' "$h"):00" +%s)
+                [ "$t" -le "$ahora" ] && t=$((t + 86400))
+                if [ -z "$objetivo" ] || [ "$t" -lt "$objetivo" ]; then objetivo=$t; fi
+            done
+            echo "Próxima copia: $(date -d "@$objetivo" '+%F %H:%M' 2>/dev/null || echo "en $(( (objetivo - ahora) / 60 )) min")"
             sleep $((objetivo - ahora))
             copia || echo "ERROR: la copia de seguridad falló" >&2
         done
