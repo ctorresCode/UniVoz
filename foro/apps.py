@@ -6,4 +6,5 @@ class ForoConfig(AppConfig):
     name = 'foro'
 
     def ready(self):
-        import foro.signals
+        import foro.archivos  # noqa: F401 (borra de R2 las fotos que dejan de usarse)
+        import foro.signals  # noqa: F401

@@ -170,6 +170,11 @@ if USE_CLOUD_STORAGE and r2_key:
     STORAGES = {
         "default": {"BACKEND": "storages.backends.s3.S3Storage"},
     }
+
+    # Opcional: al borrar una foto se purga también su copia en la caché de Cloudflare (dominio
+    # propio de R2). Token con permiso "Zone > Cache Purge". Ver foro/archivos.py.
+    CLOUDFLARE_ZONE_ID = config('CLOUDFLARE_ZONE_ID', default='')
+    CLOUDFLARE_API_TOKEN = config('CLOUDFLARE_API_TOKEN', default='')
 else:
     STORAGES = {
         "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},

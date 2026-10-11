@@ -711,3 +711,125 @@ class AdminReportesTest(BaseForoTest):
         self.hilo.refresh_from_db()
         self.assertFalse(self.bob.is_active)
         self.assertFalse(self.hilo.activo)
+
+
+class BorradoDeArchivosTest(BaseForoTest):
+    """Las fotos que dejan de usarse se borran del almacenamiento (R2 en producción)."""
+
+    def guardar(self, nombre='x.png'):
+        from django.core.files.storage import default_storage
+        return default_storage.save(f'hilos/imagenes/{nombre}', imagen_png())
+
+    def existe(self, nombre):
+        from django.core.files.storage import default_storage
+        return default_storage.exists(nombre)
+
+    def test_borrar_hilo_borra_sus_fotos(self):
+        nombres = [self.guardar(), self.guardar()]
+        hilo = Hilo.objects.create(titulo='t', contenido='c', autor=self.ana, imagen=nombres[0], imagen2=nombres[1])
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(reverse('eliminar_hilo', args=[hilo.public_id]))
+        self.assertFalse(any(self.existe(n) for n in nombres))
+
+    def test_reemplazar_y_quitar_fotos_al_editar(self):
+        vieja, quitar = self.guardar(), self.guardar()
+        hilo = Hilo.objects.create(titulo='t', contenido='c', autor=self.ana, imagen=vieja, imagen2=quitar)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(reverse('editar_hilo', args=[hilo.public_id]),
+                             {'contenido': 'editado', 'imagen': imagen_png(), 'imagen2-clear': 'on'})
+        hilo.refresh_from_db()
+        self.assertFalse(self.existe(vieja))
+        self.assertFalse(self.existe(quitar))
+        self.assertTrue(hilo.imagen and self.existe(hilo.imagen.name))
+
+    def test_cambiar_avatar_borra_el_anterior(self):
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(reverse('actualizar_avatar'), {'avatar': imagen_png()})
+        self.ana.refresh_from_db()
+        anterior = self.ana.avatar.name
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(reverse('actualizar_avatar'), {'avatar': imagen_png()})
+        self.ana.refresh_from_db()
+        self.assertFalse(self.existe(anterior))
+        self.assertTrue(self.existe(self.ana.avatar.name))
+
+    def test_borrar_mensaje_borra_sus_fotos(self):
+        nombre = self.guardar()
+        Mensaje.objects.create(remitente=self.ana, destinatario=self.bob, imagen=nombre)
+        with self.captureOnCommitCallbacks(execute=True):
+            Mensaje.objects.all().delete()
+        self.assertFalse(self.existe(nombre))
+
+    def test_si_la_transaccion_falla_la_foto_no_se_borra(self):
+        from django.db import transaction
+        nombre = self.guardar()
+        hilo = Hilo.objects.create(titulo='t', contenido='c', autor=self.ana, imagen=nombre)
+        pk = hilo.pk  # delete() deja hilo.pk en None
+        with self.captureOnCommitCallbacks(execute=True):
+            try:
+                with transaction.atomic():
+                    hilo.delete()
+                    raise RuntimeError('fallo después de borrar')
+            except RuntimeError:
+                pass
+        self.assertTrue(self.existe(nombre))
+        self.assertTrue(Hilo.objects.filter(pk=pk).exists())
+
+    def test_guardados_sin_fotos_no_consultan_de_mas(self):
+        """Guardar last_login o likes_count no debe añadir la consulta de comparar fotos."""
+        hilo = Hilo.objects.create(titulo='t', contenido='c', autor=self.ana)
+        with self.assertNumQueries(1):
+            self.ana.save(update_fields=['last_login'])
+        with self.assertNumQueries(1):
+            hilo.save(update_fields=['likes_count'])
+
+
+class LimpiarHuerfanosTest(BaseForoTest):
+    def preparar(self):
+        import os
+        import time
+        from django.core.files.storage import default_storage
+        en_uso = default_storage.save('hilos/imagenes/usada.png', imagen_png())
+        Hilo.objects.create(titulo='t', contenido='c', autor=self.ana, imagen=en_uso)
+        viejo = default_storage.save('avatars/huerfano.png', imagen_png())
+        reciente = default_storage.save('banners/subiendo.png', imagen_png())
+        hace_un_dia = time.time() - 86400
+        for nombre in (en_uso, viejo):
+            os.utime(default_storage.path(nombre), (hace_un_dia, hace_un_dia))
+        return en_uso, viejo, reciente
+
+    def ejecutar(self, *args):
+        from io import StringIO
+        from django.core.management import call_command
+        salida = StringIO()
+        call_command('limpiar_archivos_huerfanos', *args, stdout=salida)
+        return salida.getvalue()
+
+    def setUp(self):
+        super().setUp()
+        shutil.rmtree(settings.MEDIA_ROOT, ignore_errors=True)
+
+    def test_sin_borrar_solo_lista(self):
+        from django.core.files.storage import default_storage
+        _, viejo, _ = self.preparar()
+        salida = self.ejecutar()
+        self.assertIn(viejo, salida)
+        self.assertTrue(default_storage.exists(viejo))
+
+    def test_borra_solo_huerfanos_antiguos(self):
+        from django.core.files.storage import default_storage
+        en_uso, viejo, reciente = self.preparar()
+        default_storage.save('avatars/otro_usado.png', imagen_png())  # para que no superen la mitad...
+        UsuarioForo.objects.filter(pk=self.bob.pk).update(avatar='avatars/otro_usado.png')
+        self.ejecutar('--borrar')
+        self.assertFalse(default_storage.exists(viejo))
+        self.assertTrue(default_storage.exists(en_uso))
+        self.assertTrue(default_storage.exists(reciente))  # menos de 2 horas: podría estar subiéndose
+
+    def test_se_niega_si_casi_todo_parece_huerfano(self):
+        from django.core.files.storage import default_storage
+        _, viejo, _ = self.preparar()
+        Hilo.objects.all().delete()  # como si fuera otra base de datos
+        salida = self.ejecutar('--borrar')
+        self.assertIn('No se borró nada', salida)
+        self.assertTrue(default_storage.exists(viejo))
