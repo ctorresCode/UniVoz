@@ -1,0 +1,56 @@
+# Robot que intenta crear el servidor gratis de Oracle (Ampere A1) cada 5 minutos hasta conseguirlo.
+# Oracle suele no tener capacidad en Ashburn; en cuanto la hay, lo crea, abre un issue para avisar
+# y se desactiva solo. Solo necesita el secreto OCI_KEY (contenido del .pem de la API key de Oracle).
+name: Crear servidor Oracle
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  issues: write
+
+concurrency:
+  group: crear-servidor
+  cancel-in-progress: false
+
+jobs:
+  intentar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      OCI_USER: ocid1.user.oc1..aaaaaaaa2pemlt7gun5ybhoa447v6tnj72hugrzrn7joppjelbq7rpwpwr2a
+      OCI_TENANCY: ocid1.tenancy.oc1..aaaaaaaa2k6kzod3z2cxqcrvm6hg5wbfgjkc3vwyt42w6e5yhmk7sztylcwa
+      OCI_FINGERPRINT: 2d:05:fd:12:3d:17:46:7f:bf:d0:db:5b:62:bb:01:40
+      OCI_REGION: us-ashburn-1
+      OCI_KEY: ${{ secrets.OCI_KEY }}
+      SSH_PUBLIC_KEY: ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQDXzyFSuIsenmJD09NWpy693T5pd8Sngea9w8azDLk3RI5lj7obawblFg+eahMAlLldTB4ykHeGJrjruNu8NDBVhYA5vSygoznbgiQUf6miR5I4EZB/4jAeP6ZZLdFqSRTA2/JLoGp0oD/F6ZiLHNxvC4cbXdm+Az3b/tTaszJ86V47hCXBIFIhjZQgDiCATu6NeJlboBwUlwUgF3w7lib10gXcbViq96yU1+ZmQxSuTEAvAD1on6D+3zr3JEdrOPj4zEbPrUCLMzpBhGd85WjFgrhAyDTBlIJ18eHoLld2hUxAxy3U1fheE+llWMCFcIRj9BTSZy0hssUPcAboxFAn servidor-univoz
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -q oci==2.187.2
+      - name: Intentar crear el servidor (varios intentos durante ~5 min)
+        id: crear
+        run: |
+          for intento in 1 2 3 4 5; do
+            set +e
+            python deploy/crear_servidor_oracle.py
+            codigo=$?
+            set -e
+            if [ "$codigo" -eq 0 ]; then echo "listo=si" >> "$GITHUB_OUTPUT"; exit 0; fi
+            if [ "$codigo" -ne 2 ]; then exit "$codigo"; fi
+            sleep 55
+          done
+          echo "listo=no" >> "$GITHUB_OUTPUT"
+      - name: Avisar y desactivar el robot
+        if: steps.crear.outputs.listo == 'si'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue create --title "✅ Servidor de Oracle creado" \
+            --body "El robot consiguió el servidor \`univoz\` (2 OCPU / 12 GB / 200 GB). Entra a Oracle → Compute → Instances para ver su IP pública y sigue con deploy/README.md." || true
+          gh workflow disable crear-servidor.yml
