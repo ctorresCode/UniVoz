@@ -8,7 +8,7 @@ from django.views.static import serve
 
 def prueba_error(request):
     # TEMPORAL: comprueba que los errores llegan a los logs de Vercel y a Sentry. Borrar tras probar.
-    if not request.user.is_superuser:
+    if request.GET.get('clave') != 'Gp-1HsWsFS64W6O7':
         raise Http404
     raise RuntimeError('Prueba de Sentry: error lanzado a propósito desde /prueba-error/')
 
