@@ -1,0 +1,15 @@
+{% extends 'error_base.html' %}
+{% load univoz %}
+{# Django la muestra cuando un formulario llega sin token de seguridad válido (CSRF): suele pasar si la #}
+{# página llevaba mucho tiempo abierta, si se cerró sesión en otra pestaña o si el navegador bloquea cookies. #}
+{% block titulo %}Vuelve a intentarlo{% endblock %}
+{% block nota %}uv-nota-3{% endblock %}
+{% block icono %}{% icono 'reloj' %}{% endblock %}
+{% block codigo %}¡Uy!{% endblock %}
+{% block encabezado %}Esta página caducó{% endblock %}
+{% block texto %}Por seguridad no pudimos enviar el formulario. Recarga la página y vuelve a intentarlo.{% endblock %}
+{% block extra %}
+    {% if no_cookie %}
+        <p class="mx-auto mt-3 max-w-sm text-sm font-bold text-tinta/70">Si vuelve a pasar, revisa que tu navegador permita las cookies de UniVoz.</p>
+    {% endif %}
+{% endblock %}

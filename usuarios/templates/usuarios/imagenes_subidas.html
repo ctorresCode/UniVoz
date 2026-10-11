@@ -22,5 +22,17 @@
             </div>
         {% endfor %}
     </div>
+
+    {% if is_paginated %}
+        <nav class="mt-8 flex items-center justify-center gap-3" aria-label="Páginas">
+            {% if page_obj.has_previous %}
+                <a href="?page={{ page_obj.previous_page_number }}" class="uv-btn uv-btn-sm">{% icono 'flecha_atras' 'h-4 w-4' %} Anteriores</a>
+            {% endif %}
+            <span class="text-sm font-bold text-tinta-suave">Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+            {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}" class="uv-btn uv-btn-sm">Más fotos {% icono 'flecha' 'h-4 w-4' %}</a>
+            {% endif %}
+        </nav>
+    {% endif %}
 </div>
 {% endblock %}

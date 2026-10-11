@@ -565,7 +565,11 @@ class EliminarHilos(HiloPropioMixin, DeleteView):
 
 @login_required
 def obtener_tarjeta_hilo(request, hilo_id):
-    hilo = get_object_or_404(Hilo.objects.visibles_para(request.user).con_conteos(request.user), id=hilo_id)
+    hilos = Hilo.objects.visibles_para(request.user).con_conteos(request.user)
+    universidad_id = a_int(request.GET.get('uni'))
+    if universidad_id:  # el tablón filtrado por universidad solo recibe hilos de esa universidad
+        hilos = hilos.filter(universidad_id=universidad_id)
+    hilo = get_object_or_404(hilos, id=hilo_id)
     return render(request, 'foro/partials/tarjeta_hilo.html', {'hilo': hilo})
 
 

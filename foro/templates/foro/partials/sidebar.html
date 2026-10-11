@@ -95,9 +95,9 @@
             <div data-carrusel-pista role="group" aria-label="Filtrar notificaciones"
                  class="uv-scroll-oculto flex cursor-grab gap-2 overflow-x-auto pb-2 active:cursor-grabbing">
                 <button type="button" data-filtro="todas" onclick="filtrarNotificaciones('todas')" class="filtro-notif uv-pastilla activo">Todas</button>
-                <button type="button" data-filtro="comentario" onclick="filtrarNotificaciones('comentario')" class="filtro-notif uv-pastilla">{% icono 'mensaje' 'h-4 w-4' %} Respuestas</button>
-                <button type="button" data-filtro="like_hilo" onclick="filtrarNotificaciones('like_hilo')" class="filtro-notif uv-pastilla">{% icono 'corazon' 'h-4 w-4' %} Me gusta</button>
-                <button type="button" data-filtro="seguidor" onclick="filtrarNotificaciones('seguidor')" class="filtro-notif uv-pastilla">{% icono 'usuario_mas' 'h-4 w-4' %} Seguidores</button>
+                <button type="button" data-filtro="respuestas" onclick="filtrarNotificaciones('respuestas')" class="filtro-notif uv-pastilla">{% icono 'mensaje' 'h-4 w-4' %} Respuestas</button>
+                <button type="button" data-filtro="megusta" onclick="filtrarNotificaciones('megusta')" class="filtro-notif uv-pastilla">{% icono 'corazon' 'h-4 w-4' %} Me gusta</button>
+                <button type="button" data-filtro="seguidores" onclick="filtrarNotificaciones('seguidores')" class="filtro-notif uv-pastilla">{% icono 'usuario_mas' 'h-4 w-4' %} Seguidores</button>
             </div>
             <div data-carrusel-riel class="relative h-2.5 cursor-pointer rounded-full border-2 border-tinta bg-white" aria-hidden="true">
                 <div data-carrusel-pulgar class="absolute inset-y-0 left-0 cursor-grab rounded-full bg-tinta transition-colors hover:bg-azul active:cursor-grabbing"></div>
@@ -160,15 +160,22 @@
         }
     }
 
+    // Me gusta = likes a hilos, comentarios y sugerencias; Respuestas = en hilos y en sugerencias.
+    let filtroNotificaciones = 'todas';
     function filtrarNotificaciones(tipo) {
+        filtroNotificaciones = tipo;
         document.querySelectorAll('.filtro-notif').forEach(function (btn) {
             btn.classList.toggle('activo', btn.dataset.filtro === tipo);
         });
         document.querySelectorAll('.item-notif').forEach(function (item) {
-            item.classList.toggle('hidden', !(tipo === 'todas' || item.dataset.tipo === tipo));
+            item.classList.toggle('hidden', !(tipo === 'todas' || item.dataset.grupo === tipo));
         });
         document.querySelectorAll('.grupo-notif').forEach(function (grupo) {
             grupo.classList.toggle('hidden', !grupo.querySelectorAll('.item-notif:not(.hidden)').length);
         });
     }
+    // Al recargarse la lista (llegan notificaciones nuevas) se mantiene el filtro elegido.
+    document.body.addEventListener('htmx:afterSwap', function (e) {
+        if (e.target.id === 'notificaciones-lista' && filtroNotificaciones !== 'todas') filtrarNotificaciones(filtroNotificaciones);
+    });
 </script>

@@ -422,7 +422,9 @@ document.addEventListener('DOMContentLoaded', () => {
             let nuevoHilo = payload.new;
             if (Number(nuevoHilo.autor_id) === miUsuarioId) return;
             try {
-                let response = await fetch(`/hilo/${nuevoHilo.id}/tarjeta/`);
+                // Si el tablón está filtrado por universidad, el servidor solo devuelve hilos de esa universidad.
+                const uniActual = "{{ uni_actual|default:'' }}";
+                let response = await fetch(`/hilo/${nuevoHilo.id}/tarjeta/` + (uniActual ? `?uni=${uniActual}` : ''));
                 if (response.ok) {
                     let htmlTarjeta = await response.text();
                     let listaHilos = document.getElementById('lista-hilos');

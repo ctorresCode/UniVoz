@@ -81,7 +81,7 @@
 
             <div class="mt-6 grid grid-cols-3 gap-2.5 sm:gap-3">
                 <div class="rounded-2xl border-2 border-tinta bg-sol-claro px-3 py-3 text-center">
-                    <p class="uv-titulo text-2xl sm:text-3xl">{{ hilos_usuario|length }}</p>
+                    <p class="uv-titulo text-2xl sm:text-3xl">{{ perfil_usuario.num_hilos }}</p>
                     <p class="truncate text-[9.5px] font-extrabold uppercase text-tinta-suave sm:text-[11px] sm:tracking-wide"><span class="sm:hidden">Hilos</span><span class="hidden sm:inline">Publicaciones</span></p>
                 </div>
                 <div class="rounded-2xl border-2 border-tinta bg-azul-claro px-3 py-3 text-center">
@@ -115,14 +115,15 @@
     </div>
 
     <div id="content-posts" class="flex flex-col gap-5">
-        {% for hilo in hilos_usuario %}
-            {% include 'foro/partials/tarjeta_hilo.html' %}
-        {% empty %}
+        {% if hilos_usuario %}
+            {# Al llegar al final se cargan más automáticamente (ver foro/partials/hilos_lista.html) #}
+            {% include 'foro/partials/hilos_lista.html' %}
+        {% else %}
             <div class="text-center py-16 rounded-[22px] border-2 border-dashed border-tinta/30">
                 <span class="uv-icono-sticker bg-papel">{% icono 'buzon' %}</span>
                 <p class="mt-2 font-extrabold">Todavía no hay publicaciones</p>
             </div>
-        {% endfor %}
+        {% endif %}
     </div>
 
     <div id="content-media" class="hidden">
@@ -137,6 +138,10 @@
         </div>
         {% if not hilos_usuario %}
             <p class="py-16 text-center font-extrabold text-tinta-suave">Sin fotos por ahora.</p>
+        {% else %}
+            <div class="mt-5 text-center">
+                <a href="{% url 'imagenes_subidas_usuario' perfil_usuario.username %}" class="uv-btn uv-btn-sm">{% icono 'imagen' 'h-4 w-4' %} Ver todas las fotos</a>
+            </div>
         {% endif %}
     </div>
 {% endif %}

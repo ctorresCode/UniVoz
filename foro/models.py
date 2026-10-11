@@ -158,6 +158,17 @@ class Notificacion(models.Model):
             return f"{nombres} y {total_actores - 2} más"
         return nombres
 
+    GRUPOS = {
+        TIPO_LIKE_HILO: 'megusta', TIPO_LIKE_RESPUESTA: 'megusta', TIPO_LIKE_SUGERENCIA: 'megusta',
+        TIPO_COMENTARIO: 'respuestas', TIPO_COMENTARIO_SUGERENCIA: 'respuestas',
+        TIPO_SEGUIDOR: 'seguidores',
+    }
+
+    @property
+    def grupo(self):
+        """Filtro del panel al que pertenece (Me gusta / Respuestas / Seguidores)."""
+        return self.GRUPOS.get(self.tipo, 'otros')
+
     def texto_accion(self):
         total = len(self.actores.all())  # usa el prefetch_related('actores') si existe
         plural = total != 1

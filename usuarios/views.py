@@ -92,6 +92,35 @@ class PerfilView(LoginRequiredMixin, DetailView):
     context_object_name = 'perfil_usuario'
     slug_field = 'username'
     slug_url_kwarg = 'username'
+    hilos_por_pagina = 15
+
+    def get(self, request, *args, **kwargs):
+        # "Cargar más" al hacer scroll: solo la siguiente tanda de hilos (paginación por cursor).
+        if request.headers.get('HX-Request') and a_int(request.GET.get('antes')):
+            self.object = self.get_object()
+            if self.object.lo_bloquee:
+                raise Http404
+            return render(request, 'foro/partials/hilos_lista.html', self.pagina_de_hilos())
+        return super().get(request, *args, **kwargs)
+
+    def pagina_de_hilos(self):
+        hilos = (
+            Hilo.objects.filter(autor=self.object)
+            .visibles_para(self.request.user)
+            .con_conteos(self.request.user)
+            .order_by('-id')
+        )
+        antes = a_int(self.request.GET.get('antes'))
+        if antes:
+            hilos = hilos.filter(id__lt=antes)
+        pagina = list(hilos[:self.hilos_por_pagina + 1])
+        hay_mas = len(pagina) > self.hilos_por_pagina
+        pagina = pagina[:self.hilos_por_pagina]
+        return {
+            'page_obj': pagina,
+            'has_next': hay_mas,
+            'cursor_siguiente': pagina[-1].id if pagina else '',
+        }
 
     def get_queryset(self):
         # Contadores y "lo sigo" en la misma consulta del usuario, en vez de 3 consultas extra.
@@ -108,6 +137,11 @@ class PerfilView(LoginRequiredMixin, DetailView):
             lo_sigo=Exists(Seguimiento.objects.filter(
                 from_usuarioforo_id=self.request.user.pk, to_usuarioforo_id=OuterRef('pk'),
             )),
+            num_hilos=Coalesce(Subquery(
+                Hilo.objects.filter(autor=OuterRef('pk'), activo=True).order_by()
+                .values('autor').annotate(total=Count('*')).values('total'),
+                output_field=IntegerField(),
+            ), Value(0)),
         )
 
     def get_object(self, queryset=None):
@@ -126,12 +160,9 @@ class PerfilView(LoginRequiredMixin, DetailView):
         if self.object.lo_bloquee:
             context['hilos_usuario'] = []
             return context
-        context['hilos_usuario'] = list(
-            Hilo.objects.filter(autor=self.object)
-            .visibles_para(self.request.user)
-            .con_conteos(self.request.user)
-            .order_by('-id')[:50]
-        )
+        pagina = self.pagina_de_hilos()
+        context.update(pagina)
+        context['hilos_usuario'] = pagina['page_obj']  # la galería usa las fotos de esta primera tanda
         return context
 
 
@@ -277,9 +308,13 @@ class VerTodasLasImagenesSubidasPorUsuario(LoginRequiredMixin, ListView):
     paginate_by = 20
 
     def get_queryset(self):
-        return Hilo.objects.filter(
-            autor__username=self.kwargs.get('username'), activo=True
-        ).select_related('autor', 'universidad').exclude(imagen='').exclude(imagen__isnull=True).order_by('-fecha_creacion')
+        autor = get_object_or_404(UsuarioForo, username=self.kwargs.get('username'))
+        if hay_bloqueo(self.request.user, autor):
+            raise Http404
+        return (
+            Hilo.objects.filter(autor=autor).visibles_para(self.request.user)
+            .exclude(imagen='').exclude(imagen__isnull=True).order_by('-id')
+        )
 
 class BandejaMensajesView(LoginRequiredMixin, TemplateView):
     template_name = 'usuarios/mensajes.html'
