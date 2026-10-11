@@ -24,8 +24,13 @@ OCPUS, MEMORIA_GB, DISCO_GB = 2, 12, 200
 def configuracion():
     key_file = os.environ.get('OCI_KEY_FILE')
     if not key_file:
+        clave = os.environ.get('OCI_KEY', '').replace('\r', '').strip()
+        if not clave:
+            raise SystemExit('ERROR: falta el secreto OCI_KEY en GitHub (Settings > Secrets > Actions).')
+        if 'BEGIN' not in clave or 'PRIVATE KEY' not in clave:
+            raise SystemExit('ERROR: OCI_KEY no parece una clave .pem completa (debe incluir las líneas BEGIN/END PRIVATE KEY).')
         f = tempfile.NamedTemporaryFile('w', suffix='.pem', delete=False)
-        f.write(os.environ['OCI_KEY'].strip() + '\n')
+        f.write(clave + '\n')
         f.close()
         key_file = f.name
     config = {
@@ -101,4 +106,10 @@ def main():
 
 
 if __name__ == '__main__':
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except oci.exceptions.ServiceError as e:
+        if e.status == 401:
+            sys.exit('ERROR 401: Oracle rechazó la API key. Revisa que OCI_KEY sea el .pem de la clave '
+                     'con huella ' + os.environ.get('OCI_FINGERPRINT', '?'))
+        sys.exit(f'ERROR de Oracle {e.status}: {e.code} - {e.message}')
