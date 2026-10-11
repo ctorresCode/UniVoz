@@ -10,6 +10,7 @@ from django.db.models import Count, IntegerField, OuterRef, Subquery, Value
 from django.db.models.functions import Coalesce
 
 from foro.models import Notificacion
+from usuarios.bloqueos import hay_bloqueo
 from usuarios.models import Mensaje, UsuarioForo
 
 
@@ -58,6 +59,8 @@ def notificar(destinatario, tipo, actor, actualizar=None, **objetos):
     """
     if destinatario is None or actor is None or destinatario.pk == actor.pk:
         return None
+    if hay_bloqueo(destinatario, actor):
+        return None
 
     notif = (
         Notificacion.objects.filter(destinatario=destinatario, tipo=tipo, **objetos)
@@ -82,5 +85,13 @@ def retirar_notificacion(destinatario, tipo, actor_ids, **objetos):
         return
     for notif in Notificacion.objects.filter(destinatario=destinatario, tipo=tipo, **objetos):
         notif.actores.remove(*actor_ids)
+        if not notif.actores.exists():
+            notif.delete()
+
+
+def retirar_actor_de_notificaciones(destinatario, actor):
+    """Quita a `actor` de todas las notificaciones de `destinatario` (al bloquearse)."""
+    for notif in Notificacion.objects.filter(destinatario=destinatario, actores=actor):
+        notif.actores.remove(actor)
         if not notif.actores.exists():
             notif.delete()

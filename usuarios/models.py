@@ -44,6 +44,8 @@ class UsuarioForo(AbstractUser):
     universidad = models.ForeignKey(Universidad, on_delete=models.SET_NULL, null=True)
     avatar = models.ImageField(upload_to='avatars/', null=True, blank=True)
     seguidos = models.ManyToManyField('self', symmetrical=False, related_name='seguidores', blank=True)
+    # A bloquea a B: ninguno ve el contenido del otro, no se siguen ni se escriben (ver usuarios/bloqueos.py).
+    bloqueados = models.ManyToManyField('self', symmetrical=False, related_name='bloqueado_por', blank=True)
     email = models.EmailField(unique=True, blank=True, null=True)
     descripcion = models.TextField(max_length=MAX_DESCRIPCION, blank=True, null=True)
     banner = models.ImageField(upload_to='banners/', null=True, blank=True)

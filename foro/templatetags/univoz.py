@@ -118,6 +118,10 @@ ICONOS = {
     'flecha': 'M13 7l5 5m0 0l-5 5m5-5H6',
     'flecha_atras': 'M10 19l-7-7m0 0l7-7m-7 7h18',
     'casa': 'M3 10.5L12 4l9 6.5V20a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1v-9.5z',
+    'bandera': 'M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9',
+    'papelera': 'M19 7l-.87 12.14A2 2 0 0116.14 21H7.86a2 2 0 01-1.99-1.86L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16',
+    'bloquear': 'M18.36 5.64A9 9 0 015.64 18.36M18.36 5.64A9 9 0 005.64 18.36M18.36 5.64L5.64 18.36',
+    'puntos': 'M5 12h.01M12 12h.01M19 12h.01',
 }
 
 @register.simple_tag
@@ -131,3 +135,9 @@ def icono(nombre, clase='h-5 w-5', relleno=False):
         'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{}"/></svg>',
         clase, 'currentColor' if lleno else 'none', mark_safe(trazo),
     )
+
+
+@register.simple_tag
+def motivos_reporte():
+    from foro.models import Reporte
+    return Reporte.MOTIVOS

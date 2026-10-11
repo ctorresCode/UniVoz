@@ -15,6 +15,7 @@
     {# defer: se descarga en paralelo y no bloquea el pintado de la página #}
     <script defer src="{% static 'js/vendor/htmx.min.js' %}"></script>
     <script defer src="{% static 'js/carrusel.js' %}"></script>
+    {% if request.user.is_authenticated %}<script defer src="{% static 'js/moderacion.js' %}"></script>{% endif %}
     <style>
       html {
         scrollbar-gutter: stable;

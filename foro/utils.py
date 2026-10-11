@@ -41,6 +41,11 @@ def a_int(valor, default=None):
         return default
     return numero
 
+def pide_json(request):
+    """True si la petición viene de fetch() en la web (ventanas de reporte, borrar, bloquear)."""
+    return request.headers.get('X-Requested-With') == 'XMLHttpRequest' and not request.headers.get('HX-Request')
+
+
 def limpiar_texto(valor, max_len, requerido=True, nombre='El contenido'):
     """Devuelve (texto_limpio, error). error es None si todo está bien."""
     texto = (valor or '').strip()

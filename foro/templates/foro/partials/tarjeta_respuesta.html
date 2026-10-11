@@ -1,15 +1,18 @@
 {% load univoz %}
-<div class="uv-entrada flex gap-3">
+<div id="respuesta-{{ hijo.id }}" class="uv-entrada flex gap-3">
     <a href="{% url 'perfil_usuario' hijo.autor.username %}" class="uv-avatar mt-1 h-10 w-10 text-sm transition-transform hover:-rotate-3" aria-label="Perfil de {{ hijo.autor.username }}">
         {% if hijo.autor.avatar %}<img loading="lazy" decoding="async" src="{{ hijo.autor.avatar.url }}" alt="">{% else %}{{ hijo.autor.username|inicial }}{% endif %}
     </a>
 
     <div data-url="{% url 'detalle_respuesta' hijo.public_id %}"
-         onclick="if(!event.target.closest('a, button, form')) window.location.href = this.dataset.url"
+         onclick="if(!event.target.closest('a, button, form, .menu-opciones')) window.location.href = this.dataset.url"
          class="uv-card-sm uv-card-hover min-w-0 flex-1 cursor-pointer rounded-tl-md px-4 pb-2 pt-3">
-        <div class="flex items-baseline gap-2">
-            <a href="{% url 'perfil_usuario' hijo.autor.username %}" class="truncate text-sm font-extrabold decoration-2 underline-offset-2 hover:underline">{{ hijo.autor.username }}</a>
-            <span class="text-xs font-semibold text-tinta-suave">{{ hijo.fecha_creacion|hace }}</span>
+        <div class="flex items-start gap-2">
+            <div class="flex min-w-0 flex-1 items-baseline gap-2">
+                <a href="{% url 'perfil_usuario' hijo.autor.username %}" class="truncate text-sm font-extrabold decoration-2 underline-offset-2 hover:underline">{{ hijo.autor.username }}</a>
+                <span class="flex-shrink-0 text-xs font-semibold text-tinta-suave">{{ hijo.fecha_creacion|hace }}</span>
+            </div>
+            {% include 'foro/partials/menu_respuesta.html' with r=hijo destino='' %}
         </div>
         <p class="mt-1 whitespace-pre-line break-words text-[15px] font-medium leading-relaxed">{{ hijo.contenido }}</p>
 

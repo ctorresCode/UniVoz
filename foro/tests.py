@@ -14,7 +14,7 @@ from django.urls import reverse
 from django.utils import timezone
 from PIL import Image
 
-from foro.models import Hilo, Notificacion, Respuesta, RespuestaSugerencia, Sugerencia
+from foro.models import Hilo, Notificacion, Reporte, Respuesta, RespuestaSugerencia, Sugerencia
 from usuarios.models import Mensaje, Universidad, UsuarioForo
 
 
@@ -461,3 +461,253 @@ class RediseñoTest(BaseForoTest):
             self.assertEqual(respuesta_http.status_code, 200, url)
             self.assertContains(respuesta_http, 'uv-fondo', msg_prefix=url)
             self.assertNotContains(respuesta_http, '#093D77', msg_prefix=url)
+
+
+AJAX = {'HTTP_X_REQUESTED_WITH': 'XMLHttpRequest'}
+
+
+@override_settings(REPORTES_PARA_OCULTAR=3, REPORTES_ANTIGUEDAD_MINIMA=timedelta(days=3))
+class ModeracionComentariosTest(BaseForoTest):
+    def setUp(self):
+        super().setUp()
+        self.carla = UsuarioForo.objects.create_user('carla', password='x')
+        self.hilo = Hilo.objects.create(titulo='t', contenido='hilo de bob', autor=self.bob)
+        self.comentario = Respuesta.objects.create(hilo=self.hilo, autor=self.carla, contenido='comentario feo')
+
+    def eliminar(self, respuesta=None):
+        return self.client.post(reverse('eliminar_respuesta', args=[(respuesta or self.comentario).public_id]), **AJAX)
+
+    def reportar(self, motivo='acoso'):
+        return self.client.post(
+            reverse('reportar_respuesta', args=[self.comentario.public_id]), {'motivo': motivo, 'detalle': 'me insulta'}, **AJAX
+        )
+
+    def test_el_autor_borra_su_comentario_y_sus_respuestas(self):
+        hija = Respuesta.objects.create(hilo=self.hilo, autor=self.ana, respuesta_padre=self.comentario, contenido='hija')
+        self.como(self.carla)
+        respuesta = self.eliminar()
+        self.assertEqual(respuesta.json()['destino'], reverse('detalle_hilo', args=[self.hilo.public_id]))
+        self.assertFalse(Respuesta.objects.filter(pk__in=[self.comentario.pk, hija.pk]).exists())
+
+    def test_el_autor_del_hilo_puede_borrar_comentarios_de_su_hilo(self):
+        self.como(self.bob)
+        self.assertEqual(self.eliminar().status_code, 200)
+        self.assertFalse(Respuesta.objects.filter(pk=self.comentario.pk).exists())
+
+    def test_otros_no_pueden_borrar(self):
+        self.assertEqual(self.eliminar().status_code, 404)  # ana no es autora ni dueña del hilo
+        self.assertEqual(self.client.get(reverse('eliminar_respuesta', args=[self.comentario.public_id])).status_code, 405)
+        self.assertTrue(Respuesta.objects.filter(pk=self.comentario.pk).exists())
+
+    def test_menu_del_comentario_segun_quien_mira(self):
+        url = reverse('detalle_hilo', args=[self.hilo.public_id])
+        borrar = reverse('eliminar_respuesta', args=[self.comentario.public_id])
+        reportar = reverse('reportar_respuesta', args=[self.comentario.public_id])
+        html = self.client.get(url).content.decode()  # ana: solo puede reportar
+        self.assertIn(reportar, html)
+        self.assertNotIn(borrar, html)
+        self.como(self.bob)  # dueño del hilo: borrar y reportar
+        html = self.client.get(url).content.decode()
+        self.assertIn(borrar, html)
+        self.assertIn(reportar, html)
+        self.como(self.carla)  # autora: solo borrar
+        html = self.client.get(url).content.decode()
+        self.assertIn(borrar, html)
+        self.assertNotIn(reportar, html)
+
+    def test_reportar_comentario(self):
+        self.assertEqual(self.reportar().status_code, 200)
+        reporte = Reporte.objects.get()
+        self.assertEqual((reporte.tipo, reporte.motivo, reporte.reportado, reporte.detalle),
+                         (Reporte.TIPO_COMENTARIO, 'acoso', self.carla, 'me insulta'))
+        self.assertEqual(reporte.contenido_copia, 'comentario feo')
+        # Desaparece para quien reporta, pero no para los demás
+        url = reverse('detalle_hilo', args=[self.hilo.public_id])
+        self.assertNotContains(self.client.get(url), 'comentario feo')
+        self.como(self.bob)
+        self.assertContains(self.client.get(url), 'comentario feo')
+
+    def test_reportar_dos_veces_cuenta_una(self):
+        self.reportar()
+        self.reportar('spam')
+        self.assertEqual(Reporte.objects.count(), 1)
+
+    def test_motivo_inventado_se_guarda_como_otro(self):
+        self.reportar(motivo='<script>')
+        self.assertEqual(Reporte.objects.get().motivo, 'otro')
+
+    def test_no_puedes_reportar_tu_comentario(self):
+        self.como(self.carla)
+        self.assertEqual(self.reportar().status_code, 400)
+        self.assertFalse(Reporte.objects.exists())
+
+    def test_varios_reportes_de_cuentas_antiguas_lo_ocultan(self):
+        for i in range(3):
+            u = UsuarioForo.objects.create_user(f'vieja{i}', password='x')
+            UsuarioForo.objects.filter(pk=u.pk).update(date_joined=timezone.now() - timedelta(days=10))
+            self.como(u)
+            self.reportar()
+        self.comentario.refresh_from_db()
+        self.assertFalse(self.comentario.activo)
+
+    def test_cuentas_nuevas_no_lo_ocultan(self):
+        for i in range(3):
+            self.como(UsuarioForo.objects.create_user(f'nueva{i}', password='x'))
+            self.reportar()
+        self.comentario.refresh_from_db()
+        self.assertTrue(self.comentario.activo)
+
+    def test_borrar_el_comentario_conserva_la_copia_del_reporte(self):
+        self.reportar()
+        self.como(self.carla)
+        self.eliminar()
+        reporte = Reporte.objects.get()
+        self.assertIsNone(reporte.respuesta)
+        self.assertEqual(reporte.contenido_copia, 'comentario feo')
+
+    def test_reportar_hilo_desde_la_ventana_guarda_el_motivo(self):
+        respuesta = self.client.post(reverse('reportar_hilo', args=[self.hilo.public_id]), {'motivo': 'privado'}, **AJAX)
+        self.assertTrue(respuesta.json()['ok'])
+        reporte = Reporte.objects.get()
+        self.assertEqual((reporte.tipo, reporte.motivo, reporte.hilo), (Reporte.TIPO_HILO, 'privado', self.hilo))
+        self.assertTrue(self.hilo.reportes.filter(pk=self.ana.pk).exists())
+
+
+class ReportarMensajesYUsuariosTest(BaseForoTest):
+    def test_reportar_mensaje_recibido(self):
+        mensaje = Mensaje.objects.create(remitente=self.bob, destinatario=self.ana, contenido='amenaza')
+        respuesta = self.client.post(reverse('reportar_mensaje', args=[mensaje.pk]), {'motivo': 'violencia'}, **AJAX)
+        self.assertTrue(respuesta.json()['ok'])
+        reporte = Reporte.objects.get()
+        self.assertEqual((reporte.tipo, reporte.reportado, reporte.contenido_copia), (Reporte.TIPO_MENSAJE, self.bob, 'amenaza'))
+
+    def test_no_se_pueden_reportar_mensajes_ajenos_ni_propios(self):
+        carla = UsuarioForo.objects.create_user('carla', password='x')
+        ajeno = Mensaje.objects.create(remitente=self.bob, destinatario=carla, contenido='x')
+        propio = Mensaje.objects.create(remitente=self.ana, destinatario=self.bob, contenido='x')
+        for mensaje in (ajeno, propio):
+            self.assertEqual(self.client.post(reverse('reportar_mensaje', args=[mensaje.pk]), **AJAX).status_code, 404)
+        self.assertFalse(Reporte.objects.exists())
+
+    def test_reportar_usuario(self):
+        respuesta = self.client.post(reverse('reportar_usuario', args=['bob']), {'motivo': 'suplantacion'}, **AJAX)
+        self.assertTrue(respuesta.json()['ok'])
+        self.assertEqual(Reporte.objects.get().reportado, self.bob)
+        self.assertEqual(self.client.post(reverse('reportar_usuario', args=['ana']), **AJAX).status_code, 400)
+
+    def test_perfil_tiene_reportar_y_bloquear(self):
+        html = self.client.get(reverse('perfil_usuario', args=['bob'])).content.decode()
+        self.assertIn(reverse('reportar_usuario', args=['bob']), html)
+        self.assertIn(reverse('bloquear_usuario', args=['bob']), html)
+
+
+class BloqueoTest(BaseForoTest):
+    def setUp(self):
+        super().setUp()
+        self.ana.seguidos.add(self.bob)
+        self.bob.seguidos.add(self.ana)
+        self.hilo_bob = Hilo.objects.create(titulo='t', contenido='hilo de bob', autor=self.bob)
+        self.hilo_ana = Hilo.objects.create(titulo='t', contenido='hilo de ana', autor=self.ana)
+
+    def bloquear(self, accion='bloquear'):
+        return self.client.post(reverse('bloquear_usuario', args=['bob']), {'accion': accion}, **AJAX)
+
+    def test_bloquear_deja_de_seguirse_en_ambos_sentidos(self):
+        self.assertTrue(self.bloquear().json()['ok'])
+        self.assertFalse(self.ana.seguidos.filter(pk=self.bob.pk).exists())
+        self.assertFalse(self.bob.seguidos.filter(pk=self.ana.pk).exists())
+
+    def test_ninguno_ve_el_contenido_del_otro(self):
+        self.bloquear()
+        self.assertNotContains(self.client.get('/'), 'hilo de bob')
+        self.assertEqual(self.client.get(reverse('detalle_hilo', args=[self.hilo_bob.public_id])).status_code, 404)
+        self.como(self.bob)
+        self.assertNotContains(self.client.get('/'), 'hilo de ana')
+        self.assertEqual(self.client.get(reverse('detalle_hilo', args=[self.hilo_ana.public_id])).status_code, 404)
+
+    def test_comentarios_del_bloqueado_no_se_ven(self):
+        Respuesta.objects.create(hilo=self.hilo_ana, autor=self.bob, contenido='comentario de bob')
+        self.bloquear()
+        self.assertNotContains(self.client.get(reverse('detalle_hilo', args=[self.hilo_ana.public_id])), 'comentario de bob')
+
+    def test_perfil(self):
+        self.bloquear()
+        self.assertContains(self.client.get(reverse('perfil_usuario', args=['bob'])), 'Bloqueaste a bob')
+        self.assertNotContains(self.client.get(reverse('perfil_usuario', args=['bob'])), 'hilo de bob')
+        self.como(self.bob)
+        self.assertEqual(self.client.get(reverse('perfil_usuario', args=['ana'])).status_code, 404)
+
+    def test_no_pueden_seguirse_ni_escribirse(self):
+        self.bloquear()
+        self.como(self.bob)
+        self.client.post(reverse('seguir_usuario', args=['ana']))
+        self.assertFalse(self.bob.seguidos.filter(pk=self.ana.pk).exists())
+        respuesta = self.client.post(reverse('chat_usuario', args=['ana']), {'contenido': 'hola'}, **AJAX)
+        self.assertEqual(respuesta.status_code, 403)
+        self.assertEqual(self.client.get(reverse('chat_usuario', args=['ana'])).status_code, 404)
+
+    def test_no_llegan_notificaciones_del_bloqueado(self):
+        self.bloquear()
+        self.como(self.bob)
+        self.client.post(reverse('boton_like', args=[self.hilo_ana.id]))
+        Respuesta.objects.create(hilo=self.hilo_ana, autor=self.bob, contenido='x')
+        self.assertFalse(Notificacion.objects.filter(destinatario=self.ana, actores=self.bob).exists())
+
+    def test_explorar_no_lo_muestra(self):
+        self.bloquear()
+        self.assertNotContains(self.client.get(reverse('explorar'), {'q_usuarios': 'bo'}), '>bob<')
+
+    def test_desbloquear(self):
+        self.bloquear()
+        self.assertTrue(self.bloquear('desbloquear').json()['ok'])
+        self.assertContains(self.client.get('/'), 'hilo de bob')
+        self.assertFalse(self.ana.bloqueados.exists())
+
+    def test_seguridad_lista_bloqueados(self):
+        self.bloquear()
+        self.assertContains(self.client.get(reverse('seguridad')), 'Desbloquear')
+
+    def test_el_feed_no_gasta_consultas_extra(self):
+        """Los bloqueos se cachean: filtrar el feed no añade viajes a la BD."""
+        self.client.get('/')
+        with CaptureQueriesContext(connection) as sin_bloqueo:
+            self.client.get('/')
+        self.bloquear()
+        self.client.get('/')
+        with CaptureQueriesContext(connection) as con_bloqueo:
+            self.client.get('/')
+        self.assertLessEqual(len(con_bloqueo), len(sin_bloqueo))
+
+
+class AdminReportesTest(BaseForoTest):
+    def setUp(self):
+        super().setUp()
+        self.admin = UsuarioForo.objects.create_superuser('jefe', password='x')
+        self.hilo = Hilo.objects.create(titulo='t', contenido='malo', autor=self.bob)
+        self.reporte = Reporte.objects.create(tipo=Reporte.TIPO_HILO, reportante=self.ana, reportado=self.bob,
+                                              hilo=self.hilo, contenido_copia='malo')
+        self.como(self.admin)
+        self.url = reverse('admin:foro_reporte_changelist')
+
+    def test_lista_de_pendientes(self):
+        self.assertRedirects(self.client.get(self.url), self.url + '?estado__exact=pendiente')
+        self.assertContains(self.client.get(self.url + '?estado__exact=pendiente'), 'malo')
+        self.assertEqual(self.client.get(reverse('admin:foro_reporte_change', args=[self.reporte.pk])).status_code, 200)
+
+    def accion(self, nombre):
+        return self.client.post(self.url + '?estado__exact=pendiente',
+                                {'action': nombre, '_selected_action': [self.reporte.pk]})
+
+    def test_ocultar_contenido(self):
+        self.accion('ocultar_contenido')
+        self.hilo.refresh_from_db()
+        self.reporte.refresh_from_db()
+        self.assertFalse(self.hilo.activo)
+        self.assertEqual(self.reporte.estado, Reporte.RESUELTO)
+
+    def test_suspender_cuenta(self):
+        self.accion('suspender_cuenta')
+        self.bob.refresh_from_db()
+        self.hilo.refresh_from_db()
+        self.assertFalse(self.bob.is_active)
+        self.assertFalse(self.hilo.activo)

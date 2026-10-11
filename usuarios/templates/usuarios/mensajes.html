@@ -108,6 +108,10 @@
                                         <svg viewBox="0 0 24 24" class="h-4 w-4 fill-current" style="transform: scaleX(-1);"><path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/></svg>
                                     </button>
                                     <span class="text-[10px] font-bold text-tinta-suave">{{ msj.fecha_envio|time:"g:i A" }}</span>
+                                    <button type="button" data-reportar="{% url 'reportar_mensaje' msj.id %}" data-reportar-titulo="Reportar mensaje de {{ msj.remitente.username }}"
+                                            class="ml-1 cursor-pointer rounded-md p-0.5 text-tinta-suave/50 hover:text-coral" title="Reportar mensaje" aria-label="Reportar mensaje">
+                                        {% icono 'bandera' 'h-3.5 w-3.5' %}
+                                    </button>
                                 </div>
                             </div>
                         </div>

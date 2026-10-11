@@ -1,0 +1,28 @@
+{% load univoz %}
+{# Menú ⋯ de un comentario. Parámetros: r (Respuesta), moderador_hilo (el usuario es autor del hilo), #}
+{# destino: página a la que ir después de borrar/reportar; sin él se quita la tarjeta #respuesta-<id>. #}
+<div class="relative flex-shrink-0">
+    <button type="button" class="btn-opciones -mr-1.5 -mt-1 flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl text-tinta-suave transition-colors hover:bg-papel hover:text-tinta" aria-label="Opciones del comentario">
+        <svg class="pointer-events-none h-[18px] w-[18px]" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10a2 2 0 114 0 2 2 0 01-4 0zm6 0a2 2 0 114 0 2 2 0 01-4 0zm6 0a2 2 0 114 0 2 2 0 01-4 0z"/></svg>
+    </button>
+    <div class="menu-opciones uv-card-sm absolute right-0 top-full z-[60] mt-1 hidden w-44 p-1.5">
+        {% if request.user.id == r.autor_id or moderador_hilo %}
+            <button type="button"
+                    data-accion="{% url 'eliminar_respuesta' r.public_id %}"
+                    data-confirmar="¿Eliminar este comentario? También se borrarán las respuestas que tenga."
+                    {% if destino %}data-destino="{{ destino }}"{% else %}data-ocultar="#respuesta-{{ r.id }}"{% endif %}
+                    class="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-bold text-coral hover:bg-coral-claro">
+                {% icono 'papelera' 'h-4 w-4' %} Eliminar
+            </button>
+        {% endif %}
+        {% if request.user.id != r.autor_id %}
+            <button type="button"
+                    data-reportar="{% url 'reportar_respuesta' r.public_id %}"
+                    data-reportar-titulo="Reportar comentario de {{ r.autor.username }}"
+                    {% if destino %}data-destino="{{ destino }}"{% else %}data-ocultar="#respuesta-{{ r.id }}"{% endif %}
+                    class="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-bold text-coral hover:bg-coral-claro">
+                {% icono 'bandera' 'h-4 w-4' %} Reportar
+            </button>
+        {% endif %}
+    </div>
+</div>

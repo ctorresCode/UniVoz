@@ -156,6 +156,10 @@
     border: 1.5px dashed rgb(15 27 61 / .35); border-radius: 3px;
   }
 
+  /* ---------- Ventanas (dialog) ---------- */
+  .uv-dialogo { color: var(--color-tinta); background: var(--color-papel); overflow: hidden; }
+  .uv-dialogo::backdrop { background: rgb(15 27 61 / .55); }
+
   /* ---------- Campos ---------- */
   .uv-input {
     width: 100%; background-color: #fff; border: 2px solid var(--color-tinta); border-radius: 16px;

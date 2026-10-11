@@ -7,13 +7,12 @@ from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.password_validation import validate_password
-from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
 from django.db import transaction
 from django.db.models import Count, Exists, IntegerField, OuterRef, Q, Subquery, Value
 from django.db.models.functions import Coalesce
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
@@ -30,9 +29,11 @@ from foro.limites import (
     limite_excedido,
     limite_perfil,
     limite_registro,
+    limite_reportes,
     limite_seguir,
 )
-from foro.models import Hilo
+from foro.models import Hilo, Reporte
+from foro.moderacion import crear_reporte
 from foro.utils import MAX_LADO, MAX_LADO_AVATAR, MAX_MENSAJE, a_int, asignar_imagenes_en_paralelo, limpiar_texto, procesar_imagenes
 from usuarios.forms import (
     CodigoEmailForm,
@@ -43,6 +44,7 @@ from usuarios.forms import (
     SolicitarResetPasswordForm,
     VerificarCodigoResetForm,
 )
+from usuarios.bloqueos import bloquear, desbloquear, hay_bloqueo
 from usuarios.models import Mensaje, Universidad, UsuarioForo
 
 logger = logging.getLogger(__name__)
@@ -108,9 +110,22 @@ class PerfilView(LoginRequiredMixin, DetailView):
             )),
         )
 
+    def get_object(self, queryset=None):
+        perfil = super().get_object(queryset)
+        perfil.lo_bloquee = False
+        if hay_bloqueo(self.request.user, perfil):
+            perfil.lo_bloquee = self.request.user.bloqueados.filter(pk=perfil.pk).exists()
+            if not perfil.lo_bloquee:
+                raise Http404  # te bloqueó: su perfil no existe para ti
+        return perfil
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['lo_sigo'] = self.object.lo_sigo
+        context['lo_bloquee'] = self.object.lo_bloquee
+        if self.object.lo_bloquee:
+            context['hilos_usuario'] = []
+            return context
         context['hilos_usuario'] = list(
             Hilo.objects.filter(autor=self.object)
             .visibles_para(self.request.user)
@@ -131,6 +146,9 @@ def seguir_usuario(request, username):
 
     with transaction.atomic():
         usuario_a_seguir = get_object_or_404(UsuarioForo.objects.select_for_update(), username=username)
+        if hay_bloqueo(request.user, usuario_a_seguir):
+            messages.error(request, 'No puedes seguir a este usuario.')
+            return redirect(destino)
         if request.user != usuario_a_seguir:
             if request.user.seguidos.filter(id=usuario_a_seguir.id).exists():
                 request.user.seguidos.remove(usuario_a_seguir)
@@ -281,6 +299,8 @@ class ChatView(LoginRequiredMixin, TemplateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         otro_usuario = get_object_or_404(UsuarioForo, username=self.kwargs['username'])
+        if hay_bloqueo(self.request.user, otro_usuario):
+            raise Http404
 
         Mensaje.objects.filter(remitente=otro_usuario, destinatario=self.request.user, leido=False).update(leido=True)
 
@@ -302,6 +322,8 @@ class ChatView(LoginRequiredMixin, TemplateView):
             return JsonResponse({'error': 'Estás enviando mensajes muy rápido. Espera un momento.'}, status=429)
 
         otro_usuario = get_object_or_404(UsuarioForo, username=self.kwargs['username'])
+        if hay_bloqueo(request.user, otro_usuario):
+            return JsonResponse({'error': 'No puedes escribir a este usuario.'}, status=403)
         son_amigos = request.user.seguidos.filter(id=otro_usuario.id).exists() and otro_usuario.seguidos.filter(id=request.user.id).exists()
 
         if not son_amigos:
@@ -570,4 +592,66 @@ def seguridad(request):
             update_session_auth_hash(request, form.user)  # no cerrar la sesión actual
             messages.success(request, 'Tu contraseña se cambió correctamente.')
             return redirect('seguridad')
-    return render(request, 'usuarios/seguridad.html', {'form': form})
+    return render(request, 'usuarios/seguridad.html', {
+        'form': form,
+        'bloqueados': request.user.bloqueados.order_by('username'),
+    })
+
+
+MSG_MUCHOS_REPORTES = 'Has enviado muchos reportes. Intenta más tarde.'
+
+
+@login_required
+@require_POST
+@limite_seguir
+def bloquear_usuario(request, username):
+    """POST accion=bloquear|desbloquear. Responde JSON (fetch) o redirige."""
+    otro = get_object_or_404(UsuarioForo, username=username)
+    destino = reverse('perfil_usuario', kwargs={'username': otro.username})
+    if getattr(request, 'limited', False):
+        return JsonResponse({'error': 'Vas muy rápido. Espera un momento.'}, status=429)
+    if otro == request.user:
+        return JsonResponse({'error': 'No puedes bloquearte a ti mismo.'}, status=400)
+
+    if request.POST.get('accion') == 'desbloquear':
+        desbloquear(request.user, otro)
+        mensaje = f'Desbloqueaste a {otro.username}.'
+    else:
+        bloquear(request.user, otro)
+        mensaje = f'Bloqueaste a {otro.username}. No verán el contenido del otro ni podrán escribirse.'
+
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return JsonResponse({'ok': True, 'mensaje': mensaje, 'destino': destino})
+    messages.success(request, mensaje)
+    return redirect(destino)
+
+
+@login_required
+@require_POST
+@limite_reportes
+def reportar_usuario(request, username):
+    if getattr(request, 'limited', False):
+        return JsonResponse({'error': MSG_MUCHOS_REPORTES}, status=429)
+    otro = get_object_or_404(UsuarioForo, username=username)
+    if otro == request.user:
+        return JsonResponse({'error': 'No puedes reportarte a ti mismo.'}, status=400)
+    crear_reporte(request, Reporte.TIPO_USUARIO, otro, otro.descripcion or '')
+    return JsonResponse({'ok': True, 'mensaje': 'Gracias por tu reporte. Lo revisaremos pronto.'})
+
+
+@login_required
+@require_POST
+@limite_reportes
+def reportar_mensaje(request, mensaje_id):
+    """Solo se pueden reportar mensajes recibidos."""
+    if getattr(request, 'limited', False):
+        return JsonResponse({'error': MSG_MUCHOS_REPORTES}, status=429)
+    mensaje = get_object_or_404(Mensaje, pk=mensaje_id, destinatario=request.user)
+    copia = mensaje.contenido or ''
+    if mensaje.imagenes_lista:
+        copia += f"\n[{len(mensaje.imagenes_lista)} imagen(es) adjunta(s)]"
+    crear_reporte(request, Reporte.TIPO_MENSAJE, mensaje.remitente, copia.strip(), mensaje=mensaje)
+    return JsonResponse({
+        'ok': True,
+        'mensaje': 'Gracias por tu reporte. Si quieres dejar de recibir sus mensajes, bloquéalo desde su perfil.',
+    })

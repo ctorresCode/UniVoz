@@ -5,6 +5,7 @@ from django.db import models
 from django.db.models import Count, Exists, OuterRef, Q
 from django.utils import timezone
 
+from usuarios.bloqueos import ids_bloqueo
 from usuarios.models import Universidad
 
 
@@ -23,12 +24,15 @@ class HiloQuerySet(models.QuerySet):
         return qs
 
     def visibles_para(self, usuario):
-        """Hilos activos que el usuario no ha reportado."""
+        """Hilos activos que el usuario no ha reportado, sin los de usuarios bloqueados."""
         qs = self.filter(activo=True)
         if usuario is not None and usuario.is_authenticated:
             qs = qs.exclude(
                 Exists(Hilo.reportes.through.objects.filter(hilo_id=OuterRef('pk'), usuarioforo_id=usuario.pk))
             )
+            bloqueados = ids_bloqueo(usuario)
+            if bloqueados:
+                qs = qs.exclude(autor_id__in=bloqueados)
         return qs
 
 
@@ -69,6 +73,18 @@ class Hilo(models.Model):
         """Las imágenes que tiene el hilo, en orden (para mosaicos y galerías)."""
         return [img for img in (self.imagen, self.imagen2, self.imagen3, self.imagen4) if img]
 
+class RespuestaQuerySet(models.QuerySet):
+    def visibles_para(self, usuario):
+        """Comentarios activos que el usuario no ha reportado, sin los de usuarios bloqueados."""
+        qs = self.filter(activo=True)
+        if usuario is not None and usuario.is_authenticated:
+            qs = qs.exclude(Exists(Reporte.objects.filter(respuesta_id=OuterRef('pk'), reportante_id=usuario.pk)))
+            bloqueados = ids_bloqueo(usuario)
+            if bloqueados:
+                qs = qs.exclude(autor_id__in=bloqueados)
+        return qs
+
+
 class Respuesta(models.Model):
     public_id = models.UUIDField(default=uuid.uuid4, editable=False, unique=True, db_index=True)
     contenido = models.TextField()
@@ -80,6 +96,8 @@ class Respuesta(models.Model):
     fecha_creacion = models.DateTimeField(auto_now_add=True, db_index=True)
     activo = models.BooleanField(default=True) 
     likes = models.ManyToManyField(settings.AUTH_USER_MODEL, related_name='respuestas_likeadas', blank=True)  
+
+    objects = RespuestaQuerySet.as_manager()
 
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)
@@ -228,3 +246,70 @@ class AvisoGlobal(models.Model):
 
     def __str__(self):
         return f"{self.titulo} ({self.get_tipo_display()})"    
+
+
+class Reporte(models.Model):
+    """
+    Un reporte de un hilo, un comentario, un mensaje privado o un usuario.
+    Se revisan todos juntos en el admin (Foro > Reportes). Se guarda una copia del texto
+    reportado para que la prueba no desaparezca si el autor lo borra.
+    """
+    TIPO_HILO = 'hilo'
+    TIPO_COMENTARIO = 'comentario'
+    TIPO_MENSAJE = 'mensaje'
+    TIPO_USUARIO = 'usuario'
+    TIPOS = [
+        (TIPO_HILO, 'Hilo'),
+        (TIPO_COMENTARIO, 'Comentario'),
+        (TIPO_MENSAJE, 'Mensaje privado'),
+        (TIPO_USUARIO, 'Usuario'),
+    ]
+
+    MOTIVOS = [
+        ('acoso', 'Acoso o bullying'),
+        ('privado', 'Expone información o fotos de alguien'),
+        ('odio', 'Odio o discriminación'),
+        ('sexual', 'Contenido sexual'),
+        ('violencia', 'Violencia o amenazas'),
+        ('spam', 'Spam o estafa'),
+        ('suplantacion', 'Cuenta falsa o suplantación'),
+        ('otro', 'Otro motivo'),
+    ]
+
+    PENDIENTE = 'pendiente'
+    RESUELTO = 'resuelto'
+    DESCARTADO = 'descartado'
+    ESTADOS = [(PENDIENTE, 'Pendiente'), (RESUELTO, 'Resuelto'), (DESCARTADO, 'Descartado')]
+
+    tipo = models.CharField(max_length=12, choices=TIPOS)
+    motivo = models.CharField(max_length=15, choices=MOTIVOS, default='otro')
+    detalle = models.CharField(max_length=500, blank=True, default='')
+    reportante = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='reportes_enviados'
+    )
+    # Autor del contenido (o el propio usuario reportado): sirve para ver reincidentes.
+    reportado = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='reportes_recibidos'
+    )
+    hilo = models.ForeignKey(Hilo, on_delete=models.SET_NULL, null=True, blank=True, related_name='reportes_detalle')
+    respuesta = models.ForeignKey(Respuesta, on_delete=models.SET_NULL, null=True, blank=True, related_name='reportes')
+    mensaje = models.ForeignKey('usuarios.Mensaje', on_delete=models.SET_NULL, null=True, blank=True, related_name='reportes')
+    contenido_copia = models.TextField(blank=True, default='')
+    estado = models.CharField(max_length=12, choices=ESTADOS, default=PENDIENTE, db_index=True)
+    fecha = models.DateTimeField(auto_now_add=True, db_index=True)
+    revisado_en = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-fecha']
+        verbose_name = 'Reporte'
+        verbose_name_plural = 'Reportes'
+        constraints = [
+            # Cada persona reporta cada cosa una sola vez.
+            models.UniqueConstraint(fields=['reportante', 'hilo'], condition=Q(tipo='hilo'), name='reporte_unico_hilo'),
+            models.UniqueConstraint(fields=['reportante', 'respuesta'], condition=Q(tipo='comentario'), name='reporte_unico_comentario'),
+            models.UniqueConstraint(fields=['reportante', 'mensaje'], condition=Q(tipo='mensaje'), name='reporte_unico_mensaje'),
+            models.UniqueConstraint(fields=['reportante', 'reportado'], condition=Q(tipo='usuario'), name='reporte_unico_usuario'),
+        ]
+
+    def __str__(self):
+        return f'{self.get_tipo_display()} de {self.reportado} ({self.get_motivo_display()})'

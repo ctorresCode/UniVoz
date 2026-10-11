@@ -31,18 +31,40 @@
                             <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
                             Editar carnet
                         </a>
+                    {% elif lo_bloquee %}
+                        <button type="button" data-accion="{% url 'bloquear_usuario' perfil_usuario.username %}" data-valor="desbloquear" data-recargar
+                                data-confirmar="¿Desbloquear a {{ perfil_usuario.username }}? Podrá volver a ver tu contenido y seguirte."
+                                class="uv-btn uv-btn-sm">Desbloquear</button>
                     {% else %}
-                        <form method="post" action="{% url 'seguir_usuario' perfil_usuario.username %}">
-                            {% csrf_token %}
-                            {% if lo_sigo %}
-                                <button type="submit" class="uv-btn uv-btn-sm group w-40 hover:bg-coral-claro hover:text-coral">
-                                    <span class="inline-flex items-center gap-1.5 group-hover:hidden">{% icono 'check' 'h-4 w-4' %} Siguiendo</span>
-                                    <span class="hidden group-hover:inline">Dejar de seguir</span>
+                        <div class="flex items-center gap-2">
+                            <form method="post" action="{% url 'seguir_usuario' perfil_usuario.username %}">
+                                {% csrf_token %}
+                                {% if lo_sigo %}
+                                    <button type="submit" class="uv-btn uv-btn-sm group w-40 hover:bg-coral-claro hover:text-coral">
+                                        <span class="inline-flex items-center gap-1.5 group-hover:hidden">{% icono 'check' 'h-4 w-4' %} Siguiendo</span>
+                                        <span class="hidden group-hover:inline">Dejar de seguir</span>
+                                    </button>
+                                {% else %}
+                                    <button type="submit" class="uv-btn uv-btn-azul uv-btn-sm">+ Seguir</button>
+                                {% endif %}
+                            </form>
+                            <div class="relative">
+                                <button type="button" class="btn-opciones uv-btn-icono h-9 w-9" aria-label="Más opciones">
+                                    <svg class="pointer-events-none h-5 w-5" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10a2 2 0 114 0 2 2 0 01-4 0zm6 0a2 2 0 114 0 2 2 0 01-4 0zm6 0a2 2 0 114 0 2 2 0 01-4 0z"/></svg>
                                 </button>
-                            {% else %}
-                                <button type="submit" class="uv-btn uv-btn-azul uv-btn-sm">+ Seguir</button>
-                            {% endif %}
-                        </form>
+                                <div class="menu-opciones uv-card-sm absolute right-0 top-full z-[60] mt-2 hidden w-52 p-1.5">
+                                    <button type="button" data-reportar="{% url 'reportar_usuario' perfil_usuario.username %}" data-reportar-titulo="Reportar a {{ perfil_usuario.username }}"
+                                            class="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-bold text-coral hover:bg-coral-claro">
+                                        {% icono 'bandera' 'h-4 w-4' %} Reportar perfil
+                                    </button>
+                                    <button type="button" data-accion="{% url 'bloquear_usuario' perfil_usuario.username %}" data-valor="bloquear" data-recargar
+                                            data-confirmar="¿Bloquear a {{ perfil_usuario.username }}? Dejarán de seguirse, no verán el contenido del otro y no podrán escribirse. No se le avisa."
+                                            class="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-bold text-coral hover:bg-coral-claro">
+                                        {% icono 'bloquear' 'h-4 w-4' %} Bloquear
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
                     {% endif %}
                 </div>
             </div>
@@ -79,6 +101,13 @@
         </div>
     </section>
 
+    {% if lo_bloquee %}
+    <div class="mt-6 rounded-[22px] border-2 border-dashed border-tinta/30 px-6 py-12 text-center">
+        <span class="uv-icono-sticker bg-coral-claro">{% icono 'bloquear' %}</span>
+        <p class="mt-2 font-extrabold">Bloqueaste a {{ perfil_usuario.username }}</p>
+        <p class="mx-auto mt-1 max-w-sm text-sm font-semibold text-tinta-suave">No ves su contenido y no puede ver el tuyo, seguirte ni escribirte. Puedes desbloquearlo cuando quieras.</p>
+    </div>
+    {% else %}
     {# ---------- Pestañas ---------- #}
     <div class="my-6 flex gap-2" role="tablist">
         <button type="button" id="tab-btn-posts" role="tab" onclick="switchTab('posts')" class="uv-pastilla activo">{% icono 'nota' 'h-4 w-4' %} Publicaciones</button>
@@ -110,6 +139,7 @@
             <p class="py-16 text-center font-extrabold text-tinta-suave">Sin fotos por ahora.</p>
         {% endif %}
     </div>
+{% endif %}
 </div>
 
 <script>

@@ -2,7 +2,6 @@ import json
 import logging
 from datetime import timedelta
 
-from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.cache import cache
@@ -12,7 +11,6 @@ from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
-from django.utils.decorators import method_decorator
 from django.views.decorators.http import require_GET, require_POST
 from django.views.generic import CreateView, DeleteView, DetailView, TemplateView, UpdateView
 
@@ -29,11 +27,13 @@ from foro.models import (
     AvisoGlobal,
     Hilo,
     Notificacion,
+    Reporte,
     Respuesta,
     RespuestaSugerencia,
     Sugerencia,
     Universidad,
 )
+from foro.moderacion import crear_reporte, ocultar_si_llega_al_umbral
 from foro.notificaciones import contadores_usuario, notificar, retirar_notificacion
 from foro.utils import (
     MAX_COMENTARIO,
@@ -44,15 +44,18 @@ from foro.utils import (
     asignar_imagenes_en_paralelo,
     es_htmx,
     limpiar_texto,
+    pide_json,
     procesar_imagenes,
     referer_seguro,
 )
+from usuarios.bloqueos import hay_bloqueo, ids_bloqueo
 from usuarios.models import UsuarioForo
 
 logger = logging.getLogger(__name__)
 
 CAMPOS_IMAGEN_HILO = ('imagen', 'imagen2', 'imagen3', 'imagen4')
 MSG_COMENTANDO_RAPIDO = "Estás comentando muy rápido. Espera un momento."
+MSG_MUCHOS_REPORTES = "Has enviado muchos reportes. Intenta más tarde."
 
 
 class InicioView(LoginRequiredMixin, TemplateView):
@@ -165,10 +168,17 @@ class detalleHilo(LoginRequiredMixin, DetailView):
     def get_queryset(self):
         return Hilo.objects.filter(activo=True).con_conteos(self.request.user)
 
+    def get_object(self, queryset=None):
+        hilo = super().get_object(queryset)
+        if hay_bloqueo(self.request.user, hilo.autor_id):
+            raise Http404
+        return hilo
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        respuestas = self.object.respuestas.filter(
-            activo=True, respuesta_padre__isnull=True
+        context['moderador_hilo'] = self.object.autor_id == self.request.user.pk
+        respuestas = Respuesta.objects.visibles_para(self.request.user).filter(
+            hilo=self.object, respuesta_padre__isnull=True
         ).select_related('autor').annotate(
             conteo_likes=Count('likes', distinct=True),
             conteo_respuestas_hijas=Count('respuestas_hijas', filter=Q(respuestas_hijas__activo=True), distinct=True),
@@ -199,8 +209,10 @@ class detalleHilo(LoginRequiredMixin, DetailView):
 def detalle_respuesta(request, public_id):
     destino = reverse('detalle_respuesta', kwargs={'public_id': public_id})
     respuesta_actual = get_object_or_404(
-        Respuesta.objects.select_related('autor', 'hilo'), public_id=public_id, activo=True, hilo__activo=True
+        Respuesta.objects.select_related('autor', 'hilo', 'hilo__autor', 'respuesta_padre'), public_id=public_id, activo=True, hilo__activo=True
     )
+    if hay_bloqueo(request.user, respuesta_actual.autor_id) or hay_bloqueo(request.user, respuesta_actual.hilo.autor_id):
+        raise Http404
 
     if request.method == 'POST':
         if cuota_agotada(request, 'comentarios'):
@@ -219,7 +231,9 @@ def detalle_respuesta(request, public_id):
         consumir_cuota(request, 'comentarios')
         return redirect(destino)
 
-    respuestas_hijas = respuesta_actual.respuestas_hijas.filter(activo=True).select_related('autor').annotate(
+    respuestas_hijas = Respuesta.objects.visibles_para(request.user).filter(
+        respuesta_padre=respuesta_actual
+    ).select_related('autor').annotate(
         conteo_likes=Count('likes', distinct=True),
         conteo_respuestas_hijas=Count('respuestas_hijas', filter=Q(respuestas_hijas__activo=True), distinct=True),
         les_gusta_al_usuario=Exists(
@@ -230,6 +244,7 @@ def detalle_respuesta(request, public_id):
     return render(request, 'foro/detalle_respuesta.html', {
         'respuesta': respuesta_actual,
         'respuestas': respuestas_hijas,
+        'moderador_hilo': respuesta_actual.hilo.autor_id == request.user.pk,
     })
 
 
@@ -291,7 +306,7 @@ def explorar_usuarios(request):
     if query:
         usuarios = UsuarioForo.objects.filter(
             username__icontains=query, is_active=True
-        ).exclude(id=request.user.id)[:50]
+        ).exclude(id__in={request.user.id, *ids_bloqueo(request.user)})[:50]
 
     contexto = {'usuarios': usuarios, 'query': query}
     if request.headers.get('HX-Request') and not request.headers.get('HX-Boosted'):
@@ -557,13 +572,15 @@ def obtener_tarjeta_hilo(request, hilo_id):
 @login_required
 def obtener_tarjeta_respuesta(request, respuesta_id):
     respuesta = get_object_or_404(
-        Respuesta.objects.select_related('autor').annotate(
+        Respuesta.objects.visibles_para(request.user).select_related('autor', 'hilo').annotate(
             conteo_likes=Count('likes', distinct=True),
             conteo_respuestas_hijas=Count('respuestas_hijas', filter=Q(respuestas_hijas__activo=True), distinct=True),
         ),
-        id=respuesta_id, activo=True, hilo__activo=True,
+        id=respuesta_id, hilo__activo=True,
     )
-    return render(request, 'foro/partials/tarjeta_respuesta.html', {'hijo': respuesta})
+    return render(request, 'foro/partials/tarjeta_respuesta.html', {
+        'hijo': respuesta, 'moderador_hilo': respuesta.hilo.autor_id == request.user.pk,
+    })
 
 
 @login_required
@@ -605,23 +622,61 @@ def marcar_aviso_visto(request, aviso_id):
 @limite_reportes
 def reportar_hilo(request, public_id):
     if getattr(request, 'limited', False):
-        return limite_excedido(request, "Has enviado muchos reportes. Intenta más tarde.", referer_seguro(request))
+        if pide_json(request):
+            return JsonResponse({'error': MSG_MUCHOS_REPORTES}, status=429)
+        return limite_excedido(request, MSG_MUCHOS_REPORTES, referer_seguro(request))
 
     hilo = get_object_or_404(Hilo, public_id=public_id, activo=True)
     if hilo.autor_id == request.user.id:
+        if pide_json(request):
+            return JsonResponse({'error': 'No puedes reportar tu propio hilo.'}, status=400)
         return error_peticion(request, "No puedes reportar tu propio hilo.", referer_seguro(request))
 
-    hilo.reportes.add(request.user)  # add() ignora duplicados
+    hilo.reportes.add(request.user)  # add() ignora duplicados; filtra el feed de quien reporta
+    crear_reporte(request, Reporte.TIPO_HILO, hilo.autor, hilo.contenido, hilo=hilo)
+    # Los hilos ocultados se pueden revisar/reactivar desde el admin.
+    ocultar_si_llega_al_umbral(hilo, hilo=hilo, tipo=Reporte.TIPO_HILO)
 
-    # Solo cuentan cuentas con cierta antigüedad, para que no baste con crear cuentas nuevas y
-    # tumbar hilos ajenos. Los hilos ocultados se pueden revisar/reactivar desde el admin.
-    fecha_limite = timezone.now() - settings.REPORTES_ANTIGUEDAD_MINIMA
-    reportes_validos = hilo.reportes.filter(date_joined__lte=fecha_limite, is_active=True).count()
-    if reportes_validos >= settings.REPORTES_PARA_OCULTAR:
-        Hilo.objects.filter(pk=hilo.pk).update(activo=False)
-        logger.warning("Hilo %s ocultado automáticamente tras %s reportes", hilo.pk, reportes_validos)
-
+    if pide_json(request):
+        return JsonResponse({'ok': True, 'mensaje': 'Gracias por tu reporte. Ya no verás este hilo.'})
     resp = HttpResponse(status=200)
     resp['HX-Trigger'] = json.dumps({'mostrarAviso': 'Gracias por tu reporte. Ya no verás este hilo.'})
     resp['HX-Reswap'] = 'delete'
     return resp
+
+
+@login_required
+@require_POST
+@limite_reportes
+def reportar_respuesta(request, public_id):
+    if getattr(request, 'limited', False):
+        return JsonResponse({'error': MSG_MUCHOS_REPORTES}, status=429)
+
+    respuesta = get_object_or_404(Respuesta, public_id=public_id, activo=True)
+    if respuesta.autor_id == request.user.id:
+        return JsonResponse({'error': 'No puedes reportar tu propio comentario.'}, status=400)
+
+    crear_reporte(request, Reporte.TIPO_COMENTARIO, respuesta.autor, respuesta.contenido, respuesta=respuesta)
+    ocultar_si_llega_al_umbral(respuesta, respuesta=respuesta, tipo=Reporte.TIPO_COMENTARIO)
+    return JsonResponse({'ok': True, 'mensaje': 'Gracias por tu reporte. Ya no verás este comentario.'})
+
+
+@login_required
+@require_POST
+def eliminar_respuesta(request, public_id):
+    """Borra un comentario (y sus respuestas). Puede hacerlo su autor o el autor del hilo."""
+    respuesta = get_object_or_404(Respuesta.objects.select_related('hilo', 'respuesta_padre'), public_id=public_id)
+    if request.user.pk not in (respuesta.autor_id, respuesta.hilo.autor_id):
+        raise Http404
+
+    hilo = respuesta.hilo
+    padre = respuesta.respuesta_padre
+    respuesta.delete()
+
+    if padre is not None:
+        destino = reverse('detalle_respuesta', kwargs={'public_id': padre.public_id})
+    else:
+        destino = reverse('detalle_hilo', kwargs={'public_id': hilo.public_id})
+    if pide_json(request):
+        return JsonResponse({'ok': True, 'mensaje': 'Comentario eliminado.', 'destino': destino})
+    return redirect(destino)

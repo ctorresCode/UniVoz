@@ -1,0 +1,36 @@
+{% load univoz %}
+{# Ventana de reporte compartida: la abre cualquier botón con data-reportar (ver static/js/moderacion.js). #}
+<dialog id="dialogo-reporte" class="uv-dialogo uv-card m-auto w-[min(440px,calc(100vw-32px))] p-0" aria-labelledby="dialogo-reporte-titulo">
+    <form method="post" class="flex max-h-[85dvh] flex-col">
+        <div class="flex items-center justify-between gap-3 border-b-2 border-tinta bg-coral-claro px-5 py-4">
+            <div class="flex min-w-0 items-center gap-3">
+                <span class="uv-icono-sticker uv-icono-sticker-sm bg-white">{% icono 'bandera' %}</span>
+                <h2 id="dialogo-reporte-titulo" class="uv-titulo truncate text-xl">Reportar</h2>
+            </div>
+            <button type="button" data-cerrar-dialogo class="uv-btn-icono h-9 w-9 flex-shrink-0" aria-label="Cerrar">
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+
+        <div class="overflow-y-auto px-5 py-4">
+            <p class="text-sm font-bold text-tinta-suave">¿Qué está pasando? Tu reporte es anónimo: la otra persona no sabrá que fuiste tú.</p>
+            <fieldset class="mt-3 flex flex-col gap-2">
+                <legend class="sr-only">Motivo</legend>
+                {% motivos_reporte as motivos %}
+                {% for clave, texto in motivos %}
+                    <label class="flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-tinta/20 bg-white px-3.5 py-2.5 text-sm font-bold transition-colors hover:border-tinta has-[:checked]:border-tinta has-[:checked]:bg-sol-claro">
+                        <input type="radio" name="motivo" value="{{ clave }}" required class="h-4 w-4 accent-[var(--color-tinta)]">
+                        {{ texto }}
+                    </label>
+                {% endfor %}
+            </fieldset>
+            <label for="dialogo-reporte-detalle" class="mt-4 block text-sm font-extrabold">Más detalles <span class="font-semibold text-tinta-suave">(opcional)</span></label>
+            <textarea id="dialogo-reporte-detalle" name="detalle" rows="2" maxlength="500" placeholder="Cualquier cosa que nos ayude a entenderlo" class="uv-input mt-2 resize-none"></textarea>
+        </div>
+
+        <div class="flex justify-end gap-3 border-t-2 border-dashed border-tinta/20 px-5 py-4">
+            <button type="button" data-cerrar-dialogo class="uv-btn uv-btn-sm">Cancelar</button>
+            <button type="submit" class="uv-btn uv-btn-sm bg-coral text-white">Enviar reporte</button>
+        </div>
+    </form>
+</dialog>

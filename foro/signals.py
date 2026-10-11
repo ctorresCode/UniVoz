@@ -4,6 +4,7 @@ from django.dispatch import receiver
 
 from foro.models import AvisoGlobal, Hilo, Notificacion, Respuesta
 from foro.notificaciones import notificar, retirar_notificacion
+from usuarios.bloqueos import hay_bloqueo
 from usuarios.models import UsuarioForo
 
 
@@ -47,7 +48,7 @@ def notificar_comentario(sender, instance, created, **kwargs):
         destinatario = instance.hilo.autor
 
     # Cada comentario es su propia notificación (enlaza a esa respuesta concreta).
-    if destinatario is None or destinatario == instance.autor:
+    if destinatario is None or destinatario == instance.autor or hay_bloqueo(destinatario, instance.autor):
         return
     notif = Notificacion.objects.create(
         destinatario=destinatario,

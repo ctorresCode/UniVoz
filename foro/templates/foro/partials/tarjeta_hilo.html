@@ -37,9 +37,9 @@
             Eliminar
           </a>
         {% else %}
-          <button type="button" hx-post="{% url 'reportar_hilo' hilo.public_id %}" hx-target="#hilo-card-{{ hilo.id }}" hx-swap="outerHTML" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+          <button type="button" data-reportar="{% url 'reportar_hilo' hilo.public_id %}" data-reportar-titulo="Reportar hilo de {{ hilo.autor.username }}" data-ocultar="#hilo-card-{{ hilo.id }}"
                   class="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-bold text-coral hover:bg-coral-claro">
-            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9"/></svg>
+            {% icono 'bandera' 'h-4 w-4' %}
             Reportar
           </button>
         {% endif %}

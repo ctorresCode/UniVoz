@@ -27,6 +27,8 @@
             {% if respuesta.hilo.universidad %}
                 <span class="uv-chip uv-chip-girado {{ respuesta.hilo.universidad|uni_color }}">{{ respuesta.hilo.universidad.nombre }}</span>
             {% endif %}
+            {% if respuesta.respuesta_padre %}{% url 'detalle_respuesta' respuesta.respuesta_padre.public_id as url_volver %}{% else %}{% firstof url_hilo as url_volver %}{% endif %}
+            {% include 'foro/partials/menu_respuesta.html' with r=respuesta destino=url_volver %}
         </header>
 
         <p class="mt-5 whitespace-pre-line break-words text-xl font-medium leading-relaxed">{{ respuesta.contenido }}</p>
