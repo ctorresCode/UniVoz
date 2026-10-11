@@ -833,3 +833,64 @@ class LimpiarHuerfanosTest(BaseForoTest):
         salida = self.ejecutar('--borrar')
         self.assertIn('No se borró nada', salida)
         self.assertTrue(default_storage.exists(viejo))
+
+
+class TiempoRealTest(BaseForoTest):
+    """/vivo/ sustituye a Supabase Realtime: mismos eventos, solo ids públicos."""
+
+    def eventos(self, desde):
+        return self.client.get(reverse('vivo'), {'desde': desde}).json()['eventos']
+
+    def setUp(self):
+        super().setUp()
+        from foro import vivo
+        vivo._cache_local['hasta'] = 0  # sin la caché de 1 s entre consultas del test
+
+    def inicio(self):
+        from foro import vivo
+        vivo._cache_local['hasta'] = 0
+        return self.client.get(reverse('vivo')).json()['ultimo']
+
+    def test_hilo_nuevo_comentario_y_like(self):
+        desde = self.inicio()
+        with self.captureOnCommitCallbacks(execute=True):
+            hilo = Hilo.objects.create(titulo='t', contenido='secreto', autor=self.bob)
+        with self.captureOnCommitCallbacks(execute=True):
+            Respuesta.objects.create(hilo=hilo, autor=self.bob, contenido='otro secreto')
+        with self.captureOnCommitCallbacks(execute=True):
+            hilo.likes.add(self.ana)
+        from foro import vivo
+        vivo._cache_local['hasta'] = 0
+        eventos = self.eventos(desde)
+        self.assertEqual([(e['eventType'], e['table']) for e in eventos],
+                         [('INSERT', 'foro_hilo'), ('INSERT', 'foro_respuesta'), ('INSERT', 'foro_hilo_likes')])
+        self.assertEqual(eventos[0]['new']['id'], hilo.id)
+        self.assertEqual(eventos[2]['new'], {'hilo_id': hilo.id, 'usuarioforo_id': self.ana.id})
+        self.assertNotIn('secreto', json.dumps(eventos))  # nunca contenido
+
+    def test_solo_eventos_nuevos(self):
+        with self.captureOnCommitCallbacks(execute=True):
+            Hilo.objects.create(titulo='t', contenido='c', autor=self.bob)
+        desde = self.inicio()
+        self.assertEqual(self.eventos(desde), [])
+
+    def test_quitar_like_y_borrar_comentario(self):
+        hilo = Hilo.objects.create(titulo='t', contenido='c', autor=self.bob)
+        respuesta = Respuesta.objects.create(hilo=hilo, autor=self.ana, contenido='r')
+        respuesta.likes.add(self.bob)
+        desde = self.inicio()
+        with self.captureOnCommitCallbacks(execute=True):
+            respuesta.likes.remove(self.bob)
+        with self.captureOnCommitCallbacks(execute=True):
+            respuesta.delete()
+        from foro import vivo
+        vivo._cache_local['hasta'] = 0
+        eventos = self.eventos(desde)
+        self.assertEqual([(e['eventType'], e['table']) for e in eventos],
+                         [('DELETE', 'foro_respuesta_likes'), ('DELETE', 'foro_respuesta')])
+        self.assertEqual(eventos[1]['old']['hilo_id'], hilo.id)
+
+    def test_no_consulta_la_base_de_datos(self):
+        self.client.logout()
+        with self.assertNumQueries(0):
+            self.assertEqual(self.client.get(reverse('vivo'), {'desde': 0}).status_code, 200)

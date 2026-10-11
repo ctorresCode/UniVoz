@@ -28,10 +28,10 @@ if not DEBUG:
     CSRF_COOKIE_HTTPONLY = True
     SECURE_REFERRER_POLICY = 'same-origin'
 
-SUPABASE_URL = config('SUPABASE_URL', default='')
-SUPABASE_ANON_KEY = config('SUPABASE_ANON_KEY', default='')
 CORREO_CONTACTO = config('CORREO_CONTACTO', default='soporte.univoz@gmail.com')
 ALLOWED_HOSTS = config('ALLOWED_HOSTS', cast=Csv())
+# Orígenes https desde los que se aceptan formularios (p. ej. https://univoz.duckdns.org).
+CSRF_TRUSTED_ORIGINS = config('CSRF_TRUSTED_ORIGINS', default='', cast=Csv())
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -76,7 +76,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'foro.context_processors.notificaciones_sin_leer',
-                'foro.context_processors.supabase_globals',
+                'foro.context_processors.globales',
                 'foro.context_processors.avisos_globales',
             ],
         },

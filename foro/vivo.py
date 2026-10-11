@@ -1,0 +1,179 @@
+"""
+Tiempo real propio (sustituye a Supabase Realtime).
+
+Cuando se crea un hilo, un comentario, un like... se anota un evento con SOLO los ids públicos
+(igual que exponía Supabase: nunca contenido ni datos privados). Las páginas consultan
+/vivo/?desde=<n> cada pocos segundos y reciben los eventos nuevos con el mismo formato que
+daba Supabase ({eventType, table, new, old}), así el JavaScript de cada página no cambia
+(ver window.getSupabase en usuarios/templates/base.html).
+
+  * Los eventos se guardan en Redis (los últimos MAX_EVENTOS); sin Redis (desarrollo/tests),
+    en memoria del proceso.
+  * Se anotan al confirmar la transacción: cuando la página pide la tarjeta, la fila ya existe.
+  * /vivo/ no toca la sesión ni la base de datos, y cada proceso reutiliza la lista leída de
+    Redis durante 1 s: miles de pestañas abiertas cuestan muy poco.
+"""
+import json
+import threading
+import time
+from collections import deque
+
+from django.conf import settings
+from django.db import transaction
+from django.db.models.signals import m2m_changed, post_delete, post_save
+from django.http import JsonResponse
+from django.views.decorators.http import require_GET
+
+from foro.models import Hilo, Respuesta, RespuestaSugerencia, Sugerencia
+from foro.utils import a_int
+
+MAX_EVENTOS = 500
+CLAVE_LISTA = 'univoz:vivo:eventos'
+CLAVE_SEQ = 'univoz:vivo:seq'
+
+# tabla -> columnas públicas (las mismas que la migración 0021 dejaba leer a Supabase)
+COLUMNAS = {
+    'foro_hilo': ('id', 'autor_id', 'activo'),
+    'foro_respuesta': ('id', 'hilo_id', 'autor_id', 'respuesta_padre_id', 'activo'),
+    'foro_sugerencia': ('id', 'usuario_id'),
+    'foro_respuestasugerencia': ('id', 'sugerencia_id', 'respuesta_padre_id', 'autor_id'),
+}
+
+
+# ---------- Almacén de eventos ----------
+
+def _redis():
+    if 'django_redis' not in settings.CACHES['default']['BACKEND']:
+        return None
+    try:
+        from django_redis import get_redis_connection
+        return get_redis_connection('default')
+    except Exception:
+        return None
+
+
+_memoria = deque(maxlen=MAX_EVENTOS)
+_memoria_seq = [0]
+_candado = threading.Lock()
+
+
+def publicar(evento):
+    """Añade un evento (dict sin 'seq'). Nunca lanza excepciones: el tiempo real es accesorio."""
+    try:
+        r = _redis()
+        if r is None:
+            with _candado:
+                _memoria_seq[0] += 1
+                _memoria.appendleft({**evento, 'seq': _memoria_seq[0]})
+            return
+        seq = r.incr(CLAVE_SEQ)
+        tuberia = r.pipeline()
+        tuberia.lpush(CLAVE_LISTA, json.dumps({**evento, 'seq': seq}, separators=(',', ':')))
+        tuberia.ltrim(CLAVE_LISTA, 0, MAX_EVENTOS - 1)
+        tuberia.execute()
+    except Exception:
+        pass
+
+
+_cache_local = {'hasta': 0.0, 'eventos': [], 'ultimo': 0}
+
+
+def eventos_recientes():
+    """(eventos de más nuevo a más viejo, último seq). Cacheado 1 s por proceso."""
+    ahora = time.monotonic()
+    if ahora < _cache_local['hasta']:
+        return _cache_local['eventos'], _cache_local['ultimo']
+    r = _redis()
+    if r is None:
+        with _candado:
+            eventos, ultimo = list(_memoria), _memoria_seq[0]
+    else:
+        try:
+            eventos = [json.loads(e) for e in r.lrange(CLAVE_LISTA, 0, MAX_EVENTOS - 1)]
+            ultimo = int(r.get(CLAVE_SEQ) or 0)
+        except Exception:
+            eventos, ultimo = [], 0
+    _cache_local.update(hasta=ahora + 1.0, eventos=eventos, ultimo=ultimo)
+    return eventos, ultimo
+
+
+def _al_confirmar(evento):
+    transaction.on_commit(lambda: publicar(evento))
+
+
+def _fila(instancia, tabla):
+    return {c: getattr(instancia, c) for c in COLUMNAS[tabla]}
+
+
+# ---------- Señales ----------
+
+def _al_crear(tabla, filtro=None):
+    def receptor(sender, instance, created, **kwargs):
+        if created and (filtro is None or filtro(instance)):
+            _al_confirmar({'eventType': 'INSERT', 'table': tabla, 'new': _fila(instance, tabla), 'old': {}})
+    return receptor
+
+
+def _al_borrar(tabla):
+    def receptor(sender, instance, **kwargs):
+        _al_confirmar({'eventType': 'DELETE', 'table': tabla, 'new': {}, 'old': _fila(instance, tabla)})
+    return receptor
+
+
+def _al_cambiar_m2m(tabla, campo_objeto, campo_usuario='usuarioforo_id'):
+    """Likes/dislikes: un evento por usuario añadido o quitado."""
+    def receptor(sender, instance, action, pk_set, reverse, **kwargs):
+        if reverse or not pk_set or action not in ('post_add', 'post_remove'):
+            return
+        tipo = 'INSERT' if action == 'post_add' else 'DELETE'
+        for usuario_id in pk_set:
+            fila = {campo_objeto: instance.pk, campo_usuario: usuario_id}
+            _al_confirmar({
+                'eventType': tipo, 'table': tabla,
+                'new': fila if tipo == 'INSERT' else {}, 'old': fila if tipo == 'DELETE' else {},
+            })
+    return receptor
+
+
+_RECEPTORES = []  # referencias fuertes (las señales guardan referencias débiles)
+
+
+def _conectar(senal, receptor, sender, uid):
+    _RECEPTORES.append(receptor)
+    senal.connect(receptor, sender=sender, dispatch_uid=f'vivo_{uid}')
+
+
+_conectar(post_save, _al_crear('foro_hilo', lambda h: h.activo), Hilo, 'hilo_ins')
+_conectar(post_save, _al_crear('foro_respuesta', lambda r: r.activo), Respuesta, 'resp_ins')
+_conectar(post_delete, _al_borrar('foro_respuesta'), Respuesta, 'resp_del')
+_conectar(post_save, _al_crear('foro_sugerencia'), Sugerencia, 'sug_ins')
+_conectar(post_save, _al_crear('foro_respuestasugerencia'), RespuestaSugerencia, 'respsug_ins')
+_conectar(m2m_changed, _al_cambiar_m2m('foro_hilo_likes', 'hilo_id'), Hilo.likes.through, 'hilo_likes')
+_conectar(m2m_changed, _al_cambiar_m2m('foro_respuesta_likes', 'respuesta_id'), Respuesta.likes.through, 'resp_likes')
+_conectar(m2m_changed, _al_cambiar_m2m('foro_sugerencia_likes', 'sugerencia_id'), Sugerencia.likes.through, 'sug_likes')
+_conectar(m2m_changed, _al_cambiar_m2m('foro_sugerencia_dislikes', 'sugerencia_id'), Sugerencia.dislikes.through, 'sug_dislikes')
+_conectar(m2m_changed, _al_cambiar_m2m('foro_respuestasugerencia_likes', 'respuestasugerencia_id'),
+          RespuestaSugerencia.likes.through, 'respsug_likes')
+
+
+# ---------- Vista ----------
+
+@require_GET
+def vivo(request):
+    """
+    GET /vivo/            -> {"ultimo": n}            (para empezar a escuchar desde ahora)
+    GET /vivo/?desde=n    -> {"ultimo": m, "eventos": [...]}  eventos con seq > n, del más viejo al más nuevo
+    Si se perdieron eventos (la pestaña estuvo dormida y se borraron), "reiniciar": true.
+    """
+    eventos, ultimo = eventos_recientes()
+    desde = a_int(request.GET.get('desde'))
+    datos = {'ultimo': ultimo}
+    if desde is not None and desde >= 0:
+        nuevos = [e for e in eventos if e['seq'] > desde]
+        nuevos.reverse()
+        datos['eventos'] = nuevos
+        mas_viejo = eventos[-1]['seq'] if eventos else ultimo + 1
+        datos['reiniciar'] = desde < ultimo and mas_viejo > desde + 1 and len(eventos) >= MAX_EVENTOS
+    respuesta = JsonResponse(datos)
+    respuesta['Cache-Control'] = 'no-store'
+    return respuesta

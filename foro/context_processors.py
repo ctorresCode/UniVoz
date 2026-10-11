@@ -37,13 +37,9 @@ def _origen(url):
     return f'{partes.scheme}://{partes.netloc}' if partes.netloc else ''
 
 
-def supabase_globals(request):
-    # La anon key es pública por diseño; lo que protege los datos son los permisos/RLS de la BD
-    # (ver foro/migrations/0021_seguridad_supabase.py).
+def globales(request):
     dominio_media = getattr(settings, 'AWS_S3_CUSTOM_DOMAIN', None)
     return {
-        'SUPABASE_URL': getattr(settings, 'SUPABASE_URL', ''),
-        'SUPABASE_ANON_KEY': getattr(settings, 'SUPABASE_ANON_KEY', ''),
         'MEDIA_ORIGIN': _origen(dominio_media) if dominio_media else '',
         'CORREO_CONTACTO': getattr(settings, 'CORREO_CONTACTO', ''),
     }

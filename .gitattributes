@@ -1,0 +1,7 @@
+# Los scripts y archivos que se ejecutan en el servidor (Linux) deben tener saltos de línea LF.
+*.sh text eol=lf
+Dockerfile text eol=lf
+deploy/Caddyfile text eol=lf
+deploy/env.servidor.ejemplo text eol=lf
+docker-compose.yml text eol=lf
+*.yml text eol=lf

@@ -1,0 +1,31 @@
+# Caddy: HTTPS automático (Let's Encrypt), compresión y fotos servidas directamente del disco.
+{$DOMINIO} {
+	encode zstd gzip
+
+	request_body {
+		max_size 30MB
+	}
+
+	# Fotos subidas: nombre único (uuid) => caché de un año. Pillow las re-codifica al subirlas,
+	# así que solo son imágenes; aun así se prohíbe ejecutar nada.
+	handle_path /media/* {
+		root * /srv/media
+		header {
+			Cache-Control "public, max-age=31536000, immutable"
+			X-Content-Type-Options nosniff
+			Content-Security-Policy "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'"
+		}
+		file_server
+	}
+
+	handle {
+		reverse_proxy web:8000
+	}
+
+	header -Server
+	log {
+		output stdout
+		format console
+		level ERROR
+	}
+}

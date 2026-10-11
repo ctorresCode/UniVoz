@@ -55,55 +55,67 @@
       window.UNIVOZ = {
         usuarioId: {{ request.user.id }},
         estadoUrl: "{% url 'estado_tiempo_real' %}",
+        vivoUrl: "{% url 'vivo' %}",
         logoutUrl: "{% url 'logout' %}",
-        supabaseUrl: "{{ SUPABASE_URL|escapejs }}",
-        supabaseAnonKey: "{{ SUPABASE_ANON_KEY|escapejs }}",
-        supabaseJs: "{% static 'js/vendor/supabase.min.js' %}",
       };
 
-      // Cliente de Supabase bajo demanda: supabase-js (~220 KB) solo se descarga en páginas que
-      // escuchan eventos en vivo, y después de pintar la página. Mientras tanto se devuelve un
-      // cliente que anota las llamadas .channel().on().subscribe() y las repite al cargar.
-      // Solo se usa para eventos PÚBLICOS del foro (la BD solo deja leer ids a la anon key).
+      // Tiempo real del foro (hilos nuevos, comentarios, likes...). Mantiene la misma interfaz que
+      // tenía el cliente de Supabase — getSupabase().channel(n).on('postgres_changes', {event, table}, fn).subscribe()
+      // — pero los eventos vienen de nuestro servidor (/vivo/, ver foro/vivo.py), que solo da ids públicos.
+      // Consulta cada pocos segundos mientras la pestaña está visible.
       window.getSupabase = function () {
         if (window._supabaseClient) return window._supabaseClient;
-        const pendientes = [];
-        let real = null;
+        const oyentes = [];
+        const INTERVALO = 5000;
+        let desde = null;
+        let temporizador = null;
+        let enCurso = false;
 
-        function aplicar(registro) {
-          let canal = real.channel(registro.nombre);
-          registro.llamadas.forEach(function (l) { canal = canal[l.metodo].apply(canal, l.args); });
+        function repartir(evento) {
+          oyentes.forEach(function (o) {
+            if (o.tabla !== evento.table) return;
+            if (o.evento !== '*' && o.evento !== evento.eventType) return;
+            try { o.fn({ eventType: evento.eventType, table: evento.table, new: evento.new || {}, old: evento.old || {} }); }
+            catch (e) { console.error(e); }
+          });
+        }
+
+        async function consultar() {
+          if (enCurso || document.hidden) return;
+          enCurso = true;
+          try {
+            const url = UNIVOZ.vivoUrl + (desde === null ? '' : '?desde=' + desde);
+            const res = await fetch(url, { cache: 'no-store' });
+            if (!res.ok) return;
+            const datos = await res.json();
+            if (desde !== null) (datos.eventos || []).forEach(repartir);
+            desde = datos.ultimo;
+          } catch (e) {
+            // sin conexión: se reintenta en el siguiente ciclo
+          } finally {
+            enCurso = false;
+          }
+        }
+
+        function arrancar() {
+          if (temporizador) return;
+          consultar();
+          temporizador = setInterval(consultar, INTERVALO);
+          document.addEventListener('visibilitychange', function () { if (!document.hidden) consultar(); });
         }
 
         window._supabaseClient = {
-          channel: function (nombre) {
-            const registro = { nombre: nombre, llamadas: [] };
-            const proxy = {
-              on: function () { registro.llamadas.push({ metodo: 'on', args: arguments }); return proxy; },
-              subscribe: function () {
-                registro.llamadas.push({ metodo: 'subscribe', args: arguments });
-                if (real) aplicar(registro); else pendientes.push(registro);
-                return proxy;
+          channel: function () {
+            const canal = {
+              on: function (_tipo, filtro, fn) {
+                oyentes.push({ tabla: filtro.table, evento: filtro.event || '*', fn: fn });
+                return canal;
               },
+              subscribe: function () { arrancar(); return canal; },
             };
-            return proxy;
+            return canal;
           },
         };
-
-        if (!UNIVOZ.supabaseUrl || !UNIVOZ.supabaseAnonKey) return window._supabaseClient;
-
-        function cargar() {
-          const script = document.createElement('script');
-          script.src = UNIVOZ.supabaseJs;
-          script.async = true;
-          script.onload = function () {
-            real = window.supabase.createClient(UNIVOZ.supabaseUrl, UNIVOZ.supabaseAnonKey);
-            pendientes.splice(0).forEach(aplicar);
-          };
-          document.head.appendChild(script);
-        }
-        if (document.readyState === 'complete') cargar();
-        else window.addEventListener('load', cargar, { once: true });
         return window._supabaseClient;
       };
     </script>

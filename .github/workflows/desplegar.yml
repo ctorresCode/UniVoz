@@ -1,0 +1,56 @@
+# En cada push a main: pasa los tests y, si todo va bien, publica en el servidor.
+# Secretos necesarios (GitHub > Settings > Secrets and variables > Actions):
+#   SERVIDOR_IP         IP pública del servidor de Oracle
+#   SERVIDOR_CLAVE_SSH  clave privada SSH del usuario "ubuntu" (la que descargaste al crear el servidor)
+name: Tests y despliegue
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: despliegue
+  cancel-in-progress: false
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Tests
+        env:
+          SECRET_KEY: tests-ci
+          ALLOWED_HOSTS: localhost
+        run: python manage.py test
+      - name: Migraciones al día
+        env:
+          SECRET_KEY: tests-ci
+          ALLOWED_HOSTS: localhost
+          DATABASE_URL: sqlite:///ci.sqlite3
+          DEBUG: "False"
+        run: python manage.py makemigrations --check --dry-run
+
+  desplegar:
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: ¿Hay servidor configurado?
+        id: comprobar
+        env:
+          IP: ${{ secrets.SERVIDOR_IP }}
+        run: echo "hay=$([ -n "$IP" ] && echo si || echo no)" >> "$GITHUB_OUTPUT"
+      - name: Publicar en el servidor
+        if: steps.comprobar.outputs.hay == 'si'
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.SERVIDOR_IP }}
+          username: ubuntu
+          key: ${{ secrets.SERVIDOR_CLAVE_SSH }}
+          command_timeout: 20m
+          script: /opt/univoz/deploy/actualizar.sh

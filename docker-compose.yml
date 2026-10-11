@@ -1,0 +1,104 @@
+# UniVoz en un solo servidor (Oracle Cloud Always Free, 2 núcleos ARM / 12 GB).
+# Guía: deploy/README.md. La configuración secreta va en .env (ver deploy/env.servidor.ejemplo).
+name: univoz
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: univoz
+      POSTGRES_USER: univoz
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env}
+    # Ajustado para 12 GB de RAM compartidos con la web y Redis.
+    command: >
+      postgres
+      -c shared_buffers=3GB
+      -c effective_cache_size=7GB
+      -c work_mem=16MB
+      -c maintenance_work_mem=512MB
+      -c max_connections=100
+      -c random_page_cost=1.1
+      -c effective_io_concurrency=200
+      -c wal_compression=on
+      -c log_min_duration_statement=500
+    shm_size: 512mb
+    volumes:
+      - datos_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U univoz -d univoz"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # Solo caché, límites anti-spam y eventos en vivo: nada que no pueda perderse.
+    command: redis-server --save "" --appendonly no --maxmemory 768mb --maxmemory-policy allkeys-lru
+
+  web:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DEBUG: "False"
+      DATABASE_URL: postgres://univoz:${POSTGRES_PASSWORD}@db:5432/univoz
+      REDIS_URL: redis://redis:6379/0
+      USE_CLOUD_STORAGE: "False"
+      PROXY_COUNT: "1"
+      ALLOWED_HOSTS: ${DOMINIO:?Falta DOMINIO en .env}
+      CSRF_TRUSTED_ORIGINS: https://${DOMINIO}
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-3}
+      GUNICORN_THREADS: ${GUNICORN_THREADS:-6}
+    volumes:
+      - media:/app/media
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8000/salud/', headers={'Host': '${DOMINIO}', 'X-Forwarded-Proto': 'https'}), timeout=5).status == 200 else 1)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMINIO: ${DOMINIO}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - media:/srv/media:ro
+      - caddy_datos:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+
+  respaldo:
+    build: ./deploy/respaldo
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PGHOST: db
+      PGUSER: univoz
+      PGDATABASE: univoz
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - media:/media  # escritura solo para la migración inicial
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  datos_pg:
+  media:
+  caddy_datos:
+  caddy_config:
