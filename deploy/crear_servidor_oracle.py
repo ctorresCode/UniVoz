@@ -77,29 +77,33 @@ def main():
     ).data[0]
     print(f'Imagen: {imagen.display_name} · subred: {subred.display_name}')
 
-    for ad in [a.name for a in identidad.list_availability_domains(c).data]:
-        detalles = oci.core.models.LaunchInstanceDetails(
-            display_name=NOMBRE,
-            compartment_id=c,
-            availability_domain=ad,
-            shape=SHAPE,
-            shape_config=oci.core.models.LaunchInstanceShapeConfigDetails(ocpus=OCPUS, memory_in_gbs=MEMORIA_GB),
-            source_details=oci.core.models.InstanceSourceViaImageDetails(
-                image_id=imagen.id, boot_volume_size_in_gbs=DISCO_GB, boot_volume_vpus_per_gb=10,
-            ),
-            create_vnic_details=oci.core.models.CreateVnicDetails(subnet_id=subred.id, assign_public_ip=True),
-            metadata={'ssh_authorized_keys': os.environ['SSH_PUBLIC_KEY'].strip()},
-        )
-        try:
-            instancia = compute.launch_instance(detalles).data
-        except oci.exceptions.ServiceError as e:
-            if 'capacity' in (e.message or '').lower() or e.status in (429, 500):
-                print(f'{ad[-4:]}: sin capacidad ({e.status})')
-                time.sleep(2)
-                continue
-            raise
-        print(f'¡CREADO en {ad}! id={instancia.id}')
-        return 0
+    ads = [a.name for a in identidad.list_availability_domains(c).data]
+    # Primero el tamaño deseado; si no hay hueco, el pequeño (se libera más a menudo y luego se puede
+    # ampliar a 2 OCPU / 12 GB desde la consola de Oracle sin reinstalar nada).
+    for ocpus, memoria in ((OCPUS, MEMORIA_GB), (1, 6)):
+        for ad in ads:
+            detalles = oci.core.models.LaunchInstanceDetails(
+                display_name=NOMBRE,
+                compartment_id=c,
+                availability_domain=ad,
+                shape=SHAPE,
+                shape_config=oci.core.models.LaunchInstanceShapeConfigDetails(ocpus=ocpus, memory_in_gbs=memoria),
+                source_details=oci.core.models.InstanceSourceViaImageDetails(
+                    image_id=imagen.id, boot_volume_size_in_gbs=DISCO_GB, boot_volume_vpus_per_gb=10,
+                ),
+                create_vnic_details=oci.core.models.CreateVnicDetails(subnet_id=subred.id, assign_public_ip=True),
+                metadata={'ssh_authorized_keys': os.environ['SSH_PUBLIC_KEY'].strip()},
+            )
+            try:
+                instancia = compute.launch_instance(detalles).data
+            except oci.exceptions.ServiceError as e:
+                if 'capacity' in (e.message or '').lower() or e.status in (429, 500):
+                    print(f'{ad[-4:]} {ocpus} OCPU/{memoria} GB: sin capacidad ({e.status})')
+                    time.sleep(2)
+                    continue
+                raise
+            print(f'¡CREADO en {ad} con {ocpus} OCPU / {memoria} GB! id={instancia.id}')
+            return 0
 
     print('Sin capacidad en ningún AD. Se reintentará.')
     return 2
