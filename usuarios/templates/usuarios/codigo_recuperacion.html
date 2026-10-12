@@ -6,14 +6,14 @@
 <div class="mx-auto max-w-xl">
     <div class="uv-nota uv-nota-0 uv-cinta p-6 pt-8 sm:p-8 sm:pt-9">
         <div class="flex items-center gap-4">
-            <span class="uv-icono-sticker bg-white">{% icono 'llave' %}</span>
+            <span class="uv-icono-sticker bg-superficie">{% icono 'llave' %}</span>
             <div>
                 <h1 class="uv-titulo text-3xl">Guarda tu código</h1>
                 <p class="mt-1 text-sm font-semibold text-tinta/70">Es la llave de tu cuenta si olvidas la contraseña.</p>
             </div>
         </div>
 
-        <div class="mt-6 rounded-2xl border-2 border-tinta bg-white p-5 text-center shadow-[3px_3px_0_var(--color-tinta)]">
+        <div class="mt-6 rounded-2xl border-2 border-tinta bg-superficie p-5 text-center shadow-[3px_3px_0_var(--color-sombra)]">
             <p class="text-[11px] font-extrabold uppercase tracking-[0.18em] text-tinta-suave">Código de recuperación de @{{ request.user.username }}</p>
             <p id="codigo" class="mt-2 select-all break-all font-mono text-2xl font-extrabold tracking-wider sm:text-3xl">{{ codigo }}</p>
         </div>
@@ -29,7 +29,7 @@
             <li class="flex gap-2.5">{% icono 'check' 'h-5 w-5 flex-shrink-0 text-emerald-700' %} <span>Sirve una sola vez; al usarlo te daremos uno nuevo.</span></li>
         </ul>
 
-        <label class="mt-6 flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-tinta/30 bg-white/70 p-3.5 text-sm font-bold transition-colors hover:border-tinta has-[:checked]:border-tinta has-[:checked]:bg-menta-claro">
+        <label class="mt-6 flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-tinta/30 bg-superficie/70 p-3.5 text-sm font-bold transition-colors hover:border-tinta has-[:checked]:border-tinta has-[:checked]:bg-menta-claro">
             <input type="checkbox" id="confirmo" class="h-[18px] w-[18px] cursor-pointer rounded-md border-2 border-tinta text-tinta focus:ring-azul">
             Ya guardé mi código en un lugar seguro
         </label>

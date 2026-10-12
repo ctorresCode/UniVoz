@@ -1,5 +1,5 @@
 {# Votos de una sugerencia. Requiere la sugerencia anotada con Sugerencia.objects.con_conteos(). #}
-<div class="inline-flex items-center overflow-hidden rounded-full border-2 border-tinta bg-white" onclick="event.stopPropagation();">
+<div class="inline-flex items-center overflow-hidden rounded-full border-2 border-tinta bg-superficie" onclick="event.stopPropagation();">
     <form method="post" action="{% url 'interaccion_sugerencia' sugerencia.public_id 'like' %}">
         {% csrf_token %}
         <button type="submit" title="Apoyar esta idea" aria-pressed="{% if sugerencia.les_gusta_al_usuario %}true{% else %}false{% endif %}"

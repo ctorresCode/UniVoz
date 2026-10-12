@@ -14,7 +14,7 @@
         <label for="buscar-usuarios" class="sr-only">Buscar estudiantes</label>
         <input type="search" id="buscar-usuarios" name="q_usuarios" value="{{ query }}" placeholder="Escribe un nombre de usuario…" autocomplete="off" autofocus
                hx-get="{% url 'explorar' %}" hx-trigger="keyup changed delay:300ms, search" hx-target="#resultados-busqueda"
-               class="uv-input rounded-full py-4 pl-14 pr-5 text-base shadow-[4px_4px_0_var(--color-tinta)] focus:shadow-[4px_4px_0_var(--color-azul)]">
+               class="uv-input rounded-full py-4 pl-14 pr-5 text-base shadow-[4px_4px_0_var(--color-sombra)] focus:shadow-[4px_4px_0_var(--color-azul)]">
     </form>
 
     <div id="resultados-busqueda" class="mt-8">

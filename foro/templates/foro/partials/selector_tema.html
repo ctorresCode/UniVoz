@@ -1,0 +1,10 @@
+{% load univoz %}
+{# Tema de la web. La lógica está en templates/tema_head.html (se guarda en este navegador). #}
+<div class="mt-1 border-t-2 border-dashed border-tinta/20 px-1.5 pb-1 pt-2.5">
+    <p class="mb-1.5 px-1.5 text-[11px] font-extrabold uppercase tracking-wider text-tinta-suave">Tema</p>
+    <div class="grid grid-cols-3 gap-1 rounded-xl border-2 border-tinta p-1" role="group" aria-label="Tema de la web">
+        <button type="button" data-tema-opcion="claro" onclick="cambiarTema('claro')" aria-pressed="true" class="uv-tema-opcion">{% icono 'sol' 'h-4 w-4' %} Claro</button>
+        <button type="button" data-tema-opcion="oscuro" onclick="cambiarTema('oscuro')" aria-pressed="false" class="uv-tema-opcion">{% icono 'luna' 'h-4 w-4' %} Oscuro</button>
+        <button type="button" data-tema-opcion="sistema" onclick="cambiarTema('sistema')" aria-pressed="false" class="uv-tema-opcion" title="Igual que tu teléfono o computadora">{% icono 'pantalla' 'h-4 w-4' %} Auto</button>
+    </div>
+</div>

@@ -1,0 +1,32 @@
+{# Tema claro / oscuro. Va en el <head>, antes del CSS, para que la página se pinte ya con el tema #}
+{# correcto (sin destello blanco). Preferencia en localStorage: "claro" (por defecto), "oscuro" o "sistema". #}
+<script>
+  (function () {
+    var CLAVE = 'univoz:tema', COLORES = { claro: '#f7f3ea', oscuro: '#0f1629' };
+    var sistema = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+
+    function preferencia() {
+      try { return localStorage.getItem(CLAVE) || 'claro'; } catch (e) { return 'claro'; }
+    }
+    function aplicar() {
+      var pref = preferencia();
+      var tema = pref === 'sistema' ? (sistema && sistema.matches ? 'oscuro' : 'claro') : pref;
+      document.documentElement.dataset.tema = tema;
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', COLORES[tema]);
+      document.querySelectorAll('[data-tema-opcion]').forEach(function (b) {
+        b.setAttribute('aria-pressed', String(b.dataset.temaOpcion === pref));
+      });
+    }
+
+    window.cambiarTema = function (pref) {
+      try { localStorage.setItem(CLAVE, pref); } catch (e) {}
+      aplicar();
+    };
+    if (sistema && sistema.addEventListener) sistema.addEventListener('change', aplicar);
+    document.addEventListener('DOMContentLoaded', aplicar);
+    // Otra pestaña cambió el tema: aplicarlo aquí también
+    window.addEventListener('storage', function (e) { if (e.key === CLAVE) aplicar(); });
+    aplicar();
+  })();
+</script>

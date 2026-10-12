@@ -84,3 +84,17 @@ class PaginaCsrfTest(BaseMejorasTest):
         self.assertEqual(respuesta.status_code, 403)
         self.assertContains(respuesta, 'Esta página caducó', status_code=403)
         self.assertContains(respuesta, 'uv-nota', status_code=403)
+
+
+class TemaOscuroTest(BaseMejorasTest):
+    def test_el_tema_se_aplica_antes_de_pintar_y_hay_selector(self):
+        html = self.client.get(reverse('inicio')).content.decode()
+        self.assertLess(html.index("univoz:tema"), html.index('css/output'))  # sin destello blanco
+        for opcion in ('claro', 'oscuro', 'sistema'):
+            self.assertIn(f'data-tema-opcion="{opcion}"', html)
+
+    def test_las_paginas_sin_sesion_tambien_tienen_tema(self):
+        self.client.logout()
+        html = self.client.get(reverse('login')).content.decode()
+        self.assertIn('univoz:tema', html)
+        self.assertIn('Cambiar entre tema claro y oscuro', html)

@@ -39,6 +39,55 @@
   --color-lila-claro: #ebe7ff;
   --color-cielo: #3cb4ff;
   --color-cielo-claro: #dcf2ff;
+
+  /* Fondo de tarjetas, botones y campos; sombras sólidas; y un azul noche que no cambia con el tema. */
+  --color-superficie: #ffffff;
+  --color-sombra: #0f1b3d;
+  --color-noche: #0f1b3d;
+}
+
+/* --------------------------------------------------------------------------
+   Tema oscuro ("tablón de noche"). Se activa con <html data-tema="oscuro">
+   (ver el script del <head> en usuarios/templates/base.html). La tinta pasa a
+   ser crema sobre papel azul noche; las sombras sólidas, casi negras.
+   -------------------------------------------------------------------------- */
+:root {
+  --uv-puntos: rgb(15 27 61 / 0.11);
+  --uv-pista: rgb(15 27 61 / .08);
+  --uv-cinta: rgb(255 255 255 / .7);
+}
+html[data-tema="oscuro"] {
+  color-scheme: dark;
+  --color-tinta: #ece6d8;
+  --color-tinta-suave: #a3abc4;
+  --color-papel: #0f1629;
+  --color-papel-2: #1a2342;
+  --color-superficie: #182140;
+  --color-sombra: #03050c;
+  --color-azul: #4b7bff;
+  --color-azul-claro: #1b2b5c;
+  --color-sol-claro: #3b3214;
+  --color-coral-claro: #45201f;
+  --color-menta-claro: #113a2e;
+  --color-lila-claro: #2c2752;
+  --color-cielo-claro: #12344b;
+  --uv-puntos: rgb(236 230 216 / 0.07);
+  --uv-pista: rgb(236 230 216 / .1);
+  --uv-cinta: rgb(236 230 216 / .22);
+}
+/* Notas adhesivas, stickers de universidad y botones amarillos siguen siendo papel de color
+   claro: dentro de ellos se recupera la tinta oscura del tema claro. Con :where() (especificidad 0)
+   para que un text-white explícito siga ganando. */
+:where(html[data-tema="oscuro"]) :where(.uv-nota, .uv-uni-0, .uv-uni-1, .uv-uni-2, .uv-uni-3, .uv-uni-4,
+  .uv-uni-5, .uv-uni-6, .uv-uni-7, .bg-sol, .uv-btn-sol, .bg-menta, .bg-cielo) {
+  --color-tinta: #0f1b3d;
+  --color-tinta-suave: #3d486b;
+  --color-papel: #f7f3ea;
+  --color-papel-2: #eee7d7;
+  --color-superficie: #ffffff;
+  --color-sombra: #0f1b3d;
+  --uv-cinta: rgb(255 255 255 / .7);
+  color: var(--color-tinta);
 }
 
 @layer base {
@@ -50,52 +99,52 @@
   /* ---------- Fondo de libreta ---------- */
   .uv-fondo {
     background-color: var(--color-papel);
-    background-image: radial-gradient(rgb(15 27 61 / 0.11) 1.1px, transparent 1.3px);
+    background-image: radial-gradient(var(--uv-puntos) 1.1px, transparent 1.3px);
     background-size: 22px 22px;
     color: var(--color-tinta);
   }
 
   /* ---------- Tarjetas con borde de tinta y sombra sólida ---------- */
   .uv-card {
-    background: #fff;
+    background: var(--color-superficie);
     border: 2px solid var(--color-tinta);
     border-radius: 22px;
-    box-shadow: 4px 4px 0 var(--color-tinta);
+    box-shadow: 4px 4px 0 var(--color-sombra);
   }
   .uv-card-sm {
-    background: #fff;
+    background: var(--color-superficie);
     border: 2px solid var(--color-tinta);
     border-radius: 18px;
-    box-shadow: 3px 3px 0 var(--color-tinta);
+    box-shadow: 3px 3px 0 var(--color-sombra);
   }
   .uv-card-hover { transition: transform .15s ease, box-shadow .15s ease; }
-  .uv-card-hover:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--color-tinta); }
+  .uv-card-hover:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--color-sombra); }
 
   /* ---------- Botones ---------- */
   .uv-btn {
     display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
     padding: .6rem 1.15rem; border: 2px solid var(--color-tinta); border-radius: 999px;
-    font-weight: 800; font-size: .875rem; line-height: 1.1; color: var(--color-tinta); background: #fff;
-    box-shadow: 3px 3px 0 var(--color-tinta); cursor: pointer; white-space: nowrap;
+    font-weight: 800; font-size: .875rem; line-height: 1.1; color: var(--color-tinta); background: var(--color-superficie);
+    box-shadow: 3px 3px 0 var(--color-sombra); cursor: pointer; white-space: nowrap;
     transition: transform .12s ease, box-shadow .12s ease, background-color .15s ease;
   }
-  .uv-btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--color-tinta); }
-  .uv-btn:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--color-tinta); }
-  .uv-btn:disabled { opacity: .6; cursor: not-allowed; transform: none; box-shadow: 3px 3px 0 var(--color-tinta); }
-  .uv-btn-tinta { background: var(--color-tinta); color: #fff; box-shadow: 3px 3px 0 var(--color-azul); }
+  .uv-btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--color-sombra); }
+  .uv-btn:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--color-sombra); }
+  .uv-btn:disabled { opacity: .6; cursor: not-allowed; transform: none; box-shadow: 3px 3px 0 var(--color-sombra); }
+  .uv-btn-tinta { background: var(--color-tinta); color: var(--color-papel); box-shadow: 3px 3px 0 var(--color-azul); }
   .uv-btn-tinta:hover { box-shadow: 4px 4px 0 var(--color-azul); }
   .uv-btn-azul { background: var(--color-azul); color: #fff; }
   .uv-btn-sol { background: var(--color-sol); }
   .uv-btn-coral { background: var(--color-coral); color: #fff; }
-  .uv-btn-sm { padding: .4rem .85rem; font-size: .8rem; box-shadow: 2px 2px 0 var(--color-tinta); }
+  .uv-btn-sm { padding: .4rem .85rem; font-size: .8rem; box-shadow: 2px 2px 0 var(--color-sombra); }
   .uv-btn-icono {
     display: inline-flex; align-items: center; justify-content: center; position: relative;
     width: 2.6rem; height: 2.6rem; border: 2px solid var(--color-tinta); border-radius: 14px;
-    background: #fff; color: var(--color-tinta); box-shadow: 2px 2px 0 var(--color-tinta);
+    background: var(--color-superficie); color: var(--color-tinta); box-shadow: 2px 2px 0 var(--color-sombra);
     transition: transform .12s ease, box-shadow .12s ease, background-color .15s ease; cursor: pointer;
   }
-  .uv-btn-icono:hover { background: var(--color-sol-claro); transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--color-tinta); }
-  .uv-btn-icono:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--color-tinta); }
+  .uv-btn-icono:hover { background: var(--color-sol-claro); transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--color-sombra); }
+  .uv-btn-icono:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--color-sombra); }
 
   /* Acciones de una publicación (me gusta, respuestas, compartir) */
   .uv-accion {
@@ -120,7 +169,7 @@
   /* ---------- Stickers de universidad ---------- */
   .uv-chip {
     display: inline-flex; align-items: center; gap: .3rem; padding: .18rem .6rem;
-    border: 2px solid var(--color-tinta); border-radius: 999px; background: #fff;
+    border: 2px solid var(--color-tinta); border-radius: 999px; background: var(--color-superficie);
     font-size: .68rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
     color: var(--color-tinta); white-space: nowrap; line-height: 1.2;
   }
@@ -138,23 +187,34 @@
   .uv-pastilla {
     display: inline-flex; align-items: center; gap: .4rem; flex-shrink: 0;
     padding: .45rem .95rem; border: 2px solid var(--color-tinta); border-radius: 999px;
-    background: #fff; font-weight: 800; font-size: .8rem; color: var(--color-tinta);
+    background: var(--color-superficie); font-weight: 800; font-size: .8rem; color: var(--color-tinta);
     transition: transform .12s ease, box-shadow .12s ease, background-color .15s ease; cursor: pointer;
   }
-  .uv-pastilla:hover { box-shadow: 2px 2px 0 var(--color-tinta); transform: translate(-1px, -1px); }
-  .uv-pastilla.activo, .uv-pastilla[aria-current="page"] { background: var(--color-tinta); color: #fff; box-shadow: 2px 2px 0 var(--color-azul); }
+  .uv-pastilla:hover { box-shadow: 2px 2px 0 var(--color-sombra); transform: translate(-1px, -1px); }
+  .uv-pastilla.activo, .uv-pastilla[aria-current="page"] { background: var(--color-tinta); color: var(--color-papel); box-shadow: 2px 2px 0 var(--color-azul); }
 
   /* ---------- Notas adhesivas ---------- */
-  .uv-nota { position: relative; border: 2px solid var(--color-tinta); border-radius: 6px 22px 6px 6px; box-shadow: 4px 4px 0 var(--color-tinta); }
+  .uv-nota { position: relative; border: 2px solid var(--color-tinta); border-radius: 6px 22px 6px 6px; box-shadow: 4px 4px 0 var(--color-sombra); }
   .uv-nota-0 { background: #fff3a6; }
   .uv-nota-1 { background: #c9f5e2; }
   .uv-nota-2 { background: #e4deff; }
   .uv-nota-3 { background: #d3efff; }
   .uv-cinta::before {
     content: ""; position: absolute; top: -12px; left: 50%; width: 86px; height: 24px;
-    transform: translateX(-50%) rotate(-3deg); background: rgb(255 255 255 / .7);
+    transform: translateX(-50%) rotate(-3deg); background: var(--uv-cinta);
     border: 1.5px dashed rgb(15 27 61 / .35); border-radius: 3px;
   }
+
+  /* ---------- Selector de tema (claro / oscuro / automático) ---------- */
+  .uv-tema-opcion {
+    display: flex; flex-direction: column; align-items: center; gap: .15rem; padding: .4rem .2rem;
+    border-radius: 10px; font-size: .7rem; font-weight: 800; color: var(--color-tinta-suave); cursor: pointer;
+    transition: background-color .15s ease, color .15s ease;
+  }
+  .uv-tema-opcion:hover { color: var(--color-tinta); background: var(--color-papel); }
+  .uv-tema-opcion[aria-pressed="true"] { background: var(--color-tinta); color: var(--color-papel); }
+  html[data-tema="oscuro"] .uv-solo-claro, html:not([data-tema="oscuro"]) .uv-solo-oscuro { display: none; }
+  html[data-tema="oscuro"] .uv-subrayado { background: linear-gradient(transparent 84%, var(--color-sol) 84%, var(--color-sol) 98%, transparent 98%); }
 
   /* ---------- Ventanas (dialog) ---------- */
   .uv-dialogo { color: var(--color-tinta); background: var(--color-papel); overflow: hidden; }
@@ -162,11 +222,11 @@
 
   /* ---------- Campos ---------- */
   .uv-input {
-    width: 100%; background-color: #fff; border: 2px solid var(--color-tinta); border-radius: 16px;
+    width: 100%; background-color: var(--color-superficie); border: 2px solid var(--color-tinta); border-radius: 16px;
     padding: .75rem 1rem; color: var(--color-tinta); font-weight: 600; font-size: .95rem;
     transition: box-shadow .15s ease;
   }
-  .uv-input::placeholder { color: rgb(82 93 125 / .7); font-weight: 500; }
+  .uv-input::placeholder { color: var(--color-tinta-suave); opacity: .75; font-weight: 500; }
   .uv-input:focus { outline: none; border-color: var(--color-tinta); box-shadow: 3px 3px 0 var(--color-azul); --tw-ring-shadow: 0 0 #0000; }
 
   /* ---------- Detalles ---------- */
@@ -184,10 +244,10 @@
   /* Barra de desplazamiento horizontal visible, con estilo de tinta */
   .uv-scroll-barra { scrollbar-width: thin; scrollbar-color: var(--color-tinta) transparent; overscroll-behavior-x: contain; }
   .uv-scroll-barra::-webkit-scrollbar { height: 8px; }
-  .uv-scroll-barra::-webkit-scrollbar-track { background: rgb(15 27 61 / .08); border-radius: 999px; }
+  .uv-scroll-barra::-webkit-scrollbar-track { background: var(--uv-pista); border-radius: 999px; }
   .uv-scroll-barra::-webkit-scrollbar-thumb { background: var(--color-tinta); border-radius: 999px; }
   .uv-scroll-barra::-webkit-scrollbar-thumb:hover { background: var(--color-azul); }
-  .uv-btn-icono:disabled { opacity: .35; cursor: default; transform: none; box-shadow: 2px 2px 0 var(--color-tinta); background: #fff; }
+  .uv-btn-icono:disabled { opacity: .35; cursor: default; transform: none; box-shadow: 2px 2px 0 var(--color-sombra); background: var(--color-superficie); }
 
   .uv-scroll-oculto { scrollbar-width: none; }
   .uv-scroll-oculto::-webkit-scrollbar { display: none; }
@@ -195,11 +255,11 @@
   /* Icono grande tipo pegatina para estados vacíos y cabeceras */
   .uv-icono-sticker {
     display: inline-flex; align-items: center; justify-content: center; width: 3.6rem; height: 3.6rem;
-    border: 2px solid var(--color-tinta); border-radius: 18px; background: #fff; color: var(--color-tinta);
-    box-shadow: 3px 3px 0 var(--color-tinta); transform: rotate(-4deg);
+    border: 2px solid var(--color-tinta); border-radius: 18px; background: var(--color-superficie); color: var(--color-tinta);
+    box-shadow: 3px 3px 0 var(--color-sombra); transform: rotate(-4deg);
   }
   .uv-icono-sticker > svg { width: 1.7rem !important; height: 1.7rem !important; }
-  .uv-icono-sticker-sm { width: 2.6rem; height: 2.6rem; border-radius: 14px; box-shadow: 2px 2px 0 var(--color-tinta); }
+  .uv-icono-sticker-sm { width: 2.6rem; height: 2.6rem; border-radius: 14px; box-shadow: 2px 2px 0 var(--color-sombra); }
   .uv-icono-sticker-sm > svg { width: 1.3rem !important; height: 1.3rem !important; }
 
   /* Dock inferior en móvil */

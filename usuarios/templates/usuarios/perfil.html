@@ -14,13 +14,13 @@
                 <div class="absolute inset-0 opacity-60" style="background-image: radial-gradient(rgb(15 27 61 / .25) 1.4px, transparent 1.6px); background-size: 16px 16px;"></div>
                 <p class="uv-titulo absolute -bottom-3 right-4 select-none text-6xl text-tinta/10 sm:text-8xl" aria-hidden="true">{{ perfil_usuario.universidad.nombre|default:"UNIVOZ" }}</p>
             {% endif %}
-            <span class="absolute left-4 top-4 rounded-full border-2 border-tinta bg-white px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.18em]">Carnet estudiantil</span>
+            <span class="absolute left-4 top-4 rounded-full border-2 border-tinta bg-superficie px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.18em]">Carnet estudiantil</span>
         </div>
 
         <div class="px-5 pb-6 sm:px-7">
             <div class="flex items-end justify-between gap-4">
                 <button type="button" {% if perfil_usuario.avatar %}onclick="abrirVisorGlobal('{{ perfil_usuario.avatar.url }}')"{% endif %}
-                        class="uv-avatar -mt-12 h-24 w-24 rotate-[-3deg] text-4xl shadow-[4px_4px_0_var(--color-tinta)] sm:-mt-14 sm:h-28 sm:w-28 {% if perfil_usuario.avatar %}cursor-zoom-in{% else %}cursor-default{% endif %}"
+                        class="uv-avatar -mt-12 h-24 w-24 rotate-[-3deg] text-4xl shadow-[4px_4px_0_var(--color-sombra)] sm:-mt-14 sm:h-28 sm:w-28 {% if perfil_usuario.avatar %}cursor-zoom-in{% else %}cursor-default{% endif %}"
                         aria-label="Foto de perfil">
                     {% if perfil_usuario.avatar %}<img src="{{ perfil_usuario.avatar.url }}" alt="">{% else %}{{ perfil_usuario.username|inicial }}{% endif %}
                 </button>
@@ -130,7 +130,7 @@
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {% for hilo in hilos_usuario %}
                 {% for img in hilo.imagenes_lista %}
-                    <button type="button" onclick="abrirVisorGlobal('{{ img.url }}')" class="group aspect-square cursor-zoom-in overflow-hidden rounded-2xl border-2 border-tinta bg-papel-2 shadow-[3px_3px_0_var(--color-tinta)]">
+                    <button type="button" onclick="abrirVisorGlobal('{{ img.url }}')" class="group aspect-square cursor-zoom-in overflow-hidden rounded-2xl border-2 border-tinta bg-papel-2 shadow-[3px_3px_0_var(--color-sombra)]">
                         <img loading="lazy" decoding="async" src="{{ img.url }}" alt="" class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110">
                     </button>
                 {% endfor %}

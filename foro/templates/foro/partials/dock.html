@@ -1,6 +1,6 @@
 {% with ruta=request.resolver_match.url_name %}
 <nav id="uv-dock" aria-label="Navegación"
-     class="fixed inset-x-0 bottom-[max(0.9rem,env(safe-area-inset-bottom))] z-40 mx-auto flex w-[min(94%,380px)] items-center justify-between rounded-[26px] border-2 border-tinta bg-tinta px-2.5 py-2 shadow-[4px_4px_0_var(--color-azul)] md:hidden">
+     class="fixed inset-x-0 bottom-[max(0.9rem,env(safe-area-inset-bottom))] z-40 mx-auto flex w-[min(94%,380px)] items-center justify-between rounded-[26px] border-2 border-tinta bg-noche px-2.5 py-2 shadow-[4px_4px_0_var(--color-azul)] md:hidden">
     <a href="{% url 'inicio' %}" class="uv-dock-item" aria-label="Tablón" {% if ruta == 'inicio' %}aria-current="page"{% endif %}>
         <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 4l9 6.5V20a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1v-9.5z"/></svg>
     </a>

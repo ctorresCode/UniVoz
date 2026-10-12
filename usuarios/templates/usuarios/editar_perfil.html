@@ -14,7 +14,7 @@
             {% if request.user.banner %}
                 <img src="{{ request.user.banner.url }}" alt="Banner" class="h-full w-full object-cover">
             {% endif %}
-            <label class="absolute right-3 top-3 inline-flex cursor-pointer items-center gap-2 rounded-full border-2 border-tinta bg-white px-3 py-1.5 text-xs font-extrabold shadow-[2px_2px_0_var(--color-tinta)] transition-transform hover:-translate-y-px">
+            <label class="absolute right-3 top-3 inline-flex cursor-pointer items-center gap-2 rounded-full border-2 border-tinta bg-superficie px-3 py-1.5 text-xs font-extrabold shadow-[2px_2px_0_var(--color-sombra)] transition-transform hover:-translate-y-px">
                 <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.66-.9l.82-1.2A2 2 0 0110.07 4h3.86a2 2 0 011.66.9l.82 1.2a2 2 0 001.66.9H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                 Cambiar portada
                 <input type="file" name="banner" id="id_banner" accept="image/*" data-comprimir="1600" class="hidden">
@@ -22,13 +22,13 @@
         </div>
 
         <div class="px-5 pb-7 sm:px-7">
-            <div id="avatarContainer" class="group relative -mt-12 mb-6 h-24 w-24 rotate-[-3deg] overflow-hidden rounded-[30%] border-2 border-tinta bg-azul shadow-[4px_4px_0_var(--color-tinta)] sm:h-28 sm:w-28">
+            <div id="avatarContainer" class="group relative -mt-12 mb-6 h-24 w-24 rotate-[-3deg] overflow-hidden rounded-[30%] border-2 border-tinta bg-azul shadow-[4px_4px_0_var(--color-sombra)] sm:h-28 sm:w-28">
                 {% if request.user.avatar %}
                     <img src="{{ request.user.avatar.url }}" alt="Avatar" class="h-full w-full object-cover">
                 {% else %}
                     <div class="avatar-placeholder uv-titulo flex h-full w-full items-center justify-center text-4xl text-white">{{ request.user.username|inicial }}</div>
                 {% endif %}
-                <label class="absolute inset-0 flex cursor-pointer items-center justify-center bg-tinta/0 text-white opacity-0 transition-all group-hover:bg-tinta/50 group-hover:opacity-100 focus-within:opacity-100" title="Cambiar foto">
+                <label class="absolute inset-0 flex cursor-pointer items-center justify-center bg-tinta/0 text-white opacity-0 transition-all group-hover:bg-black/50 group-hover:opacity-100 focus-within:opacity-100" title="Cambiar foto">
                     <svg class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.66-.9l.82-1.2A2 2 0 0110.07 4h3.86a2 2 0 011.66.9l.82 1.2a2 2 0 001.66.9H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                     <span class="sr-only">Cambiar foto de perfil</span>
                     <input type="file" name="avatar" id="id_avatar" accept="image/*" data-comprimir="512" class="hidden">

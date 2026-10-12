@@ -8,13 +8,13 @@
         </a>
 
         {# Navegación principal (escritorio) #}
-        <nav class="mx-auto hidden items-center gap-1 rounded-full border-2 border-tinta bg-white p-1 shadow-[3px_3px_0_var(--color-tinta)] md:flex" aria-label="Principal">
+        <nav class="mx-auto hidden items-center gap-1 rounded-full border-2 border-tinta bg-superficie p-1 shadow-[3px_3px_0_var(--color-sombra)] md:flex" aria-label="Principal">
             <a href="{% url 'inicio' %}" {% if ruta == 'inicio' or ruta == 'detalle_hilo' or ruta == 'detalle_respuesta' %}aria-current="page"{% endif %}
-               class="rounded-full px-4 py-2 text-sm font-extrabold text-tinta transition-colors hover:bg-papel aria-[current=page]:bg-tinta aria-[current=page]:text-white">Tablón</a>
+               class="rounded-full px-4 py-2 text-sm font-extrabold text-tinta transition-colors hover:bg-papel aria-[current=page]:bg-tinta aria-[current=page]:text-papel">Tablón</a>
             <a href="{% url 'explorar' %}" {% if ruta == 'explorar' %}aria-current="page"{% endif %}
-               class="rounded-full px-4 py-2 text-sm font-extrabold text-tinta transition-colors hover:bg-papel aria-[current=page]:bg-tinta aria-[current=page]:text-white">Explorar</a>
+               class="rounded-full px-4 py-2 text-sm font-extrabold text-tinta transition-colors hover:bg-papel aria-[current=page]:bg-tinta aria-[current=page]:text-papel">Explorar</a>
             <a href="{% url 'sugerencias' %}" {% if ruta == 'sugerencias' or ruta == 'detalle_sugerencia' or ruta == 'detalle_respuesta_sugerencia' %}aria-current="page"{% endif %}
-               class="rounded-full px-4 py-2 text-sm font-extrabold text-tinta transition-colors hover:bg-papel aria-[current=page]:bg-tinta aria-[current=page]:text-white">Buzón de ideas</a>
+               class="rounded-full px-4 py-2 text-sm font-extrabold text-tinta transition-colors hover:bg-papel aria-[current=page]:bg-tinta aria-[current=page]:text-papel">Buzón de ideas</a>
         </nav>
 
         <div class="ml-auto flex items-center gap-2 md:ml-0">
@@ -33,7 +33,7 @@
             {# Menú del perfil #}
             <div class="relative">
                 <button type="button" onclick="toggleLogoutMenu(event)" aria-haspopup="menu" aria-label="Menú de tu cuenta"
-                        class="flex items-center gap-2 rounded-full border-2 border-tinta bg-white p-1 pr-1 shadow-[2px_2px_0_var(--color-tinta)] transition-transform hover:-translate-y-px md:pr-3">
+                        class="flex items-center gap-2 rounded-full border-2 border-tinta bg-superficie p-1 pr-1 shadow-[2px_2px_0_var(--color-sombra)] transition-transform hover:-translate-y-px md:pr-3">
                     <span class="uv-avatar h-8 w-8 text-sm">
                         {% if request.user.avatar %}<img src="{{ request.user.avatar.url }}" alt="">{% else %}{{ request.user.username|inicial }}{% endif %}
                     </span>
@@ -65,6 +65,7 @@
                         <svg class="h-4 w-4 text-coral" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.2 0 3.6 1.2 4.3 2.4.7-1.2 2.1-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>
                         Apoyar UniVoz
                     </a>
+                    {% include 'foro/partials/selector_tema.html' %}
                     <button type="button" onclick="cerrarSesion()" role="menuitem" class="mt-1 flex w-full cursor-pointer items-center gap-3 rounded-xl border-t-2 border-dashed border-tinta/20 px-3 py-2.5 text-left text-sm font-bold text-coral hover:bg-coral-claro">
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
                         Cerrar sesión
@@ -77,7 +78,7 @@
 {% endwith %}
 
 {# ---------- Panel de notificaciones ---------- #}
-<div id="notificaciones-overlay-bg" onclick="toggleNotifications()" class="fixed inset-0 z-[60] hidden bg-tinta/50 opacity-0 transition-opacity duration-150"></div>
+<div id="notificaciones-overlay-bg" onclick="toggleNotifications()" class="fixed inset-0 z-[60] hidden bg-black/55 opacity-0 transition-opacity duration-150"></div>
 
 <aside id="notificaciones-panel" aria-label="Notificaciones" class="uv-fondo fixed right-0 top-0 z-[70] flex h-[100dvh] w-full translate-x-full flex-col border-l-2 border-tinta transition-transform duration-200 ease-out md:w-[430px]">
     <div class="flex flex-shrink-0 items-center justify-between border-b-2 border-tinta bg-sol px-5 py-4">
@@ -87,7 +88,7 @@
         </button>
     </div>
 
-    <div data-carrusel class="flex flex-shrink-0 items-start gap-2 border-b-2 border-tinta bg-white px-4 pb-2 pt-3">
+    <div data-carrusel class="flex flex-shrink-0 items-start gap-2 border-b-2 border-tinta bg-superficie px-4 pb-2 pt-3">
         <button type="button" data-carrusel-izq aria-label="Ver filtros anteriores" class="uv-btn-icono hidden h-9 w-9 flex-shrink-0 md:inline-flex">
             {% icono 'flecha_atras' 'h-4 w-4' %}
         </button>
@@ -99,7 +100,7 @@
                 <button type="button" data-filtro="megusta" onclick="filtrarNotificaciones('megusta')" class="filtro-notif uv-pastilla">{% icono 'corazon' 'h-4 w-4' %} Me gusta</button>
                 <button type="button" data-filtro="seguidores" onclick="filtrarNotificaciones('seguidores')" class="filtro-notif uv-pastilla">{% icono 'usuario_mas' 'h-4 w-4' %} Seguidores</button>
             </div>
-            <div data-carrusel-riel class="relative h-2.5 cursor-pointer rounded-full border-2 border-tinta bg-white" aria-hidden="true">
+            <div data-carrusel-riel class="relative h-2.5 cursor-pointer rounded-full border-2 border-tinta bg-superficie" aria-hidden="true">
                 <div data-carrusel-pulgar class="absolute inset-y-0 left-0 cursor-grab rounded-full bg-tinta transition-colors hover:bg-azul active:cursor-grabbing"></div>
             </div>
         </div>

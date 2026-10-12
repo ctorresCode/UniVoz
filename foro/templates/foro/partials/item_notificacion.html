@@ -3,7 +3,7 @@
    data-tipo="{{ notif.tipo }}"
    data-grupo="{{ notif.grupo }}"
    data-notif-id="{{ notif.id }}"
-   class="item-notif uv-entrada relative flex items-center gap-3 rounded-2xl border-2 p-3 transition-colors {% if not notif.leido %}border-tinta bg-sol-claro{% else %}border-transparent bg-white/70 hover:border-tinta hover:bg-white{% endif %}">
+   class="item-notif uv-entrada relative flex items-center gap-3 rounded-2xl border-2 p-3 transition-colors {% if not notif.leido %}border-tinta bg-sol-claro{% else %}border-transparent bg-superficie/70 hover:border-tinta hover:bg-superficie{% endif %}">
 
     {% with actor=notif.primer_actor %}
         <span class="relative flex-shrink-0">

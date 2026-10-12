@@ -47,7 +47,7 @@
     {# ---------- Conversación ---------- #}
     <section class="uv-card relative flex min-h-0 flex-col overflow-hidden {% if chat_activo %}h-[calc(100dvh-110px)] md:h-auto{% else %}hidden md:flex{% endif %}">
         {% if chat_activo %}
-            <div class="z-10 flex items-center gap-3 border-b-2 border-tinta bg-white px-4 py-3">
+            <div class="z-10 flex items-center gap-3 border-b-2 border-tinta bg-superficie px-4 py-3">
                 <a href="{% url 'bandeja_mensajes' %}" class="uv-btn-icono h-9 w-9 md:hidden" aria-label="Volver a mensajes">
                     <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
                 </a>
@@ -66,13 +66,13 @@
                 {% for msj in mensajes %}
                     {% ifchanged msj.fecha_envio|date:"Y-m-d" %}
                         <div class="my-2 flex justify-center">
-                            <span class="rounded-full border-2 border-tinta bg-white px-3 py-1 text-[11px] font-extrabold uppercase tracking-widest">{{ msj.fecha_envio|date:"j \d\e F" }}</span>
+                            <span class="rounded-full border-2 border-tinta bg-superficie px-3 py-1 text-[11px] font-extrabold uppercase tracking-widest">{{ msj.fecha_envio|date:"j \d\e F" }}</span>
                         </div>
                     {% endifchanged %}
 
                     {% if msj.remitente == request.user %}
                         <div class="flex justify-end" id="msg-{{ msj.id }}">
-                            <div class="flex min-w-[110px] max-w-[82%] flex-col rounded-[18px] rounded-br-md border-2 border-tinta bg-azul p-2.5 text-white shadow-[3px_3px_0_var(--color-tinta)] md:max-w-[70%]">
+                            <div class="flex min-w-[110px] max-w-[82%] flex-col rounded-[18px] rounded-br-md border-2 border-tinta bg-azul p-2.5 text-white shadow-[3px_3px_0_var(--color-sombra)] md:max-w-[70%]">
                                 {% if msj.mensaje_respondido %}
                                     <button type="button" onclick="document.getElementById('msg-{{ msj.mensaje_respondido.id }}').scrollIntoView({behavior: 'smooth', block: 'center'})"
                                             class="mb-1.5 flex flex-col rounded-xl border-l-4 border-sol bg-black/20 p-2 text-left text-xs transition-colors hover:bg-black/30">
@@ -93,7 +93,7 @@
                         </div>
                     {% else %}
                         <div class="flex justify-start" id="msg-{{ msj.id }}">
-                            <div class="flex min-w-[110px] max-w-[82%] flex-col rounded-[18px] rounded-bl-md border-2 border-tinta bg-white p-2.5 shadow-[3px_3px_0_var(--color-tinta)] md:max-w-[70%]">
+                            <div class="flex min-w-[110px] max-w-[82%] flex-col rounded-[18px] rounded-bl-md border-2 border-tinta bg-superficie p-2.5 shadow-[3px_3px_0_var(--color-sombra)] md:max-w-[70%]">
                                 {% if msj.mensaje_respondido %}
                                     <button type="button" onclick="document.getElementById('msg-{{ msj.mensaje_respondido.id }}').scrollIntoView({behavior: 'smooth', block: 'center'})"
                                             class="mb-1.5 flex flex-col rounded-xl border-l-4 border-azul bg-papel p-2 text-left text-xs transition-colors hover:bg-papel-2">
@@ -125,13 +125,13 @@
                 {% endfor %}
             </div>
 
-            <form id="chat-form" data-hx-disable="true" method="post" action="{% url 'chat_usuario' chat_activo.username %}" enctype="multipart/form-data" class="z-10 border-t-2 border-tinta bg-white p-3">
+            <form id="chat-form" data-hx-disable="true" method="post" action="{% url 'chat_usuario' chat_activo.username %}" enctype="multipart/form-data" class="z-10 border-t-2 border-tinta bg-superficie p-3">
                 {% csrf_token %}
                 <input type="hidden" name="mensaje_respondido_id" id="reply-id-input" value="">
 
                 <div class="rounded-[20px] border-2 border-tinta bg-papel px-3 py-1.5 transition-shadow focus-within:shadow-[3px_3px_0_var(--color-azul)]">
                     <div id="reply-preview-container" class="hidden">
-                      <div class="mb-2 mt-1.5 flex items-center justify-between rounded-xl border-l-4 border-azul bg-white p-2">
+                      <div class="mb-2 mt-1.5 flex items-center justify-between rounded-xl border-l-4 border-azul bg-superficie p-2">
                         <div class="flex flex-col overflow-hidden">
                             <span class="text-[13px] font-extrabold text-azul" id="reply-preview-user">Usuario</span>
                             <span class="truncate text-xs text-tinta-suave" id="reply-preview-text">Mensaje…</span>
@@ -146,7 +146,7 @@
                         <div id="chat-preview-list" class="flex flex-wrap items-center gap-3"></div>
                     </div>
                     <div class="flex items-center gap-2 py-0.5">
-                        <label id="chat-clip-label" class="flex-shrink-0 cursor-pointer rounded-xl p-2 text-tinta-suave transition-colors hover:bg-white hover:text-tinta" title="Adjuntar imágenes">
+                        <label id="chat-clip-label" class="flex-shrink-0 cursor-pointer rounded-xl p-2 text-tinta-suave transition-colors hover:bg-superficie hover:text-tinta" title="Adjuntar imágenes">
                             <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                             <input type="file" id="chat-file" name="imagen" accept="image/*" multiple class="hidden">
                         </label>
@@ -162,7 +162,7 @@
         {% else %}
             <div class="uv-fondo flex flex-1 flex-col items-center justify-center p-8 text-center">
                 <div class="uv-nota uv-nota-3 uv-cinta max-w-xs -rotate-2 p-6">
-                    <span class="uv-icono-sticker bg-white">{% icono 'mensaje' %}</span>
+                    <span class="uv-icono-sticker bg-superficie">{% icono 'mensaje' %}</span>
                     <h2 class="uv-titulo mt-2 text-2xl">Tus conversaciones</h2>
                     <p class="mt-1 text-sm font-semibold text-tinta-suave">Elige a alguien de la lista para empezar a chatear.</p>
                 </div>

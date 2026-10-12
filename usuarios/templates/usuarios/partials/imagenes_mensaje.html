@@ -1,6 +1,6 @@
 {% if msj.imagen %}
     {% if msj.imagen2 or msj.imagen3 or msj.imagen4 %}
-        <div class="my-1 grid w-full max-w-[250px] grid-cols-2 gap-1 overflow-hidden rounded-xl border-2 border-tinta bg-tinta">
+        <div class="my-1 grid w-full max-w-[250px] grid-cols-2 gap-1 overflow-hidden rounded-xl border-2 border-tinta bg-noche">
             {% for img in msj.imagenes_lista %}
                 <img loading="lazy" decoding="async" src="{{ img.url }}" alt="" onclick="abrirVisorGlobal('{{ img.url }}')" class="h-28 w-full cursor-zoom-in object-cover">
             {% endfor %}

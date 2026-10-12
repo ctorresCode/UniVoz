@@ -3,6 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f7f3ea" />
+    {% include 'tema_head.html' %}
     <title>{% block titulo %}{% endblock %} · UniVoz</title>
     <link rel="stylesheet" href="{% static 'css/fuentes.css' %}">
     <link rel="stylesheet" href="{% static 'css/output.css' %}">
@@ -10,7 +12,6 @@
     <link rel="icon" type="image/png" sizes="32x32" href="{% static 'img/favicon-32.png' %}" />
     <link rel="apple-touch-icon" href="{% static 'img/apple-touch-icon.png' %}" />
     <link rel="manifest" href="{% static 'manifest.webmanifest' %}" />
-    <meta name="theme-color" content="#f7f3ea" />
   </head>
   {# Página independiente: Django renderiza el 500 sin contexto, así que no dependemos de él. #}
   <body class="uv-fondo flex min-h-[100dvh] flex-col antialiased">
@@ -19,7 +20,7 @@
     </header>
     <main class="flex flex-1 items-center justify-center px-5 py-12">
       <div class="uv-nota {% block nota %}uv-nota-0{% endblock %} uv-cinta w-full max-w-lg rotate-[-1deg] p-8 pt-10 text-center sm:p-10">
-        <span class="uv-icono-sticker bg-white">{% block icono %}{% endblock %}</span>
+        <span class="uv-icono-sticker bg-superficie">{% block icono %}{% endblock %}</span>
         <p class="uv-titulo mt-5 text-7xl sm:text-8xl">{% block codigo %}{% endblock %}</p>
         <h1 class="uv-titulo mt-3 text-2xl sm:text-3xl">{% block encabezado %}{% endblock %}</h1>
         <p class="mx-auto mt-3 max-w-sm text-[15px] font-semibold text-tinta/75">{% block texto %}{% endblock %}</p>

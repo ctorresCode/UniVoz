@@ -10,7 +10,14 @@
         <a href="{% url 'login' %}" aria-label="UniVoz">
             {% include 'foro/partials/logo.html' with grande=True %}
         </a>
-        {% block enlace_cabecera %}{% endblock %}
+        <div class="flex items-center gap-2">
+            <button type="button" onclick="cambiarTema(document.documentElement.dataset.tema === 'oscuro' ? 'claro' : 'oscuro')"
+                    class="uv-btn-icono h-9 w-9" aria-label="Cambiar entre tema claro y oscuro" title="Tema claro / oscuro">
+                <span class="uv-solo-claro">{% icono 'luna' 'h-4 w-4' %}</span>
+                <span class="uv-solo-oscuro">{% icono 'sol' 'h-4 w-4' %}</span>
+            </button>
+            {% block enlace_cabecera %}{% endblock %}
+        </div>
     </header>
 
     <main class="mx-auto mt-8 grid max-w-6xl items-center gap-12 lg:mt-14 lg:grid-cols-[minmax(0,1fr)_440px]">
@@ -21,8 +28,8 @@
                 <div class="uv-card uv-cinta relative rotate-[-2deg] overflow-visible p-2.5">
                     <img src="{% static 'img/LoginImageBackground.webp' %}" alt="" decoding="async" class="aspect-[3/2] w-full rounded-[14px] border-2 border-tinta object-cover">
                 </div>
-                <span class="uv-chip uv-uni-0 absolute -right-3 top-8 rotate-[6deg] px-3 py-1.5 text-[11px] shadow-[2px_2px_0_var(--color-tinta)]">Hecho en RD</span>
-                <span class="uv-chip uv-uni-3 absolute -left-4 bottom-10 rotate-[-5deg] px-3 py-1.5 text-[11px] shadow-[2px_2px_0_var(--color-tinta)]">Todas las universidades</span>
+                <span class="uv-chip uv-uni-0 absolute -right-3 top-8 rotate-[6deg] px-3 py-1.5 text-[11px] shadow-[2px_2px_0_var(--color-sombra)]">Hecho en RD</span>
+                <span class="uv-chip uv-uni-3 absolute -left-4 bottom-10 rotate-[-5deg] px-3 py-1.5 text-[11px] shadow-[2px_2px_0_var(--color-sombra)]">Todas las universidades</span>
             </div>
 
             <h2 class="uv-titulo mt-10 max-w-[540px] text-[2.6rem]">{% block poster_titulo %}Tu universidad tiene mucho que decir. <span class="uv-subrayado">Haz que se escuche.</span>{% endblock %}</h2>

@@ -4,7 +4,7 @@
     <form method="post" class="flex max-h-[85dvh] flex-col">
         <div class="flex items-center justify-between gap-3 border-b-2 border-tinta bg-coral-claro px-5 py-4">
             <div class="flex min-w-0 items-center gap-3">
-                <span class="uv-icono-sticker uv-icono-sticker-sm bg-white">{% icono 'bandera' %}</span>
+                <span class="uv-icono-sticker uv-icono-sticker-sm bg-superficie">{% icono 'bandera' %}</span>
                 <h2 id="dialogo-reporte-titulo" class="uv-titulo truncate text-xl">Reportar</h2>
             </div>
             <button type="button" data-cerrar-dialogo class="uv-btn-icono h-9 w-9 flex-shrink-0" aria-label="Cerrar">
@@ -18,7 +18,7 @@
                 <legend class="sr-only">Motivo</legend>
                 {% motivos_reporte as motivos %}
                 {% for clave, texto in motivos %}
-                    <label class="flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-tinta/20 bg-white px-3.5 py-2.5 text-sm font-bold transition-colors hover:border-tinta has-[:checked]:border-tinta has-[:checked]:bg-sol-claro">
+                    <label class="flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-tinta/20 bg-superficie px-3.5 py-2.5 text-sm font-bold transition-colors hover:border-tinta has-[:checked]:border-tinta has-[:checked]:bg-sol-claro">
                         <input type="radio" name="motivo" value="{{ clave }}" required class="h-4 w-4 accent-[var(--color-tinta)]">
                         {{ texto }}
                     </label>
