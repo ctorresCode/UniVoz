@@ -166,7 +166,7 @@ class NotificacionesPushTest(BaseMejorasTest):
         self.assertEqual(enviar.call_count, 1)
         suscripciones, datos = enviar.call_args[0]
         self.assertEqual(suscripciones[0]['endpoint'], 'https://push.example/abc')
-        self.assertIn('bob', datos['cuerpo'])
+        self.assertEqual(datos['cuerpo'], 'A bob le ha gustado tu hilo')
         self.assertEqual(datos['url'], reverse('detalle_hilo', args=[hilo.public_id]))
 
     def test_mensaje_de_chat_avisa(self):

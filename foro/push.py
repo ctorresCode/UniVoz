@@ -84,10 +84,14 @@ def avisar_notificacion(notif, actor):
     if not activo() or notif is None or actor is None:
         return
     objeto = notif.respuesta_id or notif.hilo_id or notif.sugerencia_id or actor.pk
+    accion = notif.texto_accion()
+    # "A ana le ha gustado tu hilo" / "ana, bob y 2 más comentaron en tu hilo"
+    sujeto = notif.texto_nombres() or actor.username
+    texto = f"{'A ' if accion.startswith(('le ', 'les ')) else ''}{sujeto} {accion}"
     avisar(
         notif.destinatario,
         'UniVoz',
-        f'{actor.username} {notif.texto_accion()}',
+        texto,
         url_de_notificacion(notif, actor),
         clave_antispam=f'{notif.tipo}:{objeto}',
     )

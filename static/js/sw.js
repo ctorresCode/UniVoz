@@ -45,7 +45,7 @@ self.addEventListener('push', (event) => {
   event.waitUntil(self.registration.showNotification(datos.titulo || 'UniVoz', {
     body: datos.cuerpo || '',
     icon: '/static/img/icono-192.png',
-    badge: '/static/img/icono-192.png',
+    badge: '/static/img/badge-notificacion.png',  // silueta: Android solo usa la forma
     tag: datos.etiqueta || undefined,
     renotify: Boolean(datos.etiqueta),
     data: { url: datos.url || '/' },
