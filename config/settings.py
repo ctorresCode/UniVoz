@@ -98,6 +98,9 @@ else:
     # El pooler de Supabase (puerto 6543) funciona en modo transacción: no admite cursores
     # del lado del servidor, que Django usaría en .iterator().
     DATABASES['default']['DISABLE_SERVER_SIDE_CURSORS'] = True
+    # Heroku Postgres exige SSL (su DATABASE_URL no lo indica).
+    if 'postgresql' in DATABASES['default']['ENGINE'] and DATABASES['default'].get('HOST') not in ('', 'localhost', '127.0.0.1', 'db'):
+        DATABASES['default'].setdefault('OPTIONS', {}).setdefault('sslmode', 'require')
 
     # Protección: en desarrollo (DEBUG) no se permite una base de datos remota, para no tocar
     # por accidente los datos reales (pruebas, migraciones...). Para hacerlo a propósito:

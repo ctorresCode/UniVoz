@@ -14,5 +14,7 @@ worker_class = 'gthread'
 
 timeout = 60            # subidas de imágenes en conexiones lentas
 keepalive = 5           # reutiliza conexiones del proxy
-max_requests = 1000     # recicla procesos para evitar que crezca la memoria
-max_requests_jitter = 100
+# Recicla procesos para evitar que crezca la memoria. En Heroku (un solo proceso con hilos, ver
+# Procfile) se desactiva: el tiempo real y los límites anti-spam viven en la memoria del proceso.
+max_requests = int(os.environ.get('GUNICORN_MAX_REQUESTS', 1000))
+max_requests_jitter = 100 if max_requests else 0
