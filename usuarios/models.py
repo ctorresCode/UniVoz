@@ -197,3 +197,15 @@ class Mensaje(models.Model):
     @property
     def imagenes_lista(self):
         return [img for img in (self.imagen, self.imagen2, self.imagen3, self.imagen4) if img]
+
+
+class SuscripcionPush(models.Model):
+    """Un navegador o celular que aceptó recibir notificaciones push (Web Push, ver foro/push.py)."""
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='suscripciones_push')
+    endpoint = models.URLField(max_length=1000, unique=True)
+    p256dh = models.CharField(max_length=200)
+    auth = models.CharField(max_length=100)
+    creada = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f'Push de {self.usuario}'

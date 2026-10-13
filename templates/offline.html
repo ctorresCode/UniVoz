@@ -1,0 +1,12 @@
+{% extends 'error_base.html' %}
+{% load univoz %}
+{# La guarda el service worker (static/js/sw.js) y la muestra cuando no hay internet. #}
+{% block titulo %}Sin conexión{% endblock %}
+{% block nota %}uv-nota-3{% endblock %}
+{% block icono %}{% icono 'mundo' %}{% endblock %}
+{% block codigo %}Ups{% endblock %}
+{% block encabezado %}Estás sin conexión{% endblock %}
+{% block texto %}Revisa tu wifi o tus datos. En cuanto vuelva el internet, UniVoz sigue donde lo dejaste.{% endblock %}
+{% block extra %}
+    <button type="button" onclick="location.reload()" class="uv-btn uv-btn-tinta mt-6">Reintentar</button>
+{% endblock %}

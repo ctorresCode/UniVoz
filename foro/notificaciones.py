@@ -10,6 +10,7 @@ from django.db.models import Count, IntegerField, OuterRef, Subquery, Value
 from django.db.models.functions import Coalesce
 
 from foro.models import Notificacion
+from foro.push import avisar_notificacion
 from usuarios.bloqueos import hay_bloqueo
 from usuarios.models import Mensaje, UsuarioForo
 
@@ -76,6 +77,7 @@ def notificar(destinatario, tipo, actor, actualizar=None, **objetos):
         notif.save()  # también refresca ultima_actividad (auto_now)
 
     notif.actores.add(actor)
+    avisar_notificacion(notif, actor)
     return notif
 
 

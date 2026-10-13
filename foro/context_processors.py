@@ -42,6 +42,7 @@ def globales(request):
     return {
         'MEDIA_ORIGIN': _origen(dominio_media) if dominio_media else '',
         'CORREO_CONTACTO': getattr(settings, 'CORREO_CONTACTO', ''),
+        'VAPID_PUBLIC_KEY': getattr(settings, 'VAPID_PUBLIC_KEY', ''),
     }
 
 

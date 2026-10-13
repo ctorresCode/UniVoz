@@ -216,6 +216,9 @@ html[data-tema="oscuro"] {
   html[data-tema="oscuro"] .uv-solo-claro, html:not([data-tema="oscuro"]) .uv-solo-oscuro { display: none; }
   html[data-tema="oscuro"] .uv-subrayado { background: linear-gradient(transparent 84%, var(--color-sol) 84%, var(--color-sol) 98%, transparent 98%); }
 
+  /* Botones de la app instalable: ocultos hasta que pwa.js sabe que se pueden usar */
+  [data-pwa-instalar].hidden, [data-pwa-push].hidden, #pwa-banner.hidden { display: none !important; }
+
   /* ---------- Ventanas (dialog) ---------- */
   .uv-dialogo { color: var(--color-tinta); background: var(--color-papel); overflow: hidden; }
   .uv-dialogo::backdrop { background: rgb(15 27 61 / .55); }

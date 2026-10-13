@@ -34,6 +34,7 @@ from foro.limites import (
 )
 from foro.models import Hilo, Reporte
 from foro.moderacion import crear_reporte
+from foro.push import avisar
 from foro.utils import MAX_LADO, MAX_LADO_AVATAR, MAX_MENSAJE, a_int, asignar_imagenes_en_paralelo, limpiar_texto, procesar_imagenes
 from usuarios.forms import (
     CodigoEmailForm,
@@ -413,6 +414,12 @@ class ChatView(LoginRequiredMixin, TemplateView):
             if deshacer_subida:
                 deshacer_subida()
             return JsonResponse({'error': 'No se pudo enviar el mensaje. Intenta de nuevo.'}, status=500)
+
+        avisar(
+            otro_usuario, f'Mensaje de {request.user.username}',
+            contenido or '📷 Foto', reverse('chat_usuario', kwargs={'username': request.user.username}),
+            clave_antispam=f'chat:{request.user.pk}',
+        )
 
         if request.headers.get('x-requested-with') == 'XMLHttpRequest' or request.headers.get('HX-Request'):
             return JsonResponse({'status': 'success'})

@@ -1,5 +1,8 @@
+import json
+
 from django.core.cache import cache
-from django.test import Client, TestCase
+
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
 from foro.models import Hilo, Notificacion
@@ -98,3 +101,93 @@ class TemaOscuroTest(BaseMejorasTest):
         html = self.client.get(reverse('login')).content.decode()
         self.assertIn('univoz:tema', html)
         self.assertIn('Cambiar entre tema claro y oscuro', html)
+
+
+class AppInstalableTest(BaseMejorasTest):
+    def test_manifest_valido_para_instalar(self):
+        import json as _json
+        r = self.client.get('/manifest.webmanifest')
+        self.assertEqual(r['Content-Type'], 'application/manifest+json')
+        datos = _json.loads(r.content)
+        self.assertEqual((datos['display'], datos['scope']), ('standalone', '/'))
+        tamanos = {(i['sizes'], i.get('purpose')) for i in datos['icons']}
+        self.assertIn(('512x512', 'maskable'), tamanos)
+        self.assertIn(('192x192', 'any'), tamanos)
+
+    def test_service_worker_en_la_raiz(self):
+        r = self.client.get('/sw.js')
+        self.assertEqual(r['Service-Worker-Allowed'], '/')
+        contenido = r.content.decode()
+        self.assertNotIn('__VERSION__', contenido)
+        self.assertIn('/offline/', contenido)
+        self.assertIn('/static/css/output', contenido)
+
+    def test_pagina_sin_conexion_sin_sesion(self):
+        self.client.logout()
+        self.assertContains(self.client.get('/offline/'), 'Estás sin conexión')
+
+    def test_las_paginas_enlazan_la_app(self):
+        html = self.client.get(reverse('inicio')).content.decode()
+        self.assertIn('href="/manifest.webmanifest"', html)
+        self.assertIn('js/pwa.js', html)
+        self.assertIn('data-pwa-instalar', html)
+
+
+@override_settings(VAPID_PUBLIC_KEY='publica', VAPID_PRIVATE_KEY='privada')
+class NotificacionesPushTest(BaseMejorasTest):
+    def suscribir(self, usuario, endpoint='https://push.example/abc'):
+        self.client.force_login(usuario)
+        return self.client.post('/push/suscribir/', data=json.dumps(
+            {'endpoint': endpoint, 'keys': {'p256dh': 'clave', 'auth': 'aut'}}), content_type='application/json')
+
+    def test_suscribir_y_desuscribir(self):
+        from usuarios.models import SuscripcionPush
+        self.assertEqual(self.suscribir(self.ana).status_code, 200)
+        self.assertEqual(SuscripcionPush.objects.get().usuario, self.ana)
+        self.client.post('/push/desuscribir/', data=json.dumps({'endpoint': 'https://push.example/abc'}),
+                         content_type='application/json')
+        self.assertFalse(SuscripcionPush.objects.exists())
+
+    def test_suscripcion_invalida(self):
+        self.client.force_login(self.ana)
+        r = self.client.post('/push/suscribir/', data='{"endpoint": "http://malo"}', content_type='application/json')
+        self.assertEqual(r.status_code, 400)
+
+    def test_un_like_avisa_al_autor_una_vez(self):
+        from unittest import mock
+        self.suscribir(self.ana)
+        hilo = Hilo.objects.create(titulo='t', contenido='c', autor=self.ana)
+        with mock.patch('foro.push._enviar') as enviar, mock.patch('foro.push.threading.Thread') as hilo_mock:
+            hilo_mock.side_effect = lambda target, args, daemon: mock.Mock(start=lambda: target(*args))
+            with self.captureOnCommitCallbacks(execute=True):
+                hilo.likes.add(self.bob)
+            with self.captureOnCommitCallbacks(execute=True):
+                hilo.likes.add(UsuarioForo.objects.create_user('carla', password='x'))  # antispam: no repite
+        self.assertEqual(enviar.call_count, 1)
+        suscripciones, datos = enviar.call_args[0]
+        self.assertEqual(suscripciones[0]['endpoint'], 'https://push.example/abc')
+        self.assertIn('bob', datos['cuerpo'])
+        self.assertEqual(datos['url'], reverse('detalle_hilo', args=[hilo.public_id]))
+
+    def test_mensaje_de_chat_avisa(self):
+        from unittest import mock
+        self.ana.seguidos.add(self.bob)
+        self.bob.seguidos.add(self.ana)
+        self.suscribir(self.ana)
+        self.client.force_login(self.bob)
+        with mock.patch('foro.push._enviar') as enviar, mock.patch('foro.push.threading.Thread') as hilo_mock:
+            hilo_mock.side_effect = lambda target, args, daemon: mock.Mock(start=lambda: target(*args))
+            with self.captureOnCommitCallbacks(execute=True):
+                self.client.post(reverse('chat_usuario', args=['ana']), {'contenido': 'hola ana'},
+                                 HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        datos = enviar.call_args[0][1]
+        self.assertEqual((datos['titulo'], datos['cuerpo']), ('Mensaje de bob', 'hola ana'))
+
+    def test_sin_claves_no_hace_nada(self):
+        from unittest import mock
+        with self.settings(VAPID_PUBLIC_KEY='', VAPID_PRIVATE_KEY=''), mock.patch('foro.push._enviar') as enviar:
+            self.suscribir(self.ana)
+            hilo = Hilo.objects.create(titulo='t', contenido='c', autor=self.ana)
+            with self.captureOnCommitCallbacks(execute=True):
+                hilo.likes.add(self.bob)
+        enviar.assert_not_called()

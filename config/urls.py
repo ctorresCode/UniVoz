@@ -6,6 +6,8 @@ from django.conf.urls.static import static
 from django.urls import include, path, re_path
 from django.views.static import serve
 
+from foro import pwa
+
 
 def salud(request):
     """Para vigilancia externa (UptimeRobot) y el healthcheck de Docker: web + base de datos."""
@@ -16,6 +18,11 @@ def salud(request):
 
 urlpatterns = [
     path('salud/', salud),
+    path('manifest.webmanifest', pwa.manifest, name='manifest'),
+    path('sw.js', pwa.service_worker, name='service_worker'),
+    path('offline/', pwa.sin_conexion, name='sin_conexion'),
+    path('push/suscribir/', pwa.suscribir_push, name='suscribir_push'),
+    path('push/desuscribir/', pwa.desuscribir_push, name='desuscribir_push'),
     path('admin/', admin.site.urls),
     path('', include('foro.urls')),
     path('', include('usuarios.urls')),

@@ -11,7 +11,11 @@
     <link rel="icon" type="image/svg+xml" href="{% static 'img/logo-marca.svg' %}" />
     <link rel="icon" type="image/png" sizes="32x32" href="{% static 'img/favicon-32.png' %}" />
     <link rel="apple-touch-icon" href="{% static 'img/apple-touch-icon.png' %}" />
-    <link rel="manifest" href="{% static 'manifest.webmanifest' %}" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="UniVoz" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   </head>
   {# Página independiente: Django renderiza el 500 sin contexto, así que no dependemos de él. #}
   <body class="uv-fondo flex min-h-[100dvh] flex-col antialiased">

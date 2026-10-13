@@ -29,6 +29,9 @@ if not DEBUG and not TESTING:  # los tests usan http sin TLS
     SECURE_REFERRER_POLICY = 'same-origin'
 
 CORREO_CONTACTO = config('CORREO_CONTACTO', default='soporte.univoz@gmail.com')
+# Notificaciones push (Web Push). Sin ellas la app funciona igual, solo que sin avisos. Ver foro/push.py.
+VAPID_PUBLIC_KEY = config('VAPID_PUBLIC_KEY', default='')
+VAPID_PRIVATE_KEY = config('VAPID_PRIVATE_KEY', default='')
 ALLOWED_HOSTS = config('ALLOWED_HOSTS', cast=Csv())
 # Orígenes https desde los que se aceptan formularios (p. ej. https://univoz.duckdns.org).
 CSRF_TRUSTED_ORIGINS = config('CSRF_TRUSTED_ORIGINS', default='', cast=Csv())

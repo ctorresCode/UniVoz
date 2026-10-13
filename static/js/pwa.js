@@ -1,0 +1,153 @@
+// UniVoz como app: registra el service worker, ofrece "Instalar app" (Android/PC: el aviso del
+// navegador; iPhone: instrucciones de Safari) y activa las notificaciones push.
+//
+//   [data-pwa-instalar]   botones que instalan la app (ocultos si no se puede o ya está instalada)
+//   [data-pwa-push]       botón que activa / desactiva las notificaciones (texto en [data-pwa-push-texto])
+//   #pwa-banner           aviso flotante en el móvil para instalar (se puede cerrar)
+//   #dialogo-ios          instrucciones para iPhone / iPad
+(function () {
+  const CLAVE_BANNER = 'univoz:pwa-banner-cerrado';
+  const cfg = window.UNIVOZ_PWA || {};
+  const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const instalada = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  const esMovil = window.matchMedia('(pointer: coarse)').matches;
+  let avisoInstalar = null;
+
+  const todos = (sel) => Array.from(document.querySelectorAll(sel));
+  const aviso = (texto, tipo) => { if (window.mostrarToast) window.mostrarToast(texto, tipo || 'ok'); };
+
+  // ---------- Service worker ----------
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js', { scope: '/' }).then(actualizarPush).catch(() => {});
+    });
+  }
+
+  // ---------- Instalar ----------
+  function mostrarInstalar(si) {
+    todos('[data-pwa-instalar]').forEach((b) => b.classList.toggle('hidden', !si));
+    const banner = document.getElementById('pwa-banner');
+    let cerrado = false;
+    try { cerrado = localStorage.getItem(CLAVE_BANNER) === '1'; } catch (e) {}
+    if (banner) banner.classList.toggle('hidden', !(si && esMovil && !cerrado));
+  }
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    avisoInstalar = e;
+    mostrarInstalar(true);
+  });
+  window.addEventListener('appinstalled', () => {
+    avisoInstalar = null;
+    mostrarInstalar(false);
+    aviso('¡UniVoz quedó instalada! Búscala en tu pantalla de inicio.');
+  });
+
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-pwa-cerrar-banner]')) {
+      try { localStorage.setItem(CLAVE_BANNER, '1'); } catch (err) {}
+      document.getElementById('pwa-banner').classList.add('hidden');
+      return;
+    }
+    if (!e.target.closest('[data-pwa-instalar]')) return;
+    e.preventDefault();
+    const menu = e.target.closest('#logout-menu');
+    if (menu) menu.classList.add('hidden');
+    if (avisoInstalar) {
+      avisoInstalar.prompt();
+      avisoInstalar.userChoice.finally(() => { avisoInstalar = null; });
+    } else if (esIOS) {
+      const d = document.getElementById('dialogo-ios');
+      if (d) d.showModal();
+    } else {
+      aviso('Abre el menú de tu navegador (⋮) y elige "Instalar app" o "Añadir a pantalla de inicio".');
+    }
+  });
+
+  document.addEventListener('DOMContentLoaded', () => {
+    // En iPhone no hay aviso automático: se ofrecen las instrucciones de Safari.
+    mostrarInstalar(!instalada && esIOS);
+    actualizarPush();
+  });
+
+  // ---------- Notificaciones push ----------
+  function base64AUint8(base64) {
+    const relleno = '='.repeat((4 - (base64.length % 4)) % 4);
+    const crudo = atob((base64 + relleno).replace(/-/g, '+').replace(/_/g, '/'));
+    return Uint8Array.from(crudo, (c) => c.charCodeAt(0));
+  }
+
+  function soportaPush() {
+    // En iPhone las notificaciones solo funcionan con la app instalada (iOS 16.4+).
+    return cfg.vapid && cfg.conSesion && 'serviceWorker' in navigator && 'PushManager' in window
+      && 'Notification' in window && (!esIOS || instalada);
+  }
+
+  async function suscripcionActual() {
+    const reg = await navigator.serviceWorker.ready;
+    return reg.pushManager.getSubscription();
+  }
+
+  async function actualizarPush() {
+    const botones = todos('[data-pwa-push]');
+    if (!botones.length) return;
+    if (!soportaPush()) { botones.forEach((b) => b.classList.add('hidden')); return; }
+    let activa = false;
+    try { activa = Boolean(await suscripcionActual()) && Notification.permission === 'granted'; } catch (e) {}
+    const bloqueada = Notification.permission === 'denied';
+    botones.forEach((b) => {
+      b.classList.remove('hidden');
+      b.setAttribute('aria-pressed', String(activa));
+      const t = b.querySelector('[data-pwa-push-texto]');
+      if (t) t.textContent = bloqueada ? 'Notificaciones bloqueadas' : activa ? 'Notificaciones activadas' : 'Activar notificaciones';
+    });
+  }
+
+  async function enviar(url, cuerpo) {
+    const r = await fetch(url, {
+      method: 'POST', body: JSON.stringify(cuerpo),
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.csrfToken ? window.csrfToken() : '' },
+    });
+    if (!r.ok) throw new Error('servidor');
+  }
+
+  async function activarPush() {
+    const permiso = await Notification.requestPermission();
+    if (permiso !== 'granted') {
+      aviso('Sin permiso no podemos avisarte. Puedes activarlo en los ajustes del navegador.', 'error');
+      return;
+    }
+    const reg = await navigator.serviceWorker.ready;
+    const sus = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: base64AUint8(cfg.vapid) });
+    await enviar('/push/suscribir/', sus.toJSON());
+    aviso('¡Listo! Te avisaremos de respuestas, likes y mensajes.');
+  }
+
+  async function desactivarPush() {
+    const sus = await suscripcionActual();
+    if (sus) {
+      await enviar('/push/desuscribir/', { endpoint: sus.endpoint }).catch(() => {});
+      await sus.unsubscribe();
+    }
+    aviso('Notificaciones desactivadas en este dispositivo.');
+  }
+
+  document.addEventListener('click', async (e) => {
+    const boton = e.target.closest('[data-pwa-push]');
+    if (!boton) return;
+    e.preventDefault();
+    if (Notification.permission === 'denied') {
+      aviso('Las bloqueaste en el navegador: actívalas en los ajustes del sitio (candado junto a la dirección).', 'error');
+      return;
+    }
+    boton.disabled = true;
+    try {
+      if (boton.getAttribute('aria-pressed') === 'true') await desactivarPush(); else await activarPush();
+    } catch (err) {
+      aviso('No se pudieron configurar las notificaciones. Inténtalo de nuevo.', 'error');
+    } finally {
+      boton.disabled = false;
+      actualizarPush();
+    }
+  });
+})();

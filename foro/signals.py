@@ -4,6 +4,7 @@ from django.dispatch import receiver
 
 from foro.models import AvisoGlobal, Hilo, Notificacion, Respuesta
 from foro.notificaciones import notificar, retirar_notificacion
+from foro.push import avisar_notificacion
 from usuarios.bloqueos import hay_bloqueo
 from usuarios.models import UsuarioForo
 
@@ -57,6 +58,7 @@ def notificar_comentario(sender, instance, created, **kwargs):
         respuesta=instance,
     )
     notif.actores.add(instance.autor)
+    avisar_notificacion(notif, instance.autor)
 
 
 @receiver(m2m_changed, sender=UsuarioForo.seguidos.through)
