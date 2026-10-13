@@ -219,6 +219,17 @@ html[data-tema="oscuro"] {
   /* Botones de la app instalable: ocultos hasta que pwa.js sabe que se pueden usar */
   [data-pwa-instalar].hidden, [data-pwa-push].hidden, #pwa-banner.hidden { display: none !important; }
 
+  /* Chat abierto en el móvil: la página queda fija (cabecera siempre visible) y solo se
+     desplazan los mensajes. Sin esto, al seguir deslizando al final, se movía toda la página. */
+  @media (max-width: 767px) {
+    html:has(body.uv-chat-abierto) { overflow: hidden; overscroll-behavior: none; }
+    body.uv-chat-abierto { overflow: hidden; height: 100dvh; overscroll-behavior: none; }
+    body.uv-chat-abierto #chat-container { overscroll-behavior: contain; }
+    /* El espacio de abajo es para el dock, que en el chat no está: sobraba y hacía desplazable la página */
+    body.uv-chat-abierto #contenido-app { padding-bottom: .75rem; }
+    body.uv-chat-abierto #pwa-banner { display: none !important; }
+  }
+
   /* ---------- Ventanas (dialog) ---------- */
   .uv-dialogo { color: var(--color-tinta); background: var(--color-papel); overflow: hidden; }
   .uv-dialogo::backdrop { background: rgb(15 27 61 / .55); }

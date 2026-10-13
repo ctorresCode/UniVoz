@@ -1,5 +1,5 @@
 // Service worker de UniVoz (se sirve en /sw.js desde foro/pwa.py, que rellena __VERSION__ y __PRECACHE__).
-//  * Diseño (CSS, JS, fuentes, iconos): de la caché, porque llevan hash y no cambian.
+//  * Diseño (CSS, JS, fuentes, iconos) con huella en el nombre: de la caché, porque no cambian.
 //  * Páginas: siempre de la red (son privadas y cambian); sin conexión se muestra /offline/.
 //  * Notificaciones push: muestra el aviso y, al tocarlo, abre la página correspondiente.
 const CACHE = 'univoz-__VERSION__';
@@ -24,7 +24,9 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(peticion.url);
   if (url.origin !== self.location.origin) return;
 
-  if (url.pathname.startsWith('/static/')) {
+  // Solo archivos con huella en el nombre (output.c0d3f4170781.css): nunca cambian, así que la copia
+  // guardada siempre es válida. Los demás (p. ej. en desarrollo) se piden siempre a la red.
+  if (url.pathname.startsWith('/static/') && /\.[0-9a-f]{12}\.[a-z0-9]+$/.test(url.pathname)) {
     event.respondWith(
       caches.open(CACHE).then((c) => c.match(peticion).then((guardada) => guardada || fetch(peticion).then((r) => {
         if (r.ok) c.put(peticion, r.clone());
