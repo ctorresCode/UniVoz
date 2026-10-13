@@ -22,7 +22,7 @@ Una red social hecha por estudiantes, para estudiantes: hilos de tu campus y de 
 
 ---
 
-## 📸 Capturas
+##Capturas
 
 <table>
   <tr>
@@ -48,7 +48,7 @@ Una red social hecha por estudiantes, para estudiantes: hilos de tu campus y de 
 
 ---
 
-## ✨ Funciones
+##Funciones
 
 ### Comunidad
 - **Tablón** con hilos de texto y hasta **4 fotos**, filtrable por universidad (18 universidades dominicanas) y con carga infinita.
@@ -79,7 +79,7 @@ Una red social hecha por estudiantes, para estudiantes: hilos de tu campus y de 
 
 ---
 
-## 📱 App instalable (PWA)
+##App instalable (PWA)
 
 UniVoz se instala como una app, sin tienda:
 
@@ -93,7 +93,7 @@ Después, en el menú de tu cuenta → **Activar notificaciones**.
 
 ---
 
-## 🛠️ Tecnologías
+##Tecnologías
 
 | Capa | Tecnología |
 |---|---|
@@ -126,7 +126,7 @@ Después, en el menú de tu cuenta → **Activar notificaciones**.
 
 ---
 
-## 🚀 Instalación local
+##Instalación local
 
 **Requisitos:** Python 3.11+, Node.js 18+ (solo para compilar el CSS) y Git.
 
@@ -175,7 +175,7 @@ Ver [`.env.example`](.env.example) para la lista completa.
 
 ---
 
-## ☁️ Despliegue
+##Despliegue
 
 Cada `git push` a `main`:
 1. **GitHub Actions** pasa los tests ([`desplegar.yml`](.github/workflows/desplegar.yml)).
@@ -186,7 +186,7 @@ En [`deploy/`](deploy/) hay además una configuración completa con **Docker** (
 
 ---
 
-## 📂 Estructura
+##Estructura
 
 ```
 config/        Ajustes, URLs y utilidades de Django
