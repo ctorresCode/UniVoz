@@ -1,7 +1,6 @@
-# En cada push a main: pasa los tests y, si todo va bien, publica en el servidor.
-# Secretos necesarios (GitHub > Settings > Secrets and variables > Actions):
-#   SERVIDOR_IP         IP pública del servidor de Oracle
-#   SERVIDOR_CLAVE_SSH  clave privada SSH del usuario "ubuntu" (la que descargaste al crear el servidor)
+# En cada push a main: pasa los tests y, si todo va bien, publica en Heroku.
+# Secreto necesario (GitHub > Settings > Secrets and variables > Actions):
+#   HEROKU_API_KEY  token de Heroku (heroku authorizations:create)
 name: Tests y despliegue
 
 on:
@@ -40,17 +39,12 @@ jobs:
     needs: tests
     runs-on: ubuntu-latest
     steps:
-      - name: ¿Hay servidor configurado?
-        id: comprobar
-        env:
-          IP: ${{ secrets.SERVIDOR_IP }}
-        run: echo "hay=$([ -n "$IP" ] && echo si || echo no)" >> "$GITHUB_OUTPUT"
-      - name: Publicar en el servidor
-        if: steps.comprobar.outputs.hay == 'si'
-        uses: appleboy/ssh-action@v1.2.0
+      - uses: actions/checkout@v4
         with:
-          host: ${{ secrets.SERVIDOR_IP }}
-          username: ubuntu
-          key: ${{ secrets.SERVIDOR_CLAVE_SSH }}
-          command_timeout: 20m
-          script: /opt/univoz/deploy/actualizar.sh
+          fetch-depth: 0
+      - name: Publicar en Heroku (aplica las migraciones en la fase "release" del Procfile)
+        env:
+          HEROKU_API_KEY: ${{ secrets.HEROKU_API_KEY }}
+        run: |
+          if [ -z "$HEROKU_API_KEY" ]; then echo "Falta el secreto HEROKU_API_KEY: no se publica."; exit 0; fi
+          git push --force "https://heroku:${HEROKU_API_KEY}@git.heroku.com/univoz.git" HEAD:main
