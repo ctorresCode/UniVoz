@@ -283,7 +283,7 @@ LOGGING = {
 }
 
 # Sentry (opcional, plan gratis): avisa por correo de cada error nuevo y guarda el historial.
-# Basta con definir SENTRY_DSN en Vercel. No se envían datos personales (IP, cookies, cuerpo).
+# Basta con definir SENTRY_DSN en las config vars de Heroku. No se envían datos personales (IP, cookies, cuerpo).
 SENTRY_DSN = config('SENTRY_DSN', default='')
 if SENTRY_DSN and not (DEBUG or TESTING):
     import sentry_sdk
