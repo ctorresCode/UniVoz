@@ -17,7 +17,7 @@ DEBUG = config('DEBUG', default=False, cast=bool)
 BEHIND_CLOUDFLARE = config('BEHIND_CLOUDFLARE', default=False, cast=bool)
 PROXY_COUNT = config('PROXY_COUNT', default=0 if DEBUG else 1, cast=int)
 
-if not DEBUG:
+if not DEBUG and not TESTING:  # los tests usan http sin TLS
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
     SECURE_HSTS_SECONDS = 31536000
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
