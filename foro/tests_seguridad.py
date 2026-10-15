@@ -205,3 +205,26 @@ class CabecerasYLimitesTest(BaseSeguridad):
             r = self.client.post(reverse('login'), {'username': 'victima', 'password': 'Clave-Segura-123'})
         self.assertIn('locked=1', r['Location'])
         self.assertNotIn('_auth_user_id', self.client.session)
+
+
+class FotosDelChatPrivadasTest(TestCase):
+    def test_enlaces_firmados_que_caducan_y_nunca_publicos(self):
+        from django.test import override_settings
+        from usuarios.almacen import VIDA_ENLACE, _almacen_privado
+        with override_settings(
+            R2_PRIVADO_BUCKET='univoz-privado', AWS_ACCESS_KEY_ID='clave', AWS_SECRET_ACCESS_KEY='secreto',
+            AWS_S3_ENDPOINT_URL='https://cuenta.r2.cloudflarestorage.com', AWS_S3_REGION_NAME='auto',
+            AWS_S3_SIGNATURE_VERSION='s3v4', AWS_S3_CUSTOM_DOMAIN='pub-publico.r2.dev',
+        ):
+            cache.clear()
+            almacen = _almacen_privado()
+            enlace = almacen.url('chat_imagenes/foto.jpg')
+        self.assertTrue(enlace.startswith('https://cuenta.r2.cloudflarestorage.com/univoz-privado/chat_imagenes/foto.jpg'))
+        self.assertIn('X-Amz-Signature=', enlace)
+        self.assertIn(f'X-Amz-Expires={VIDA_ENLACE}', enlace)
+        self.assertNotIn('r2.dev', enlace)
+
+    def test_los_mensajes_usan_el_almacen_privado(self):
+        from usuarios.almacen import almacen_privado
+        for campo in ('imagen', 'imagen2', 'imagen3', 'imagen4'):
+            self.assertIs(Mensaje._meta.get_field(campo).storage, almacen_privado)

@@ -13,20 +13,26 @@ from datetime import datetime, timedelta, timezone as tz
 
 from django.conf import settings
 from django.core.management.base import BaseCommand
+from django.utils.functional import LazyObject, empty
 
 from foro.archivos import CAMPOS_ARCHIVO, borrar_archivos
 
 MARGEN = timedelta(hours=2)
 
 
-def carpetas_y_storage():
-    carpetas, storage = set(), None
+def carpetas_por_almacen():
+    """[(almacén, [carpetas])]: las fotos del chat viven en un almacén privado aparte."""
+    grupos = {}
     for modelo, campos in CAMPOS_ARCHIVO.items():
         for campo in campos:
             field = modelo._meta.get_field(campo)
-            carpetas.add(field.upload_to)
-            storage = field.storage
-    return sorted(carpetas), storage
+            almacen = field.storage
+            if isinstance(almacen, LazyObject):  # default_storage y el almacén privado son diferidos
+                if almacen._wrapped is empty:
+                    almacen._setup()
+                almacen = almacen._wrapped
+            grupos.setdefault(id(almacen), (almacen, set()))[1].add(field.upload_to)
+    return [(almacen, sorted(carpetas)) for almacen, carpetas in grupos.values()]
 
 
 def archivos_en_uso():
@@ -59,20 +65,20 @@ class Command(BaseCommand):
         parser.add_argument('--forzar', action='store_true', help='Borrar aunque sean más de la mitad (ver abajo).')
 
     def handle(self, *args, **opciones):
-        carpetas, storage = carpetas_y_storage()
         en_uso = archivos_en_uso()
         limite = datetime.now(tz.utc) - MARGEN
 
-        huerfanos, revisados = [], 0
-        for carpeta in carpetas:
-            for nombre, modificado in listar(storage, carpeta):
-                revisados += 1
-                if nombre not in en_uso and modificado < limite:
-                    huerfanos.append(nombre)
+        huerfanos, revisados = [], 0  # huerfanos: [(almacén, nombre)]
+        for storage, carpetas in carpetas_por_almacen():
+            self.stdout.write(f'Almacenamiento: {type(storage).__name__} {getattr(storage, "bucket_name", "")}')
+            for carpeta in carpetas:
+                for nombre, modificado in listar(storage, carpeta):
+                    revisados += 1
+                    if nombre not in en_uso and modificado < limite:
+                        huerfanos.append((storage, nombre))
 
-        self.stdout.write(f'Almacenamiento: {type(storage).__name__}')
         self.stdout.write(f'Archivos revisados: {revisados} · en uso en la BD: {len(en_uso)} · huérfanos: {len(huerfanos)}')
-        for nombre in huerfanos[:20]:
+        for _, nombre in huerfanos[:20]:
             self.stdout.write(f'  {nombre}')
         if len(huerfanos) > 20:
             self.stdout.write(f'  … y {len(huerfanos) - 20} más')
@@ -87,8 +93,12 @@ class Command(BaseCommand):
                 'No se borró nada. Si estás seguro, añade --forzar.'
             ))
         elif opciones['borrar']:
-            for i in range(0, len(huerfanos), 200):
-                borrar_archivos(storage, huerfanos[i:i + 200])
+            por_almacen = {}
+            for storage, nombre in huerfanos:
+                por_almacen.setdefault(id(storage), (storage, []))[1].append(nombre)
+            for storage, nombres in por_almacen.values():
+                for i in range(0, len(nombres), 200):
+                    borrar_archivos(storage, nombres[i:i + 200])
             self.stdout.write(self.style.SUCCESS(f'Borrados {len(huerfanos)} archivos.'))
         else:
             self.stdout.write(self.style.WARNING('Solo se listaron. Para borrarlos: --borrar'))

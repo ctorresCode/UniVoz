@@ -12,6 +12,8 @@ def _politica():
     dominio_media = getattr(settings, 'AWS_S3_CUSTOM_DOMAIN', None)
     if dominio_media:
         imagenes.append(f'https://{dominio_media}')
+    if getattr(settings, 'R2_PRIVADO_BUCKET', '') and getattr(settings, 'AWS_S3_ENDPOINT_URL', ''):
+        imagenes.append(settings.AWS_S3_ENDPOINT_URL)  # fotos del chat (enlaces firmados)
     directivas = {
         'default-src': ["'self'"],
         'script-src': ["'self'", "'unsafe-inline'"],

@@ -166,6 +166,8 @@ if USE_CLOUD_STORAGE and r2_key:
     AWS_S3_REGION_NAME = config('AWS_S3_REGION_NAME', default='auto')
     AWS_S3_ENDPOINT_URL = f"https://{config('R2_ACCOUNT_ID', default='')}.r2.cloudflarestorage.com"
     AWS_S3_CUSTOM_DOMAIN = config('R2_CUSTOM_DOMAIN', default=None)
+    # Bucket PRIVADO para las fotos del chat (enlaces firmados que caducan). Ver usuarios/almacen.py.
+    R2_PRIVADO_BUCKET = config('R2_PRIVADO_BUCKET', default='')
 
     AWS_DEFAULT_ACL = None
     AWS_S3_SIGNATURE_VERSION = 's3v4'
