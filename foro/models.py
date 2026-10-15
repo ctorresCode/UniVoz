@@ -164,6 +164,29 @@ class Notificacion(models.Model):
         TIPO_SEGUIDOR: 'seguidores',
     }
 
+    def url(self, actor=None):
+        """
+        A dónde lleva la notificación: al comentario concreto si lo hay (para responder ahí mismo),
+        si no a la sugerencia, al hilo o al perfil de quien te siguió.
+        """
+        from django.urls import reverse
+        if self.respuesta_id and self.respuesta.activo:
+            return reverse('detalle_respuesta', kwargs={'public_id': self.respuesta.public_id})
+        if self.respuesta_sugerencia_id:
+            return reverse('detalle_respuesta_sugerencia', kwargs={'pk': self.respuesta_sugerencia_id})
+        if self.sugerencia_id:
+            return reverse('detalle_sugerencia', kwargs={'public_id': self.sugerencia.public_id})
+        if self.hilo_id:
+            return reverse('detalle_hilo', kwargs={'public_id': self.hilo.public_id})
+        actor = actor or self.primer_actor
+        if actor is not None:
+            return reverse('perfil_usuario', kwargs={'username': actor.username})
+        return '#'
+
+    @property
+    def enlace(self):
+        return self.url()
+
     @property
     def grupo(self):
         """Filtro del panel al que pertenece (Me gusta / Respuestas / Seguidores)."""

@@ -1,5 +1,5 @@
 {% load univoz %}
-<a href="{% if notif.sugerencia %}{% url 'detalle_sugerencia' notif.sugerencia.public_id %}{% elif notif.hilo %}{% url 'detalle_hilo' notif.hilo.public_id %}{% elif notif.tipo == 'seguidor' and notif.primer_actor %}{% url 'perfil_usuario' notif.primer_actor.username %}{% else %}#{% endif %}"
+<a href="{{ notif.enlace }}"
    data-tipo="{{ notif.tipo }}"
    data-grupo="{{ notif.grupo }}"
    data-notif-id="{{ notif.id }}"

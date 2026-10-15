@@ -15,7 +15,6 @@ import threading
 from django.conf import settings
 from django.core.cache import cache
 from django.db import transaction
-from django.urls import reverse
 
 logger = logging.getLogger(__name__)
 
@@ -70,13 +69,7 @@ def avisar(usuario, titulo, cuerpo, url='/', clave_antispam=None):
 
 
 def url_de_notificacion(notif, actor):
-    if notif.sugerencia_id:
-        return reverse('detalle_sugerencia', kwargs={'public_id': notif.sugerencia.public_id})
-    if notif.hilo_id:
-        return reverse('detalle_hilo', kwargs={'public_id': notif.hilo.public_id})
-    if actor is not None:
-        return reverse('perfil_usuario', kwargs={'username': actor.username})
-    return '/'
+    return notif.url(actor)
 
 
 def avisar_notificacion(notif, actor):

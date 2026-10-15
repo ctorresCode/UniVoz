@@ -191,3 +191,30 @@ class NotificacionesPushTest(BaseMejorasTest):
             with self.captureOnCommitCallbacks(execute=True):
                 hilo.likes.add(self.bob)
         enviar.assert_not_called()
+
+
+class EnlaceDeNotificacionesTest(BaseMejorasTest):
+    def test_comentario_lleva_al_comentario_para_responder(self):
+        from foro.models import Respuesta
+        hilo = Hilo.objects.create(titulo='t', contenido='mi hilo', autor=self.ana)
+        r = Respuesta.objects.create(hilo=hilo, autor=self.bob, contenido='Klk')
+        notif = Notificacion.objects.get(destinatario=self.ana, tipo='comentario')
+        destino = reverse('detalle_respuesta', args=[r.public_id])
+        self.assertEqual(notif.url(), destino)
+        html = self.client.get(reverse('notificaciones'), HTTP_HX_REQUEST='true').content.decode()
+        self.assertIn(f'href="{destino}"', html)
+
+    def test_respuesta_a_tu_comentario_lleva_a_esa_respuesta(self):
+        from foro.models import Respuesta
+        hilo = Hilo.objects.create(titulo='t', contenido='c', autor=self.bob)
+        mio = Respuesta.objects.create(hilo=hilo, autor=self.ana, contenido='mi comentario')
+        suya = Respuesta.objects.create(hilo=hilo, autor=self.bob, respuesta_padre=mio, contenido='te respondo')
+        notif = Notificacion.objects.get(destinatario=self.ana, tipo='comentario')
+        self.assertEqual(notif.url(), reverse('detalle_respuesta', args=[suya.public_id]))
+
+    def test_seguidor_y_like_de_hilo(self):
+        self.bob.seguidos.add(self.ana)
+        self.assertEqual(Notificacion.objects.get(tipo='seguidor').url(), reverse('perfil_usuario', args=['bob']))
+        hilo = Hilo.objects.create(titulo='t', contenido='c', autor=self.ana)
+        hilo.likes.add(self.bob)
+        self.assertEqual(Notificacion.objects.get(tipo='like_hilo').url(), reverse('detalle_hilo', args=[hilo.public_id]))
