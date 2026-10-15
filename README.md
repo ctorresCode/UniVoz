@@ -58,7 +58,9 @@ Funciones
 - **Buzón de ideas**: la comunidad propone mejoras para UniVoz y vota a favor o en contra.
 
 ### Comunicación
-- **Chat privado** entre personas que se siguen mutuamente, con fotos y respuestas a mensajes.
+- **Chat privado** entre personas que se siguen mutuamente, con fotos, respuestas a mensajes y buscador de chats.
+- **Stickers**: un paquete propio de UniVoz y "Mis stickers", creados desde tus fotos o guardados de los que te envían.
+- **Editor de fotos** antes de enviarlas: recortar y girar, dibujar, texto y filtros (todo en el navegador).
 - **Notificaciones** agrupadas ("ana, bob y 3 más…"), con filtros (respuestas, me gusta, seguidores).
 - **Tiempo real**: hilos nuevos, likes, comentarios y mensajes aparecen sin recargar.
 - **Notificaciones push** en el celular o el PC, aunque la app esté cerrada.
@@ -189,9 +191,9 @@ Cada `git push` a `main`:
 ```
 config/        Ajustes, URLs y utilidades de Django
 foro/          Tablón, hilos, comentarios, notificaciones, reportes, tiempo real, push y PWA
-usuarios/      Cuentas, perfiles, chat, seguridad, recuperación y bloqueos
+usuarios/      Cuentas, perfiles, chat, stickers, seguridad, recuperación y bloqueos
 templates/     Base de páginas de error, sin conexión y piezas comunes
-static/        CSS (Tailwind), JS (htmx, carrusel, moderación, PWA, service worker), fuentes e iconos
+static/        CSS (Tailwind), JS (htmx, carrusel, moderación, editor de fotos, PWA, service worker), stickers, fuentes e iconos
 docs/          Capturas de este README
 ```
 

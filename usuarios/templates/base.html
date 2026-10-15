@@ -296,7 +296,7 @@
           const toast = document.createElement('div');
           toast.textContent = texto;
           toast.setAttribute('role', tipo === 'error' ? 'alert' : 'status');
-          toast.style.cssText = 'pointer-events:auto; padding:10px 16px; border-radius:14px; font-size:14px; font-weight:800; border:2px solid #0f1b3d; box-shadow:3px 3px 0 #0f1b3d; transition:opacity .2s; color:' + (tipo === 'error' ? '#fff' : '#0f1b3d') + '; background:' + (tipo === 'error' ? '#ff5a4e' : '#ffd23f');
+          toast.style.cssText = 'pointer-events:none; padding:10px 16px; border-radius:14px; font-size:14px; font-weight:800; border:2px solid #0f1b3d; box-shadow:3px 3px 0 #0f1b3d; transition:opacity .2s; color:' + (tipo === 'error' ? '#fff' : '#0f1b3d') + '; background:' + (tipo === 'error' ? '#ff5a4e' : '#ffd23f');
           contenedor.appendChild(toast);
           setTimeout(function () { toast.style.opacity = '0'; setTimeout(function () { toast.remove(); }, 250); }, 4000);
         }

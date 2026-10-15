@@ -47,7 +47,8 @@ from usuarios.forms import (
     VerificarCodigoResetForm,
 )
 from usuarios.bloqueos import bloquear, desbloquear, hay_bloqueo
-from usuarios.models import Mensaje, Universidad, UsuarioForo
+from usuarios.models import Mensaje, Sticker, Universidad, UsuarioForo
+from usuarios.stickers import CLAVES_UNIVOZ, MAX_STICKERS, PAQUETE_UNIVOZ, procesar_sticker
 
 logger = logging.getLogger(__name__)
 
@@ -359,11 +360,13 @@ class ChatView(LoginRequiredMixin, TemplateView):
             mensajes_sin_leer=Count('mensajes_enviados', filter=Q(mensajes_enviados__destinatario=self.request.user, mensajes_enviados__leido=False))
         )
         context['chat_activo'] = otro_usuario
+        context['mis_stickers'] = self.request.user.stickers.filter(oculto=False)[:MAX_STICKERS]
+        context['paquete_univoz'] = PAQUETE_UNIVOZ
 
         mensajes_query = Mensaje.objects.filter(
             (Q(remitente=self.request.user, destinatario=otro_usuario)) |
             (Q(remitente=otro_usuario, destinatario=self.request.user))
-        ).select_related('remitente', 'mensaje_respondido', 'mensaje_respondido__remitente').order_by('-fecha_envio')[:50]
+        ).select_related('remitente', 'sticker', 'mensaje_respondido', 'mensaje_respondido__remitente').order_by('-fecha_envio')[:50]
 
         context['mensajes'] = reversed(list(mensajes_query))
         return context
@@ -394,6 +397,28 @@ class ChatView(LoginRequiredMixin, TemplateView):
                 Q(remitente=otro_usuario, destinatario=request.user),
                 id=mensaje_respondido_id,
             ).first()
+
+        sticker_id = a_int(request.POST.get('sticker_id'))
+        sticker_univoz = (request.POST.get('sticker_univoz') or '').strip()
+        if sticker_id or sticker_univoz:
+            sticker = None
+            if sticker_id:
+                # Solo se envían stickers propios (los recibidos se copian antes con "Guardar").
+                sticker = Sticker.objects.filter(pk=sticker_id, propietario=request.user).first()
+                if sticker is None:
+                    return JsonResponse({'error': 'Ese sticker ya no existe.'}, status=400)
+            elif sticker_univoz not in CLAVES_UNIVOZ:
+                return JsonResponse({'error': 'Ese sticker ya no existe.'}, status=400)
+            Mensaje.objects.create(
+                remitente=request.user, destinatario=otro_usuario, mensaje_respondido=mensaje_padre,
+                sticker=sticker, sticker_univoz='' if sticker else sticker_univoz,
+            )
+            avisar(
+                otro_usuario, f'Mensaje de {request.user.username}', '🖼️ Sticker',
+                reverse('chat_usuario', kwargs={'username': request.user.username}),
+                clave_antispam=f'chat:{request.user.pk}',
+            )
+            return JsonResponse({'status': 'success'})
 
         archivos_subidos = request.FILES.getlist('imagen')
         if len(archivos_subidos) > 4:
@@ -696,6 +721,70 @@ def reportar_usuario(request, username):
     return JsonResponse({'ok': True, 'mensaje': 'Gracias por tu reporte. Lo revisaremos pronto.'})
 
 
+def datos_sticker(sticker):
+    return {'id': sticker.pk, 'url': sticker.imagen.url, 'quitar': reverse('quitar_sticker', args=[sticker.pk])}
+
+
+@login_required
+@require_POST
+@ratelimit(key='user', rate='30/h', method='POST', block=False)
+def crear_sticker(request):
+    """Guarda en "Mis stickers" la imagen que sale del editor (modo sticker)."""
+    if getattr(request, 'limited', False):
+        return JsonResponse({'error': 'Estás creando stickers muy rápido. Espera un rato.'}, status=429)
+    if request.user.stickers.filter(oculto=False).count() >= MAX_STICKERS:
+        return JsonResponse({'error': f'Ya tienes {MAX_STICKERS} stickers. Quita alguno para crear otro.'}, status=400)
+    archivo = request.FILES.get('imagen')
+    if not archivo:
+        return JsonResponse({'error': 'Elige una imagen.'}, status=400)
+    limpio, error = procesar_sticker(archivo)
+    if error:
+        return JsonResponse({'error': error}, status=400)
+    sticker = Sticker.objects.create(propietario=request.user, imagen=limpio)
+    return JsonResponse(datos_sticker(sticker), status=201)
+
+
+@login_required
+@require_POST
+def quitar_sticker(request, sticker_id):
+    """
+    Quita un sticker de "Mis stickers". Si ya se envió en algún chat solo se oculta, para que
+    esos mensajes lo sigan mostrando; si no, se borra (y su archivo, ver foro/archivos.py).
+    """
+    sticker = get_object_or_404(Sticker, pk=sticker_id, propietario=request.user)
+    if Mensaje.objects.filter(sticker=sticker).exists():
+        sticker.oculto = True
+        sticker.save(update_fields=['oculto'])
+    else:
+        sticker.delete()
+    return JsonResponse({'ok': True})
+
+
+@login_required
+@require_POST
+@ratelimit(key='user', rate='30/h', method='POST', block=False)
+def guardar_sticker(request, mensaje_id):
+    """Copia a "Mis stickers" el sticker de un mensaje de una conversación propia."""
+    if getattr(request, 'limited', False):
+        return JsonResponse({'error': 'Estás guardando stickers muy rápido. Espera un rato.'}, status=429)
+    mensaje = get_object_or_404(
+        Mensaje.objects.select_related('sticker'),
+        Q(remitente=request.user) | Q(destinatario=request.user), pk=mensaje_id, sticker__isnull=False,
+    )
+    if request.user.stickers.filter(oculto=False).count() >= MAX_STICKERS:
+        return JsonResponse({'error': f'Ya tienes {MAX_STICKERS} stickers. Quita alguno para guardar otro.'}, status=400)
+    try:
+        with mensaje.sticker.imagen.open('rb') as original:
+            limpio, error = procesar_sticker(original)
+    except Exception:
+        logger.exception('No se pudo copiar el sticker del mensaje %s', mensaje.pk)
+        limpio, error = None, 'No se pudo guardar el sticker. Intenta de nuevo.'
+    if error:
+        return JsonResponse({'error': error}, status=400)
+    sticker = Sticker.objects.create(propietario=request.user, imagen=limpio)
+    return JsonResponse({**datos_sticker(sticker), 'mensaje': 'Guardado en Mis stickers.'}, status=201)
+
+
 @login_required
 @require_POST
 @limite_reportes
@@ -705,6 +794,8 @@ def reportar_mensaje(request, mensaje_id):
         return JsonResponse({'error': MSG_MUCHOS_REPORTES}, status=429)
     mensaje = get_object_or_404(Mensaje, pk=mensaje_id, destinatario=request.user)
     copia = mensaje.contenido or ''
+    if mensaje.es_sticker:
+        copia += '\n[sticker]'
     if mensaje.imagenes_lista:
         copia += f"\n[{len(mensaje.imagenes_lista)} imagen(es) adjunta(s)]"
     crear_reporte(request, Reporte.TIPO_MENSAJE, mensaje.remitente, copia.strip(), mensaje=mensaje)

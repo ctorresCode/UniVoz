@@ -1,0 +1,36 @@
+{% load static univoz %}
+<div class="flex {% if msj.remitente_id == request.user.id %}justify-end{% else %}justify-start{% endif %}" id="msg-{{ msj.id }}">
+    <div class="flex max-w-[70%] flex-col {% if msj.remitente_id == request.user.id %}items-end{% else %}items-start{% endif %}">
+        {% if msj.mensaje_respondido %}
+            <button type="button" onclick="document.getElementById('msg-{{ msj.mensaje_respondido.id }}').scrollIntoView({behavior: 'smooth', block: 'center'})"
+                    class="mb-1 flex max-w-[220px] flex-col rounded-xl border-2 border-l-4 border-tinta border-l-azul bg-superficie p-2 text-left text-xs transition-colors hover:bg-papel">
+                <span class="font-extrabold text-azul">{{ msj.mensaje_respondido.remitente.username }}</span>
+                <span class="truncate text-tinta-suave">{{ msj.mensaje_respondido.resumen|truncatechars:50 }}</span>
+            </button>
+        {% endif %}
+        {% if msj.sticker %}
+            <img loading="lazy" decoding="async" src="{{ msj.sticker.imagen.url }}" alt="Sticker" width="160" height="160" class="h-36 w-36 object-contain sm:h-40 sm:w-40">
+        {% else %}
+            <img loading="lazy" decoding="async" src="{% static 'stickers/'|add:msj.sticker_univoz|add:'.webp' %}" alt="Sticker: {{ msj.nombre_sticker }}" width="160" height="160" class="h-36 w-36 object-contain sm:h-40 sm:w-40">
+        {% endif %}
+        <div class="mt-0.5 flex items-center gap-1.5 rounded-full border-2 border-tinta/10 bg-superficie px-2 py-0.5">
+            <button type="button" onclick="prepararRespuesta('{{ msj.id }}', '{{ msj.remitente.username|escapejs }}', 'Sticker')" class="cursor-pointer text-tinta-suave/70 hover:text-azul" title="Responder" aria-label="Responder">
+                <svg viewBox="0 0 24 24" class="h-3.5 w-3.5 fill-current" style="transform: scaleX(-1);"><path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/></svg>
+            </button>
+            <span class="text-[10px] font-bold text-tinta-suave">{{ msj.fecha_envio|time:"g:i A" }}</span>
+            {% if msj.remitente_id == request.user.id %}
+                <svg viewBox="0 0 24 24" class="h-3.5 w-3.5 fill-current {% if msj.leido %}text-azul{% else %}text-tinta-suave/50{% endif %}" aria-label="{% if msj.leido %}Leído{% else %}Enviado{% endif %}"><path d="M18 7l-1.41-1.41-6.34 6.34 1.41 1.41L18 7zm4.24-1.41L11.66 16.17 7.48 12l-1.41 1.41L11.66 19l12-12-1.42-1.41zM.41 13.41L6 19l1.41-1.41L1.83 12 .41 13.41z"/></svg>
+            {% else %}
+                {% if msj.sticker %}
+                    <button type="button" data-guardar-sticker="{% url 'guardar_sticker' msj.id %}" class="cursor-pointer rounded-md p-0.5 text-tinta-suave/60 hover:text-menta" title="Guardar en Mis stickers" aria-label="Guardar en Mis stickers">
+                        <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                    </button>
+                {% endif %}
+                <button type="button" data-reportar="{% url 'reportar_mensaje' msj.id %}" data-reportar-titulo="Reportar sticker de {{ msj.remitente.username }}"
+                        class="cursor-pointer rounded-md p-0.5 text-tinta-suave/50 hover:text-coral" title="Reportar sticker" aria-label="Reportar sticker">
+                    {% icono 'bandera' 'h-3.5 w-3.5' %}
+                </button>
+            {% endif %}
+        </div>
+    </div>
+</div>

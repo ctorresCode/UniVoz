@@ -13,7 +13,7 @@ from django.urls import reverse
 from PIL import Image
 
 from config.utils import get_client_ip
-from usuarios.models import Mensaje, Universidad, UsuarioForo
+from usuarios.models import Mensaje, Sticker, Universidad, UsuarioForo
 
 
 def tearDownModule():
@@ -204,6 +204,97 @@ class ChatTest(BaseUsuariosTest):
         self.client.force_login(self.eve)
         respuesta = self.client.post(reverse('chat_usuario', args=['bob']), {'contenido': 'spam'})
         self.assertEqual(respuesta.status_code, 403)
+
+
+class StickersTest(BaseUsuariosTest):
+    def setUp(self):
+        super().setUp()
+        self.eve = UsuarioForo.objects.create_user('eve', password='x')
+        self.ana.seguidos.add(self.bob)
+        self.bob.seguidos.add(self.ana)
+        self.client.force_login(self.ana)
+        self.chat = reverse('chat_usuario', args=['bob'])
+
+    def crear(self, usuario=None):
+        if usuario:
+            self.client.force_login(usuario)
+        buffer = io.BytesIO()
+        Image.new('RGBA', (300, 200), (255, 0, 0, 128)).save(buffer, 'PNG')
+        archivo = SimpleUploadedFile('s.png', buffer.getvalue(), content_type='image/png')
+        return self.client.post(reverse('crear_sticker'), {'imagen': archivo})
+
+    def test_enviar_sticker_de_univoz(self):
+        with self.settings(VAPID_PRIVATE_KEY=''):
+            respuesta = self.client.post(self.chat, {'sticker_univoz': 'klk'})
+        self.assertEqual(respuesta.status_code, 200)
+        mensaje = Mensaje.objects.get()
+        self.assertTrue(mensaje.es_sticker)
+        self.assertEqual((mensaje.resumen, mensaje.nombre_sticker), ('Sticker', '¡Klk!'))
+        self.assertEqual(self.client.post(self.chat, {'sticker_univoz': '../../etc'}).status_code, 400)
+        self.assertContains(self.client.get(self.chat), 'stickers/klk')
+
+    def test_crear_sticker_lo_deja_cuadrado_y_transparente(self):
+        respuesta = self.crear()
+        self.assertEqual(respuesta.status_code, 201)
+        sticker = Sticker.objects.get(pk=respuesta.json()['id'])
+        with sticker.imagen.open('rb') as f:
+            img = Image.open(f)
+            self.assertEqual((img.format, img.size, img.mode), ('WEBP', (512, 512), 'RGBA'))
+            self.assertEqual(img.getpixel((0, 0))[3], 0)  # relleno transparente
+        self.assertContains(self.client.get(self.chat), f'data-sticker-id="{sticker.pk}"')
+
+    def test_solo_se_envian_stickers_propios(self):
+        sticker_bob = Sticker.objects.get(pk=self.crear(self.bob).json()['id'])
+        self.client.force_login(self.ana)
+        self.assertEqual(self.client.post(self.chat, {'sticker_id': sticker_bob.pk}).status_code, 400)
+        mio = self.crear().json()['id']
+        self.assertEqual(self.client.post(self.chat, {'sticker_id': mio}).status_code, 200)
+        self.assertEqual(Mensaje.objects.get().sticker_id, mio)
+
+    def test_sin_amistad_no_hay_stickers(self):
+        self.client.force_login(self.eve)
+        respuesta = self.client.post(self.chat, {'sticker_univoz': 'klk'})
+        self.assertEqual(respuesta.status_code, 403)
+        self.assertFalse(Mensaje.objects.exists())
+
+    def test_quitar_sticker(self):
+        sin_usar = self.crear().json()['id']
+        usado = self.crear().json()['id']
+        self.client.post(self.chat, {'sticker_id': usado})
+        for pk in (sin_usar, usado):
+            self.assertEqual(self.client.post(reverse('quitar_sticker', args=[pk])).status_code, 200)
+        self.assertFalse(Sticker.objects.filter(pk=sin_usar).exists())
+        self.assertTrue(Sticker.objects.get(pk=usado).oculto)  # el mensaje enviado lo sigue mostrando
+        self.assertNotContains(self.client.get(self.chat), f'data-sticker-id="{usado}"')
+        self.client.force_login(self.bob)
+        self.assertEqual(self.client.post(reverse('quitar_sticker', args=[usado])).status_code, 404)
+
+    def test_guardar_sticker_recibido(self):
+        mio = self.crear().json()['id']
+        self.client.post(self.chat, {'sticker_id': mio})
+        mensaje = Mensaje.objects.get()
+        self.client.force_login(self.eve)  # ajena a la conversación
+        self.assertEqual(self.client.post(reverse('guardar_sticker', args=[mensaje.pk])).status_code, 404)
+        self.client.force_login(self.bob)
+        respuesta = self.client.post(reverse('guardar_sticker', args=[mensaje.pk]))
+        self.assertEqual(respuesta.status_code, 201)
+        copia = Sticker.objects.get(propietario=self.bob)
+        self.assertNotEqual(copia.imagen.name, Sticker.objects.get(pk=mio).imagen.name)  # archivo propio
+
+    def test_reportar_sticker(self):
+        self.client.force_login(self.bob)
+        self.client.post(reverse('chat_usuario', args=['ana']), {'sticker_univoz': 'jajaja'})
+        self.client.force_login(self.ana)
+        self.client.post(reverse('reportar_mensaje', args=[Mensaje.objects.get().pk]), {'motivo': 'spam'})
+        from foro.models import Reporte
+        self.assertIn('[sticker]', Reporte.objects.get().contenido_copia)
+
+    def test_limite_de_stickers(self):
+        from unittest import mock
+        from usuarios import views
+        with mock.patch.object(views, 'MAX_STICKERS', 1):
+            self.assertEqual(self.crear().status_code, 201)
+            self.assertEqual(self.crear().status_code, 400)
 
 
 class ResetPasswordTest(BaseUsuariosTest):

@@ -181,6 +181,9 @@ class Mensaje(models.Model):
     imagen2 = models.ImageField(upload_to='chat_imagenes/', storage=almacen_chat, blank=True, null=True)
     imagen3 = models.ImageField(upload_to='chat_imagenes/', storage=almacen_chat, blank=True, null=True)
     imagen4 = models.ImageField(upload_to='chat_imagenes/', storage=almacen_chat, blank=True, null=True)
+    # Sticker: uno de "Mis stickers" (sticker) o del paquete de UniVoz (sticker_univoz = su clave).
+    sticker = models.ForeignKey('Sticker', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    sticker_univoz = models.CharField(max_length=40, blank=True, default='')
     fecha_envio = models.DateTimeField(auto_now_add=True, db_index=True)
     leido = models.BooleanField(default=False, db_index=True)
 
@@ -199,6 +202,40 @@ class Mensaje(models.Model):
     @property
     def imagenes_lista(self):
         return [img for img in (self.imagen, self.imagen2, self.imagen3, self.imagen4) if img]
+
+    @property
+    def es_sticker(self):
+        return bool(self.sticker_id or self.sticker_univoz)
+
+    @property
+    def nombre_sticker(self):
+        from usuarios.stickers import NOMBRES_UNIVOZ
+        return NOMBRES_UNIVOZ.get(self.sticker_univoz, 'Sticker')
+
+    @property
+    def resumen(self):
+        """Texto corto para respuestas, notificaciones y reportes."""
+        if self.contenido:
+            return self.contenido
+        if self.es_sticker:
+            return 'Sticker'
+        return 'Foto' if self.imagen else ''
+
+
+class Sticker(models.Model):
+    """Un sticker de "Mis stickers" (WebP 512×512 con transparencia, ver usuarios/stickers.py)."""
+    propietario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='stickers')
+    imagen = models.ImageField(upload_to='stickers/', storage=almacen_chat)
+    creado = models.DateTimeField(auto_now_add=True)
+    # Quitado de "Mis stickers": deja de salir en el panel, pero los mensajes ya enviados lo siguen mostrando.
+    oculto = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ['-creado']
+        indexes = [models.Index(fields=['propietario', 'oculto', '-creado'], name='sticker_coleccion')]
+
+    def __str__(self):
+        return f'Sticker {self.pk} de {self.propietario_id}'
 
 
 class SuscripcionPush(models.Model):

@@ -22,7 +22,7 @@ from django.db import transaction
 from django.db.models.signals import post_delete, post_save, pre_save
 
 from foro.models import Hilo
-from usuarios.models import Mensaje, UsuarioForo
+from usuarios.models import Mensaje, Sticker, UsuarioForo
 
 logger = logging.getLogger(__name__)
 
@@ -30,6 +30,7 @@ CAMPOS_ARCHIVO = {
     Hilo: ('imagen', 'imagen2', 'imagen3', 'imagen4'),
     Mensaje: ('imagen', 'imagen2', 'imagen3', 'imagen4'),
     UsuarioForo: ('avatar', 'banner'),
+    Sticker: ('imagen',),
 }
 
 
