@@ -269,7 +269,7 @@ REPORTES_PARA_OCULTAR = config('REPORTES_PARA_OCULTAR', default=8, cast=int)
 REPORTES_ANTIGUEDAD_MINIMA = timedelta(days=config('REPORTES_ANTIGUEDAD_DIAS', default=3, cast=int))
 
 # Registros: todo lo de nivel WARNING o superior (incluidos los errores 500 con su traceback) sale
-# por la consola, que en Vercel aparece en los logs del proyecto. Sin esto, con DEBUG=False Django
+# por la consola, que en Heroku aparece en los logs (heroku logs). Sin esto, con DEBUG=False Django
 # solo envía los errores por correo a ADMINS, que está vacío, y se pierden.
 LOGGING = {
     'version': 1,

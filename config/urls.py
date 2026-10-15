@@ -10,7 +10,7 @@ from foro import pwa
 
 
 def salud(request):
-    """Para vigilancia externa (UptimeRobot) y el healthcheck de Docker: web + base de datos."""
+    """Para vigilancia externa (UptimeRobot): web + base de datos."""
     with connection.cursor() as cursor:
         cursor.execute('SELECT 1')
     return HttpResponse('ok', content_type='text/plain')

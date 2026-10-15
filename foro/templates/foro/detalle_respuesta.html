@@ -33,12 +33,6 @@
 
         <p class="mt-5 whitespace-pre-line break-words text-xl font-medium leading-relaxed">{{ respuesta.contenido }}</p>
 
-        {% if respuesta.imagen %}
-            <button type="button" onclick="abrirVisorGlobal('{{ respuesta.imagen.url }}')" class="mt-4 block w-full cursor-zoom-in overflow-hidden rounded-2xl border-2 border-tinta">
-                <img src="{{ respuesta.imagen.url }}" alt="" class="max-h-[500px] w-full object-cover">
-            </button>
-        {% endif %}
-
         <p class="mt-5 text-sm font-bold text-tinta-suave">{{ respuesta.fecha_creacion|date:"g:i A · j \d\e F, Y" }}</p>
 
         <footer class="-ml-2 mt-4 flex items-center gap-1 border-t-2 border-dashed border-tinta/20 pt-4">

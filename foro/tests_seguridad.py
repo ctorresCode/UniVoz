@@ -12,7 +12,7 @@ from django.test import Client, TestCase
 from django.urls import reverse
 from PIL import Image
 
-from foro.models import Hilo, Notificacion, Respuesta
+from foro.models import Hilo, Respuesta
 from usuarios.models import Mensaje, SuscripcionPush, Universidad, UsuarioForo
 
 AJAX = {'HTTP_X_REQUESTED_WITH': 'XMLHttpRequest'}
@@ -67,10 +67,6 @@ class AccesoAjenoTest(BaseSeguridad):
                          {'username': 'atacante', 'descripcion': '', 'is_staff': 'on', 'is_superuser': 'on'})
         self.atacante.refresh_from_db()
         self.assertFalse(self.atacante.is_staff or self.atacante.is_superuser)
-
-    def test_no_ve_notificaciones_ajenas(self):
-        notif = Notificacion.objects.create(destinatario=self.victima, tipo='seguidor')
-        self.assertEqual(self.client.get(reverse('obtener_tarjeta_notificacion', args=[notif.id])).status_code, 404)
 
     def test_no_lee_ni_reporta_mensajes_ajenos(self):
         privado = Mensaje.objects.create(remitente=self.victima, destinatario=self.otro, contenido='muy privado')

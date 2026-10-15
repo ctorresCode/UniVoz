@@ -1,6 +1,6 @@
 from django.urls import path
 from foro.vivo import vivo
-from foro.views import estado_tiempo_real, EditarHilos, EliminarHilos, eliminar_respuesta, reportar_hilo, reportar_respuesta, InicioView, Like_respuesta, SugerenciasCreateView, boton_like, detalle_respuesta, detalle_respuesta_sugerencia, detalle_sugerencia, detalleHilo, explorar_usuarios, interaccion_sugerencia, like_respuesta_sugerencia, marcar_aviso_visto, notificaciones, obtener_tarjeta_hilo, obtener_tarjeta_notificacion, obtener_tarjeta_respuesta, obtener_tarjeta_respuesta_sugerencia, obtener_tarjeta_sugerencia
+from foro.views import estado_tiempo_real, EditarHilos, EliminarHilos, eliminar_respuesta, reportar_hilo, reportar_respuesta, InicioView, Like_respuesta, SugerenciasCreateView, boton_like, detalle_respuesta, detalle_respuesta_sugerencia, detalle_sugerencia, detalleHilo, explorar_usuarios, interaccion_sugerencia, like_respuesta_sugerencia, marcar_aviso_visto, notificaciones, obtener_tarjeta_hilo, obtener_tarjeta_respuesta, obtener_tarjeta_respuesta_sugerencia, obtener_tarjeta_sugerencia
 
 urlpatterns = [
     path('', InicioView.as_view(), name='inicio'),
@@ -32,7 +32,6 @@ urlpatterns = [
     path('respuesta/<int:respuesta_id>/tarjeta/', obtener_tarjeta_respuesta, name='obtener_tarjeta_respuesta'),
 
     #obtener notificaciones
-    path('notificacion/<int:notificacion_id>/tarjeta/', obtener_tarjeta_notificacion, name='obtener_tarjeta_notificacion'),
 
     #Obtener sugerencias
     path('sugerencia/<int:sugerencia_id>/tarjeta/', obtener_tarjeta_sugerencia, name='obtener_tarjeta_sugerencia'),

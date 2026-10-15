@@ -1,5 +1,0 @@
-{
-  "redirects": [
-    { "source": "/(.*)", "destination": "https://univoz-fbbed3a45d97.herokuapp.com/$1", "permanent": true }
-  ]
-}

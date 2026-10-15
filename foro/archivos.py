@@ -21,14 +21,13 @@ from django.conf import settings
 from django.db import transaction
 from django.db.models.signals import post_delete, post_save, pre_save
 
-from foro.models import Hilo, Respuesta
+from foro.models import Hilo
 from usuarios.models import Mensaje, UsuarioForo
 
 logger = logging.getLogger(__name__)
 
 CAMPOS_ARCHIVO = {
-    Hilo: ('imagen', 'imagen2', 'imagen3', 'imagen4', 'video'),
-    Respuesta: ('imagen', 'video'),
+    Hilo: ('imagen', 'imagen2', 'imagen3', 'imagen4'),
     Mensaje: ('imagen', 'imagen2', 'imagen3', 'imagen4'),
     UsuarioForo: ('avatar', 'banner'),
 }

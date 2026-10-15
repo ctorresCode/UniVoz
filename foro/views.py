@@ -588,17 +588,6 @@ def obtener_tarjeta_respuesta(request, respuesta_id):
 
 
 @login_required
-def obtener_tarjeta_notificacion(request, notificacion_id):
-    notif = get_object_or_404(
-        Notificacion.objects.select_related('hilo', 'respuesta', 'sugerencia', 'respuesta_sugerencia')
-                            .prefetch_related('actores'),
-        id=notificacion_id,
-        destinatario=request.user
-    )
-    return render(request, 'foro/partials/item_notificacion.html', {'notif': notif})
-
-
-@login_required
 def obtener_tarjeta_sugerencia(request, sugerencia_id):
     sugerencia = get_object_or_404(Sugerencia.objects.con_conteos(request.user), id=sugerencia_id)
     return render(request, 'foro/partials/tarjeta_sugerencia.html', {'sugerencia': sugerencia})

@@ -262,11 +262,6 @@ class NotificacionesTest(BaseForoTest):
         self.assertTemplateUsed(respuesta, 'foro/partials/notificaciones_lista.html')
         self.assertFalse(Notificacion.objects.filter(leido=False).exists())
 
-    def test_tarjeta_de_notificacion_ajena_da_404(self):
-        notif = Notificacion.objects.create(destinatario=self.ana, tipo='seguidor')
-        self.como(self.bob)
-        self.assertEqual(self.client.get(reverse('obtener_tarjeta_notificacion', args=[notif.id])).status_code, 404)
-
     def test_estado_tiempo_real(self):
         Notificacion.objects.create(destinatario=self.ana, tipo='seguidor')
         mensaje = Mensaje.objects.create(remitente=self.bob, destinatario=self.ana, contenido='hola')

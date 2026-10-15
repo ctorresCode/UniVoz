@@ -228,7 +228,7 @@
           return Promise.all(Array.from(archivos).map(function (a) { return window.comprimirImagen(a); }));
         };
 
-        // Vercel rechaza cualquier petición de más de 4,5 MB antes de que llegue a Django.
+        // Límite de subida por petición (fotos ya comprimidas en el navegador).
         // Se deja margen para el resto de campos del formulario.
         window.LIMITE_SUBIDA = 4 * 1024 * 1024;
         window.MSG_SUBIDA_GRANDE = 'Las imágenes pesan demasiado (máximo 4 MB en total). Prueba con menos o con otras más ligeras.';

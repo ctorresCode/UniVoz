@@ -182,8 +182,6 @@ Cada `git push` a `main`:
 2. Si pasan, publica en **Heroku**.
 3. Heroku aplica las **migraciones** automáticamente (fase `release` del [`Procfile`](Procfile)).
 
-En [`deploy/`](deploy/) hay además una configuración completa con **Docker** (web, PostgreSQL, Redis, Caddy con HTTPS y copias de seguridad automáticas a R2) para un servidor propio.
-
 ---
 
 ##Estructura
@@ -194,7 +192,6 @@ foro/          Tablón, hilos, comentarios, notificaciones, reportes, tiempo rea
 usuarios/      Cuentas, perfiles, chat, seguridad, recuperación y bloqueos
 templates/     Base de páginas de error, sin conexión y piezas comunes
 static/        CSS (Tailwind), JS (htmx, carrusel, moderación, PWA, service worker), fuentes e iconos
-deploy/        Docker y scripts para servidor propio
 docs/          Capturas de este README
 ```
 

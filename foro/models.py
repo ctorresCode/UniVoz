@@ -45,8 +45,6 @@ class Hilo(models.Model):
     imagen3 = models.ImageField(upload_to='hilos/imagenes/', blank=True, null=True)
     imagen4 = models.ImageField(upload_to='hilos/imagenes/', blank=True, null=True)
     likes_count = models.IntegerField(default=0)
-
-    video = models.FileField(upload_to='hilos/videos/', blank=True, null=True)
     autor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
     universidad = models.ForeignKey(Universidad, on_delete=models.CASCADE, null=True, blank=True)
     fecha_creacion = models.DateTimeField(auto_now_add=True, db_index=True)
@@ -88,8 +86,6 @@ class RespuestaQuerySet(models.QuerySet):
 class Respuesta(models.Model):
     public_id = models.UUIDField(default=uuid.uuid4, editable=False, unique=True, db_index=True)
     contenido = models.TextField()
-    imagen = models.ImageField(upload_to='respuestas/imagenes/', blank=True, null=True)
-    video = models.FileField(upload_to='respuestas/videos/', blank=True, null=True)
     autor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
     hilo = models.ForeignKey(Hilo, on_delete=models.CASCADE, related_name='respuestas')
     respuesta_padre = models.ForeignKey('self', on_delete=models.CASCADE, null=True, blank=True, related_name='respuestas_hijas')

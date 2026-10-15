@@ -329,7 +329,7 @@ class CargarDemoTest(TestCase):
 
 class RegistrosTest(TestCase):
     def test_errores_500_salen_por_consola(self):
-        # En Vercel lo que sale por consola aparece en los logs del proyecto.
+        # En Heroku lo que sale por consola aparece en los logs (heroku logs).
         logger = logging.getLogger('django.request')
         self.assertEqual(logger.level, logging.ERROR)
         self.assertTrue(any(isinstance(h, logging.StreamHandler) for h in logger.handlers))
