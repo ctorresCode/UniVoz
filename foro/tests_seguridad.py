@@ -228,3 +228,61 @@ class FotosDelChatPrivadasTest(TestCase):
         from usuarios.almacen import almacen_privado
         for campo in ('imagen', 'imagen2', 'imagen3', 'imagen4'):
             self.assertIs(Mensaje._meta.get_field(campo).storage, almacen_privado)
+
+
+class AlertasDeModeracionTest(BaseSeguridad):
+    def setUp(self):
+        super().setUp()
+        self.jefe = UsuarioForo.objects.create_user('jefe', password='x', email='jefe@univoz.test', is_staff=True)
+        self.hilo = Hilo.objects.create(titulo='t', contenido='foto turbia', autor=self.victima)
+
+    def reportar(self, motivo, hilo=None):
+        hilo = hilo or self.hilo
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(reverse('reportar_hilo', args=[hilo.public_id]), {'motivo': motivo}, **AJAX)
+
+    def correos(self):
+        from unittest import mock
+        enviados = []
+        return mock.patch('foro.alertas.threading.Thread',
+                          side_effect=lambda target, args, daemon: mock.Mock(start=lambda: enviados.append(args))), enviados
+
+    def test_reporte_grave_avisa_al_equipo_al_instante(self):
+        parche, enviados = self.correos()
+        with parche:
+            self.reportar('sexual')
+        self.assertEqual(len(enviados), 1)
+        destinatarios, asunto, cuerpo = enviados[0]
+        self.assertEqual(destinatarios, ['jefe@univoz.test'])
+        self.assertIn('Contenido sexual', asunto)
+        self.assertIn('foto turbia', cuerpo)
+        self.assertIn('/admin/foro/reporte/', cuerpo)
+
+    def test_reporte_leve_no_avisa_al_instante(self):
+        parche, enviados = self.correos()
+        with parche:
+            self.reportar('spam')
+        self.assertEqual(enviados, [])
+
+    def test_varios_reportes_del_mismo_contenido_avisan_una_vez(self):
+        parche, enviados = self.correos()
+        with parche:
+            self.reportar('acoso')
+            self.client.force_login(self.otro)
+            self.reportar('violencia')
+        self.assertEqual(len(enviados), 1)
+
+    def test_resumen_diario(self):
+        from io import StringIO
+        from django.core import mail
+        from django.core.management import call_command
+        self.reportar('spam')
+        call_command('resumen_reportes', stdout=StringIO())
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn('1 reportes pendientes', mail.outbox[0].subject)
+        self.assertEqual(mail.outbox[0].to, ['jefe@univoz.test'])
+        mail.outbox.clear()
+        from foro.models import Reporte
+        Reporte.objects.update(estado=Reporte.RESUELTO)
+        call_command('resumen_reportes', stdout=StringIO())
+        self.assertEqual(mail.outbox, [])  # sin pendientes no molesta

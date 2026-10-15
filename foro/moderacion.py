@@ -5,6 +5,7 @@ from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
+from foro.alertas import avisar_reporte_grave
 from foro.models import Reporte
 from foro.utils import limpiar_texto
 
@@ -27,13 +28,14 @@ def crear_reporte(request, tipo, reportado, contenido='', **objeto):
     motivo, detalle = leer_motivo(request)
     try:
         with transaction.atomic():
-            Reporte.objects.create(
+            reporte = Reporte.objects.create(
                 tipo=tipo, motivo=motivo, detalle=detalle, reportante=request.user,
                 reportado=reportado, contenido_copia=contenido or '', **objeto,
             )
-        return True
     except IntegrityError:
         return False  # ya lo había reportado
+    avisar_reporte_grave(reporte)  # correo + push al equipo si es acoso, sexual, exponer o violencia
+    return True
 
 
 def reportes_validos(**objeto):
