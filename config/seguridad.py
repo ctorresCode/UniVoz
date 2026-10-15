@@ -5,6 +5,29 @@ consiguiera colar HTML. Las plantillas usan scripts y estilos en línea, por eso
 lo importante es que no se puede cargar ni enviar nada a otro dominio.
 """
 from django.conf import settings
+from django.http import HttpResponsePermanentRedirect
+
+
+class DominioPrincipalMiddleware:
+    """
+    Lleva todas las visitas al dominio principal (DOMINIO_PRINCIPAL, p. ej. univoz.com.do):
+    www.univoz.com.do y la dirección vieja de Heroku redirigen ahí conservando la ruta.
+    /salud/ no se redirige para que la vigilancia externa pueda usar cualquier dirección.
+    """
+    def __init__(self, get_response):
+        self.get_response = get_response
+        self.dominio = getattr(settings, 'DOMINIO_PRINCIPAL', '')
+
+    def __call__(self, request):
+        if self.dominio and request.path != '/salud/':
+            host = request.get_host().split(':')[0].lower()
+            if host != self.dominio:
+                destino = f'https://{self.dominio}{request.get_full_path()}'
+                respuesta = HttpResponsePermanentRedirect(destino)
+                if request.method not in ('GET', 'HEAD'):
+                    respuesta.status_code = 308  # conserva el método y los datos del formulario
+                return respuesta
+        return self.get_response(request)
 
 
 def _politica():

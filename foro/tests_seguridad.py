@@ -282,3 +282,28 @@ class AlertasDeModeracionTest(BaseSeguridad):
         Reporte.objects.update(estado=Reporte.RESUELTO)
         call_command('resumen_reportes', stdout=StringIO())
         self.assertEqual(mail.outbox, [])  # sin pendientes no molesta
+
+
+class DominioPrincipalTest(TestCase):
+    HOSTS = ['univoz.com.do', 'www.univoz.com.do', 'univoz.herokuapp.com']
+
+    def pedir(self, host, ruta='/login/?next=/x/', metodo='get'):
+        from django.test import override_settings
+        with override_settings(DOMINIO_PRINCIPAL='univoz.com.do', ALLOWED_HOSTS=self.HOSTS):
+            return getattr(Client(), metodo)(ruta, HTTP_HOST=host, secure=True)
+
+    def test_www_y_heroku_van_al_dominio_principal(self):
+        for host in ('www.univoz.com.do', 'univoz.herokuapp.com'):
+            respuesta = self.pedir(host)
+            self.assertEqual(respuesta.status_code, 301)
+            self.assertEqual(respuesta['Location'], 'https://univoz.com.do/login/?next=/x/')
+
+    def test_el_dominio_principal_no_redirige(self):
+        self.assertEqual(self.pedir('univoz.com.do').status_code, 200)
+
+    def test_post_conserva_el_metodo_y_salud_no_redirige(self):
+        self.assertEqual(self.pedir('univoz.herokuapp.com', metodo='post').status_code, 308)
+        self.assertNotIn(self.pedir('univoz.herokuapp.com', ruta='/salud/').status_code, (301, 308))
+
+    def test_sin_configurar_no_hace_nada(self):
+        self.assertEqual(self.client.get('/login/').status_code, 200)

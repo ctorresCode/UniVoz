@@ -7,7 +7,7 @@
 **El tablón de las universidades dominicanas.**
 Una red social hecha por estudiantes, para estudiantes: hilos de tu campus y de todo el país, chat, buzón de ideas y mucho más.
 
-[**🌐 Abrir UniVoz**](https://univoz-fbbed3a45d97.herokuapp.com) · [Instalar la app](#-app-instalable-pwa) · [Funciones](#-funciones) · [Instalación local](#-instalación-local)
+[**🌐 Abrir UniVoz**](https://univoz.com.do) · [Instalar la app](#-app-instalable-pwa) · [Funciones](#-funciones) · [Instalación local](#-instalación-local)
 
 ![Django](https://img.shields.io/badge/Django-5.2-0f1b3d?logo=django&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3.11-1f5bff?logo=python&logoColor=white)

@@ -31,6 +31,8 @@ if not DEBUG and not TESTING:  # los tests usan http sin TLS
 CORREO_CONTACTO = config('CORREO_CONTACTO', default='soporte.univoz@gmail.com')
 # Dirección pública del sitio (enlaces en los correos de moderación). Por defecto, el primer ALLOWED_HOSTS.
 SITIO_URL = config('SITIO_URL', default='')
+# Si se define (univoz.com.do), www y la dirección de Heroku redirigen a él.
+DOMINIO_PRINCIPAL = config('DOMINIO_PRINCIPAL', default='')
 # Correos que reciben los avisos de moderación (reportes graves y resumen diario), separados por comas.
 CORREOS_MODERACION = config('CORREOS_MODERACION', default=CORREO_CONTACTO, cast=Csv())
 # Notificaciones push (Web Push). Sin ellas la app funciona igual, solo que sin avisos. Ver foro/push.py.
@@ -57,6 +59,7 @@ if DEBUG and importlib.util.find_spec('sslserver'):  # requirements-dev.txt
     INSTALLED_APPS += ['sslserver']  
 
 MIDDLEWARE = [
+    'config.seguridad.DominioPrincipalMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'config.seguridad.PoliticaDeContenidoMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
