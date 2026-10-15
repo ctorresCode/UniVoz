@@ -4,6 +4,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login, logout, update_session_auth_hash
 from django.contrib.auth.forms import PasswordChangeForm
+from django.contrib.auth.views import LoginView
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.password_validation import validate_password
@@ -78,6 +79,20 @@ class RegistroUsuarioView(CreateView):
         login(self.request, usuario, backend='django.contrib.auth.backends.ModelBackend')
         self.request.session[SESION_CODIGO_NUEVO] = usuario.generar_codigo_recuperacion()
         return redirect('codigo_recuperacion')
+
+
+class LoginLimitadoView(LoginView):
+    """
+    Login con un tope de intentos por conexión (IP), además del bloqueo de django-axes por
+    usuario+IP. Así no se puede probar la misma contraseña contra miles de usuarios. El tope es
+    alto a propósito: en una universidad muchas personas comparten la misma IP del wifi.
+    """
+    template_name = 'usuarios/login.html'
+
+    def post(self, request, *args, **kwargs):
+        if is_ratelimited(request, group='login_ip', key=ip_key, rate='300/h', method='POST', increment=True):
+            return redirect(f"{reverse('login')}?locked=1")
+        return super().post(request, *args, **kwargs)
 
 
 @require_POST

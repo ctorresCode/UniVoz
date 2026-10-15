@@ -54,6 +54,7 @@ if DEBUG and importlib.util.find_spec('sslserver'):  # requirements-dev.txt
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'config.seguridad.PoliticaDeContenidoMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     # Comprime el HTML (~10x menos bytes). Los tokens CSRF van enmascarados por petición (anti-BREACH).
     'django.middleware.gzip.GZipMiddleware',

@@ -1,0 +1,42 @@
+"""
+Content-Security-Policy: le dice al navegador de dónde puede cargar cosas UniVoz.
+Bloquea scripts, estilos, iframes y envíos de formularios hacia webs ajenas aunque alguien
+consiguiera colar HTML. Las plantillas usan scripts y estilos en línea, por eso 'unsafe-inline';
+lo importante es que no se puede cargar ni enviar nada a otro dominio.
+"""
+from django.conf import settings
+
+
+def _politica():
+    imagenes = ["'self'", 'data:', 'blob:']
+    dominio_media = getattr(settings, 'AWS_S3_CUSTOM_DOMAIN', None)
+    if dominio_media:
+        imagenes.append(f'https://{dominio_media}')
+    directivas = {
+        'default-src': ["'self'"],
+        'script-src': ["'self'", "'unsafe-inline'"],
+        'style-src': ["'self'", "'unsafe-inline'"],
+        'img-src': imagenes,
+        'font-src': ["'self'"],
+        'connect-src': ["'self'"],
+        'worker-src': ["'self'"],
+        'manifest-src': ["'self'"],
+        'object-src': ["'none'"],
+        'base-uri': ["'self'"],
+        'form-action': ["'self'"],
+        'frame-ancestors': ["'none'"],
+    }
+    return '; '.join(f"{k} {' '.join(v)}" for k, v in directivas.items())
+
+
+class PoliticaDeContenidoMiddleware:
+    def __init__(self, get_response):
+        self.get_response = get_response
+        self.politica = _politica()
+
+    def __call__(self, request):
+        respuesta = self.get_response(request)
+        if 'Content-Security-Policy' not in respuesta:
+            respuesta['Content-Security-Policy'] = self.politica
+        respuesta.setdefault('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()')
+        return respuesta

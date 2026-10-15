@@ -1,0 +1,207 @@
+"""
+Pruebas de seguridad: un usuario intenta acceder, cambiar o borrar cosas de otro (IDOR), subir
+archivos maliciosos, saltarse la protección CSRF, redirigir a webs externas o darse permisos.
+Si alguna falla, GitHub no publica el cambio (ver .github/workflows/desplegar.yml).
+"""
+import io
+import json
+
+from django.core.cache import cache
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import Client, TestCase
+from django.urls import reverse
+from PIL import Image
+
+from foro.models import Hilo, Notificacion, Respuesta
+from usuarios.models import Mensaje, SuscripcionPush, Universidad, UsuarioForo
+
+AJAX = {'HTTP_X_REQUESTED_WITH': 'XMLHttpRequest'}
+
+
+def png():
+    b = io.BytesIO()
+    Image.new('RGB', (10, 10), 'red').save(b, 'PNG')
+    return b.getvalue()
+
+
+class BaseSeguridad(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.uni = Universidad.objects.create(nombre='UASD')
+        cls.victima = UsuarioForo.objects.create_user('victima', password='Clave-Segura-123', universidad=cls.uni)
+        cls.atacante = UsuarioForo.objects.create_user('atacante', password='Clave-Segura-123', universidad=cls.uni)
+        cls.otro = UsuarioForo.objects.create_user('otro', password='Clave-Segura-123')
+
+    def setUp(self):
+        cache.clear()
+        self.client.force_login(self.atacante)
+
+
+class AccesoAjenoTest(BaseSeguridad):
+    """El atacante intenta tocar contenido de la víctima."""
+
+    def setUp(self):
+        super().setUp()
+        self.hilo = Hilo.objects.create(titulo='t', contenido='hilo de la victima', autor=self.victima)
+        self.comentario = Respuesta.objects.create(hilo=self.hilo, autor=self.victima, contenido='comentario')
+
+    def test_no_puede_editar_ni_borrar_hilo_ajeno(self):
+        url_editar = reverse('editar_hilo', args=[self.hilo.public_id])
+        self.assertEqual(self.client.get(url_editar).status_code, 404)
+        self.client.post(url_editar, {'contenido': 'hackeado'})
+        self.client.post(reverse('eliminar_hilo', args=[self.hilo.public_id]))
+        self.hilo.refresh_from_db()
+        self.assertEqual(self.hilo.contenido, 'hilo de la victima')
+
+    def test_no_puede_borrar_comentario_ajeno(self):
+        self.client.post(reverse('eliminar_respuesta', args=[self.comentario.public_id]), **AJAX)
+        self.assertTrue(Respuesta.objects.filter(pk=self.comentario.pk).exists())
+
+    def test_editar_perfil_de_otro_solo_edita_el_propio(self):
+        self.client.post(reverse('editar_perfil', args=['victima']), {'username': 'victima_hackeada', 'descripcion': 'x'})
+        self.victima.refresh_from_db()
+        self.assertEqual(self.victima.username, 'victima')
+
+    def test_no_se_puede_dar_permisos_de_admin(self):
+        self.client.post(reverse('editar_perfil', args=['atacante']),
+                         {'username': 'atacante', 'descripcion': '', 'is_staff': 'on', 'is_superuser': 'on'})
+        self.atacante.refresh_from_db()
+        self.assertFalse(self.atacante.is_staff or self.atacante.is_superuser)
+
+    def test_no_ve_notificaciones_ajenas(self):
+        notif = Notificacion.objects.create(destinatario=self.victima, tipo='seguidor')
+        self.assertEqual(self.client.get(reverse('obtener_tarjeta_notificacion', args=[notif.id])).status_code, 404)
+
+    def test_no_lee_ni_reporta_mensajes_ajenos(self):
+        privado = Mensaje.objects.create(remitente=self.victima, destinatario=self.otro, contenido='muy privado')
+        self.assertNotContains(self.client.get(reverse('chat_usuario', args=['otro'])), 'muy privado')
+        self.assertNotContains(self.client.get(reverse('chat_usuario', args=['victima'])), 'muy privado')
+        self.assertEqual(self.client.post(reverse('reportar_mensaje', args=[privado.id]), **AJAX).status_code, 404)
+
+    def test_no_escribe_a_quien_no_lo_sigue_de_vuelta(self):
+        r = self.client.post(reverse('chat_usuario', args=['victima']), {'contenido': 'spam'}, **AJAX)
+        self.assertEqual(r.status_code, 403)
+        self.assertFalse(Mensaje.objects.filter(contenido='spam').exists())
+
+    def test_no_responde_citando_mensajes_de_otra_conversacion(self):
+        for a, b in ((self.atacante, self.victima), (self.victima, self.atacante)):
+            a.seguidos.add(b)
+        ajeno = Mensaje.objects.create(remitente=self.otro, destinatario=self.victima, contenido='de otra charla')
+        self.client.post(reverse('chat_usuario', args=['victima']),
+                         {'contenido': 'hola', 'mensaje_respondido_id': ajeno.id}, **AJAX)
+        self.assertIsNone(Mensaje.objects.get(contenido='hola').mensaje_respondido)
+
+    def test_no_borra_suscripciones_push_ajenas(self):
+        SuscripcionPush.objects.create(usuario=self.victima, endpoint='https://push.example/v', p256dh='k', auth='a')
+        self.client.post('/push/desuscribir/', json.dumps({'endpoint': 'https://push.example/v'}),
+                         content_type='application/json')
+        self.assertTrue(SuscripcionPush.objects.filter(usuario=self.victima).exists())
+
+    def test_hilo_oculto_no_se_ve_por_ninguna_via(self):
+        Hilo.objects.filter(pk=self.hilo.pk).update(activo=False)
+        self.assertEqual(self.client.get(reverse('detalle_hilo', args=[self.hilo.public_id])).status_code, 404)
+        self.assertEqual(self.client.get(reverse('obtener_tarjeta_hilo', args=[self.hilo.id])).status_code, 404)
+        self.assertEqual(self.client.get(reverse('detalle_respuesta', args=[self.comentario.public_id])).status_code, 404)
+
+
+class ArchivosMaliciososTest(BaseSeguridad):
+    def subir(self, nombre, contenido, tipo):
+        return self.client.post(reverse('actualizar_avatar'),
+                                {'avatar': SimpleUploadedFile(nombre, contenido, content_type=tipo)})
+
+    def test_rechaza_lo_que_no_es_imagen(self):
+        for nombre, contenido, tipo in (
+            ('x.svg', b'<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>', 'image/svg+xml'),
+            ('x.html', b'<script>alert(1)</script>', 'text/html'),
+            ('x.png', b'<?php system($_GET["c"]); ?>', 'image/png'),  # disfrazado de PNG
+            ('x.png', b'MZ\x90\x00' + b'\x00' * 100, 'image/png'),    # ejecutable disfrazado
+        ):
+            self.assertEqual(self.subir(nombre, contenido, tipo).status_code, 400, nombre)
+        self.atacante.refresh_from_db()
+        self.assertFalse(self.atacante.avatar)
+
+    def test_imagen_con_codigo_pegado_se_reescribe_limpia(self):
+        # Polyglot: PNG válido + script al final. Se re-codifica, así que el script desaparece.
+        self.assertEqual(self.subir('p.png', png() + b'<script>alert(1)</script>', 'image/png').status_code, 200)
+        self.atacante.refresh_from_db()
+        with self.atacante.avatar.open('rb') as f:
+            self.assertNotIn(b'<script>', f.read())
+        self.assertFalse(self.atacante.avatar.name.endswith(('.png.html', '.svg', '.html')))
+
+
+class CsrfYRedireccionesTest(BaseSeguridad):
+    def test_acciones_sin_token_csrf_se_rechazan(self):
+        hilo = Hilo.objects.create(titulo='t', contenido='c', autor=self.victima)
+        sin_csrf = Client(enforce_csrf_checks=True)
+        sin_csrf.force_login(self.atacante)
+        for url in (reverse('boton_like', args=[hilo.id]), reverse('seguir_usuario', args=['victima']),
+                    reverse('logout'), reverse('bloquear_usuario', args=['victima'])):
+            self.assertEqual(sin_csrf.post(url).status_code, 403, url)
+        self.assertFalse(hilo.likes.exists())
+
+    def test_logout_no_funciona_por_get(self):
+        self.assertEqual(self.client.get(reverse('logout')).status_code, 405)
+
+    def test_login_no_redirige_a_webs_externas(self):
+        self.client.logout()
+        for destino in ('https://malicioso.com', '//malicioso.com', '/\\malicioso.com'):
+            r = self.client.post(reverse('login') + '?next=' + destino,
+                                 {'username': 'atacante', 'password': 'Clave-Segura-123'})
+            self.assertNotIn('malicioso', r.get('Location', ''), destino)
+
+    def test_referer_externo_no_se_usa_para_redirigir(self):
+        hilo = Hilo.objects.create(titulo='t', contenido='c', autor=self.victima)
+        r = self.client.post(reverse('boton_like', args=[hilo.id]), HTTP_REFERER='https://malicioso.com/x')
+        self.assertNotIn('malicioso', r.get('Location', ''))
+
+
+class ContrasenasYCuentasTest(BaseSeguridad):
+    def test_registro_rechaza_contrasenas_debiles(self):
+        self.client.logout()
+        for debil in ('12345678', 'password', 'univoz'):
+            self.client.post(reverse('registro'), {
+                'username': 'nuevo', 'universidad': self.uni.id, 'password1': debil, 'password2': debil,
+                'mayor_edad': 'on', 'consentimiento': 'on'})
+        self.assertFalse(UsuarioForo.objects.filter(username='nuevo').exists())
+
+    def test_contrasenas_guardadas_con_hash(self):
+        self.assertNotIn('Clave-Segura-123', self.victima.password)
+        self.assertTrue(self.victima.password.startswith(('pbkdf2_', 'argon2', 'bcrypt', 'md5')))
+
+    def test_cuenta_suspendida_no_puede_entrar(self):
+        UsuarioForo.objects.filter(pk=self.victima.pk).update(is_active=False)
+        c = Client()
+        c.post(reverse('login'), {'username': 'victima', 'password': 'Clave-Segura-123'})
+        self.assertEqual(c.get(reverse('inicio')).status_code, 302)
+
+    def test_recuperacion_no_revela_si_el_usuario_existe(self):
+        self.client.logout()
+        r1 = self.client.post(reverse('recuperar_con_codigo'), {'username': 'victima', 'codigo': 'AAAA-BBBB-CCCC-DDDD'})
+        r2 = self.client.post(reverse('recuperar_con_codigo'), {'username': 'no_existe', 'codigo': 'AAAA-BBBB-CCCC-DDDD'})
+        self.assertEqual(r1.status_code, r2.status_code)
+        self.assertContains(r1, 'El usuario o el código no son correctos.')
+        self.assertContains(r2, 'El usuario o el código no son correctos.')
+
+    def test_html_en_nombres_y_textos_se_escapa(self):
+        Hilo.objects.create(titulo='t', contenido='<img src=x onerror=alert(1)>', autor=self.victima)
+        html = self.client.get(reverse('inicio')).content.decode()
+        self.assertNotIn('<img src=x onerror=alert(1)>', html)
+        self.assertIn('&lt;img src=x onerror=alert(1)&gt;', html)
+
+
+class CabecerasYLimitesTest(BaseSeguridad):
+    def test_politica_de_contenido_y_permisos(self):
+        r = self.client.get(reverse('inicio'))
+        csp = r['Content-Security-Policy']
+        for regla in ("default-src 'self'", "frame-ancestors 'none'", "form-action 'self'", "object-src 'none'"):
+            self.assertIn(regla, csp)
+        self.assertIn('camera=()', r['Permissions-Policy'])
+        self.assertEqual(r['X-Frame-Options'], 'DENY')
+
+    def test_tope_de_intentos_de_login_por_conexion(self):
+        self.client.logout()
+        from unittest import mock
+        with mock.patch('usuarios.views.is_ratelimited', return_value=True):
+            r = self.client.post(reverse('login'), {'username': 'victima', 'password': 'Clave-Segura-123'})
+        self.assertIn('locked=1', r['Location'])
+        self.assertNotIn('_auth_user_id', self.client.session)

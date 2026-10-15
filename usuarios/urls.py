@@ -1,4 +1,3 @@
-from django.contrib.auth.views import LoginView
 from django.urls import path
 
 from usuarios.views import (
@@ -14,6 +13,7 @@ from usuarios.views import (
     logout_view,
     nueva_password, 
     seguir_usuario,
+    LoginLimitadoView,
     bloquear_usuario,
     reportar_usuario,
     reportar_mensaje,
@@ -26,7 +26,7 @@ from usuarios.views import (
 
 urlpatterns = [
     path('registro/', RegistroUsuarioView.as_view(), name='registro' ),
-    path('login/', LoginView.as_view(template_name='usuarios/login.html'), name='login' ),
+    path('login/', LoginLimitadoView.as_view(), name='login'),
     path('logout/', logout_view, name='logout' ),
 
     #urls del perfil del usuario
