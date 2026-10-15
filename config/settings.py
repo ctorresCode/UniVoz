@@ -31,6 +31,8 @@ if not DEBUG and not TESTING:  # los tests usan http sin TLS
 CORREO_CONTACTO = config('CORREO_CONTACTO', default='soporte.univoz@gmail.com')
 # Dirección pública del sitio (enlaces en los correos de moderación). Por defecto, el primer ALLOWED_HOSTS.
 SITIO_URL = config('SITIO_URL', default='')
+# Correos que reciben los avisos de moderación (reportes graves y resumen diario), separados por comas.
+CORREOS_MODERACION = config('CORREOS_MODERACION', default=CORREO_CONTACTO, cast=Csv())
 # Notificaciones push (Web Push). Sin ellas la app funciona igual, solo que sin avisos. Ver foro/push.py.
 VAPID_PUBLIC_KEY = config('VAPID_PUBLIC_KEY', default='')
 VAPID_PRIVATE_KEY = config('VAPID_PRIVATE_KEY', default='')

@@ -1,5 +1,6 @@
 """
-Avisos de moderación para el equipo (usuarios con is_staff activos y con correo).
+Avisos de moderación: correo a CORREOS_MODERACION (soporte.univoz@gmail.com) y notificación
+push a los usuarios del equipo (is_staff activos).
 
   * Reporte GRAVE (acoso, contenido sexual, exponer a alguien, violencia): correo + notificación
     push al instante. Si el mismo contenido recibe varios reportes seguidos, se avisa una vez cada
@@ -29,6 +30,11 @@ def equipo_de_moderacion():
     return list(UsuarioForo.objects.filter(is_staff=True, is_active=True))
 
 
+def correos_de_moderacion():
+    """A dónde van los correos de moderación (CORREOS_MODERACION; por defecto el de soporte)."""
+    return [c.strip() for c in getattr(settings, 'CORREOS_MODERACION', []) if c.strip()]
+
+
 def url_del_sitio(ruta):
     base = getattr(settings, 'SITIO_URL', '') or f"https://{settings.ALLOWED_HOSTS[0]}"
     return base.rstrip('/') + ruta
@@ -55,9 +61,7 @@ def avisar_reporte_grave(reporte):
 
     def lanzar():
         from foro.push import avisar
-        equipo = equipo_de_moderacion()
-        if not equipo:
-            return
+        equipo = equipo_de_moderacion()  # reciben el push
         enlace = url_del_sitio(reverse('admin:foro_reporte_change', args=[reporte.pk]))
         motivo = reporte.get_motivo_display()
         reportado = reporte.reportado.username if reporte.reportado else '(desconocido)'
@@ -71,7 +75,7 @@ def avisar_reporte_grave(reporte):
             f'Detalle del que reporta: {reporte.detalle or "-"}\n\n'
             f'Revisarlo ahora: {enlace}\n'
         )
-        correos = [u.email for u in equipo if u.email]
+        correos = correos_de_moderacion()
         if correos:
             threading.Thread(
                 target=_enviar_correos, args=(correos, f'⚠️ Reporte grave: {motivo} ({reportado})', cuerpo),

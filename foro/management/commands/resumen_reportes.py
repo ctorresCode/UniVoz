@@ -15,7 +15,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.text import Truncator
 
-from foro.alertas import MOTIVOS_GRAVES, equipo_de_moderacion, url_del_sitio
+from foro.alertas import MOTIVOS_GRAVES, correos_de_moderacion, url_del_sitio
 from foro.models import Reporte
 
 
@@ -27,9 +27,9 @@ class Command(BaseCommand):
         if not pendientes:
             self.stdout.write('Sin reportes pendientes: no se envía nada.')
             return
-        correos = [u.email for u in equipo_de_moderacion() if u.email]
+        correos = correos_de_moderacion()
         if not correos:
-            self.stdout.write(self.style.WARNING('No hay nadie del equipo con correo.'))
+            self.stdout.write(self.style.WARNING('CORREOS_MODERACION está vacío.'))
             return
 
         hace_un_dia = timezone.now() - timedelta(days=1)

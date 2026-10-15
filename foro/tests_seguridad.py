@@ -253,7 +253,7 @@ class AlertasDeModeracionTest(BaseSeguridad):
             self.reportar('sexual')
         self.assertEqual(len(enviados), 1)
         destinatarios, asunto, cuerpo = enviados[0]
-        self.assertEqual(destinatarios, ['jefe@univoz.test'])
+        self.assertEqual(destinatarios, ['soporte.univoz@gmail.com'])
         self.assertIn('Contenido sexual', asunto)
         self.assertIn('foto turbia', cuerpo)
         self.assertIn('/admin/foro/reporte/', cuerpo)
@@ -280,7 +280,7 @@ class AlertasDeModeracionTest(BaseSeguridad):
         call_command('resumen_reportes', stdout=StringIO())
         self.assertEqual(len(mail.outbox), 1)
         self.assertIn('1 reportes pendientes', mail.outbox[0].subject)
-        self.assertEqual(mail.outbox[0].to, ['jefe@univoz.test'])
+        self.assertEqual(mail.outbox[0].to, ['soporte.univoz@gmail.com'])
         mail.outbox.clear()
         from foro.models import Reporte
         Reporte.objects.update(estado=Reporte.RESUELTO)
