@@ -218,3 +218,13 @@ class EnlaceDeNotificacionesTest(BaseMejorasTest):
         hilo = Hilo.objects.create(titulo='t', contenido='c', autor=self.ana)
         hilo.likes.add(self.bob)
         self.assertEqual(Notificacion.objects.get(tipo='like_hilo').url(), reverse('detalle_hilo', args=[hilo.public_id]))
+
+
+@override_settings(VAPID_PUBLIC_KEY='publica', VAPID_PRIVATE_KEY='privada')
+class PrioridadPushTest(BaseMejorasTest):
+    def test_los_avisos_salen_con_prioridad_alta(self):
+        from unittest import mock
+        from foro.push import _enviar
+        with mock.patch('pywebpush.webpush') as webpush:
+            _enviar([{'endpoint': 'https://push.example/x', 'p256dh': 'k', 'auth': 'a'}], {'titulo': 't'})
+        self.assertEqual(webpush.call_args.kwargs['headers'], {'Urgency': 'high'})

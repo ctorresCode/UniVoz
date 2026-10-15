@@ -39,6 +39,9 @@ def _enviar(suscripciones, datos):
                 vapid_claims={'sub': f'mailto:{settings.CORREO_CONTACTO}'},
                 ttl=24 * 3600,
                 timeout=10,
+                # Prioridad alta: Android entrega el aviso al momento aunque el teléfono esté en reposo
+                # y la app cerrada (con "normal" lo retiene hasta que se despierta, para ahorrar batería).
+                headers={'Urgency': 'high'},
             )
         except WebPushException as e:
             codigo = getattr(e.response, 'status_code', None)
