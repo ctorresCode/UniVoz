@@ -103,6 +103,10 @@
     return c;
   }
 
+  function colorTema(variable, respaldo) {
+    return getComputedStyle(document.documentElement).getPropertyValue(variable).trim() || respaldo;
+  }
+
   function colorContraste(color) {
     var n = parseInt(color.slice(1), 16);
     var luz = 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255);
@@ -204,13 +208,13 @@
 
     var raiz = el(
       (dentroDe
-        ? '<div class="absolute inset-0 z-40 flex select-none bg-noche/60 p-2 sm:p-3">' +
-          '<div data-tarjeta class="flex min-h-0 w-full flex-col overflow-hidden rounded-2xl border-2 border-tinta bg-noche text-white shadow-[4px_4px_0_var(--color-sombra)]" role="dialog" aria-modal="true" aria-label="Editor de fotos" style="opacity:0;transform:scale(.97);transition:opacity .15s ease,transform .15s ease">'
-        : '<div class="fixed inset-0 z-[100000] flex select-none bg-noche"><div data-tarjeta class="flex min-h-0 w-full flex-col text-white" role="dialog" aria-modal="true" aria-label="Editor de fotos">') +
+        ? '<div class="absolute inset-0 z-40 flex select-none bg-noche/45 p-2 sm:p-3">' +
+          '<div data-tarjeta class="flex min-h-0 w-full flex-col overflow-hidden rounded-2xl border-2 border-tinta bg-papel text-tinta shadow-[4px_4px_0_var(--color-sombra)]" role="dialog" aria-modal="true" aria-label="Editor de fotos" style="opacity:0;transform:scale(.97);transition:opacity .15s ease,transform .15s ease">'
+        : '<div class="fixed inset-0 z-[100000] flex select-none bg-papel"><div data-tarjeta class="flex min-h-0 w-full flex-col text-tinta" role="dialog" aria-modal="true" aria-label="Editor de fotos">') +
         '<div class="flex items-center gap-2 px-3 py-3">' +
-          '<button type="button" data-editor-accion="cancelar" class="rounded-full px-3 py-2 text-sm font-extrabold hover:bg-white/10">Cancelar</button>' +
+          '<button type="button" data-editor-accion="cancelar" class="rounded-full px-3 py-2 text-sm font-extrabold hover:bg-tinta/10">Cancelar</button>' +
           '<span class="min-w-0 flex-1 truncate text-center text-sm font-extrabold">' + (modo === 'sticker' ? 'Sticker' : 'Editar foto') + '</span>' +
-          '<button type="button" data-editor-accion="deshacer" class="rounded-full p-2 hover:bg-white/10 disabled:opacity-30" aria-label="Deshacer" title="Deshacer">' +
+          '<button type="button" data-editor-accion="deshacer" class="rounded-full p-2 hover:bg-tinta/10 disabled:opacity-30" aria-label="Deshacer" title="Deshacer">' +
             '<svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg>' +
           '</button>' +
           '<button type="button" data-editor-accion="listo" class="uv-btn uv-btn-azul uv-btn-sm">' + (modo === 'sticker' ? 'Guardar' : 'Listo') + '</button>' +
@@ -233,7 +237,8 @@
     var ctx = canvas.getContext('2d');
     if (modo === 'sticker') {
       // Cuadritos debajo: así se ve qué partes del sticker quedan transparentes.
-      canvas.style.background = 'repeating-conic-gradient(#3a4570 0% 25%, #263056 0% 50%) 50% / 18px 18px';
+      var oscuro = document.documentElement.dataset.tema === 'oscuro';
+      canvas.style.background = 'repeating-conic-gradient(' + (oscuro ? '#3a4570 0% 25%, #263056' : '#e4dccb 0% 25%, #ffffff') + ' 0% 50%) 50% / 18px 18px';
     }
     var escenario = $('[data-escenario]');
     var cajaRecorte = $('[data-recorte]');
@@ -246,7 +251,7 @@
       : [['recortar', 'Recortar'], ['dibujar', 'Dibujar'], ['texto', 'Texto'], ['filtros', 'Filtros']];
     herramientas.forEach(function (h) {
       barra.appendChild(el(
-        '<button type="button" data-herramienta="' + h[0] + '" class="flex min-w-[64px] flex-col items-center gap-1 rounded-2xl px-2 py-2 text-[11px] font-extrabold text-white/70">' +
+        '<button type="button" data-herramienta="' + h[0] + '" class="flex min-w-[64px] flex-col items-center gap-1 rounded-2xl px-2 py-2 text-[11px] font-extrabold text-tinta-suave">' +
           icono(h[0]) + '<span>' + h[1] + '</span></button>'
       ));
     });
@@ -294,7 +299,7 @@
             ctx.save();
             ctx.setLineDash([6, 5]);
             ctx.lineWidth = 2;
-            ctx.strokeStyle = '#ffffff';
+            ctx.strokeStyle = colorTema('--color-tinta', '#0f1b3d');
             ctx.strokeRect(c.x, c.y, c.w, c.h);
             ctx.restore();
           }
@@ -494,13 +499,13 @@
       return '<div class="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">' + COLORES.map(function (c) {
         var activo = c === color;
         return '<button type="button" data-color="' + c + '" aria-label="Color" class="h-7 w-7 rounded-full border-2 sm:h-8 sm:w-8 ' +
-          (activo ? 'border-white ring-2 ring-white ring-offset-2 ring-offset-noche' : 'border-white/40') + '" style="background:' + c + '"></button>';
+          (activo ? 'border-tinta ring-2 ring-tinta ring-offset-2 ring-offset-papel' : 'border-tinta/25') + '" style="background:' + c + '"></button>';
       }).join('') + '</div>';
     }
 
     function deslizador(nombre, etiqueta, valor, min, max, paso) {
-      return '<label class="flex items-center gap-3 text-xs font-extrabold text-white/80"><span class="w-20 shrink-0">' + etiqueta + '</span>' +
-        '<input type="range" data-rango="' + nombre + '" min="' + min + '" max="' + max + '" step="' + (paso || 1) + '" value="' + valor + '" class="flex-1 accent-[#ffd23f]"></label>';
+      return '<label class="flex items-center gap-3 text-xs font-extrabold text-tinta-suave"><span class="w-20 shrink-0">' + etiqueta + '</span>' +
+        '<input type="range" data-rango="' + nombre + '" min="' + min + '" max="' + max + '" step="' + (paso || 1) + '" value="' + valor + '" class="flex-1 accent-azul"></label>';
     }
 
     function mostrarPanel() {
@@ -508,35 +513,35 @@
       if (herramienta === 'recortar') {
         var opcionesProp = modo === 'sticker' ? [] : [[0, 'Libre'], [1, '1:1'], [4 / 3, '4:3'], [16 / 9, '16:9']];
         html = '<div class="flex flex-wrap items-center justify-center gap-2">' +
-          '<button type="button" data-girar class="flex items-center gap-1.5 rounded-full border-2 border-white/40 px-3 py-1.5 text-xs font-extrabold">' +
+          '<button type="button" data-girar class="flex items-center gap-1.5 rounded-full border-2 border-tinta/25 px-3 py-1.5 text-xs font-extrabold">' +
             '<svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 12a9 9 0 11-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>Girar</button>' +
           opcionesProp.map(function (o) {
             var activo = Math.abs(o[0] - proporcion) < 0.001;
             return '<button type="button" data-proporcion="' + o[0] + '" class="rounded-full border-2 px-3 py-1.5 text-xs font-extrabold ' +
-              (activo ? 'border-sol bg-sol text-noche' : 'border-white/40') + '">' + o[1] + '</button>';
+              (activo ? 'border-sol bg-sol text-noche' : 'border-tinta/25') + '">' + o[1] + '</button>';
           }).join('') +
           '<button type="button" data-aplicar-recorte class="rounded-full border-2 border-sol bg-sol px-3 py-1.5 text-xs font-extrabold text-noche">Aplicar</button>' +
         '</div>';
       } else if (herramienta === 'dibujar') {
         html = filaColores() + '<div class="mx-auto mt-3 max-w-sm">' + deslizador('grosor', 'Grosor', Math.round(grosor * 1000), 3, 60) + '</div>';
       } else if (herramienta === 'borrador') {
-        html = '<p class="text-center text-xs font-bold text-white/70">Pasa el dedo por lo que quieras quitar del sticker.</p>' +
+        html = '<p class="text-center text-xs font-bold text-tinta-suave">Pasa el dedo por lo que quieras quitar del sticker.</p>' +
           '<div class="mx-auto mt-2 max-w-sm">' + deslizador('grosor-borrador', 'Tamaño', Math.round(grosorBorrador * 1000), 10, 150) + '</div>';
       } else if (herramienta === 'texto') {
         html = '<div class="mx-auto flex max-w-md items-center gap-2">' +
-            '<input type="text" data-texto maxlength="60" placeholder="Escribe aquí…" autocomplete="off" class="min-w-0 flex-1 rounded-full border-2 border-white/40 bg-white/10 px-4 py-2 text-sm font-bold text-white placeholder-white/50 outline-none focus:border-sol focus:ring-0">' +
+            '<input type="text" data-texto maxlength="60" placeholder="Escribe aquí…" autocomplete="off" class="min-w-0 flex-1 rounded-full border-2 border-tinta/25 bg-tinta/10 px-4 py-2 text-sm font-bold text-tinta placeholder-tinta/50 outline-none focus:border-azul focus:ring-0">' +
             (textoSel
               ? '<button type="button" data-borrar-texto class="rounded-full border-2 border-coral px-3 py-2 text-xs font-extrabold text-coral">Quitar</button>'
               : '<button type="button" data-anadir-texto class="rounded-full border-2 border-sol bg-sol px-3 py-2 text-xs font-extrabold text-noche">Añadir</button>') +
           '</div>' +
           '<div class="mt-3">' + filaColores() + '</div>' +
           (textoSel ? '<div class="mx-auto mt-3 max-w-sm">' + deslizador('tam-texto', 'Tamaño', Math.round(textoSel.tam * 1000), 30, 250) + '</div>' : '') +
-          '<p class="mt-2 text-center text-[11px] font-bold text-white/50">' + (textoSel ? 'Arrastra el texto para moverlo.' : 'Toca un texto para editarlo o moverlo.') + '</p>';
+          '<p class="mt-2 text-center text-[11px] font-bold text-tinta-suave">' + (textoSel ? 'Arrastra el texto para moverlo.' : 'Toca un texto para editarlo o moverlo.') + '</p>';
       } else if (herramienta === 'filtros') {
         html = '<div class="flex gap-2 overflow-x-auto pb-2" style="scrollbar-width:none">' + PRESETS.map(function (p) {
             var activo = filtro.preset === p[0];
             return '<button type="button" data-preset="' + p[0] + '" class="shrink-0 rounded-full border-2 px-3 py-1.5 text-xs font-extrabold ' +
-              (activo ? 'border-sol bg-sol text-noche' : 'border-white/40') + '">' + p[1] + '</button>';
+              (activo ? 'border-sol bg-sol text-noche' : 'border-tinta/25') + '">' + p[1] + '</button>';
           }).join('') + '</div>' +
           '<div class="mx-auto mt-2 grid max-w-sm gap-2">' +
             deslizador('brillo', 'Brillo', filtro.brillo, -100, 100) +
@@ -560,9 +565,9 @@
       herramienta = nombre;
       barra.querySelectorAll('[data-herramienta]').forEach(function (b) {
         var activo = b.dataset.herramienta === nombre;
-        b.classList.toggle('bg-white/15', activo);
-        b.classList.toggle('text-sol', activo);
-        b.classList.toggle('text-white/70', !activo);
+        b.classList.toggle('bg-azul-claro', activo);
+        b.classList.toggle('text-azul', activo);
+        b.classList.toggle('text-tinta-suave', !activo);
       });
       if (nombre === 'recortar') entrarRecorte();
       mostrarPanel();
