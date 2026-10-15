@@ -17,9 +17,18 @@
             <p class="text-xs font-bold text-tinta/70">Chatea con quien te sigue de vuelta</p>
         </div>
 
+        {% if amigos %}
+            <div class="relative border-b-2 border-tinta bg-superficie p-3" role="search">
+                <svg class="pointer-events-none absolute left-6 top-1/2 h-4 w-4 -translate-y-1/2 text-tinta-suave" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.2-5.2M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z"/></svg>
+                <label for="buscar-chats" class="sr-only">Buscar chats</label>
+                <input type="search" id="buscar-chats" placeholder="Buscar chat…" autocomplete="off"
+                       class="uv-input rounded-full py-2.5 pl-10 pr-4 text-sm">
+            </div>
+        {% endif %}
+
         <div id="lista-amigos-sidebar" class="flex-1 overflow-y-auto p-2">
             {% for amigo in amigos %}
-                <a href="{% url 'chat_usuario' amigo.username %}"
+                <a href="{% url 'chat_usuario' amigo.username %}" data-chat-nombre="{{ amigo.username|lower }}"
                    class="mb-1 flex items-center gap-3 rounded-2xl border-2 p-2.5 transition-colors {% if chat_activo.username == amigo.username %}border-tinta bg-azul-claro{% else %}border-transparent hover:border-tinta hover:bg-papel{% endif %}">
                     <span class="relative">
                         <span class="uv-avatar h-12 w-12 text-lg">
@@ -44,6 +53,7 @@
                     <a href="{% url 'explorar' %}" class="uv-btn uv-btn-sm mt-4">Buscar compañeros</a>
                 </div>
             {% endfor %}
+            <p id="chats-sin-resultados" class="hidden px-4 py-10 text-center text-sm font-bold text-tinta-suave">Ningún chat coincide con tu búsqueda.</p>
         </div>
     </section>
 
@@ -446,7 +456,10 @@ window.UNIVOZ_INTERVALO_ESTADO = 4000;
 
             const newSidebar = doc.getElementById('lista-amigos-sidebar');
             const currentSidebar = document.getElementById('lista-amigos-sidebar');
-            if (newSidebar && currentSidebar) currentSidebar.innerHTML = newSidebar.innerHTML;
+            if (newSidebar && currentSidebar) {
+                currentSidebar.innerHTML = newSidebar.innerHTML;
+                filtrarChats();
+            }
         } catch (error) {
             console.error('Error en chat en vivo:', error);
         }
@@ -458,5 +471,23 @@ window.UNIVOZ_INTERVALO_ESTADO = 4000;
         ultimoMensajeId = id;
     });
 })();
+</script>
+<script>
+    // Buscador de chats: filtra la lista al escribir (sin recargar la página).
+    function filtrarChats() {
+        const caja = document.getElementById('buscar-chats');
+        if (!caja) return;
+        const texto = caja.value.trim().toLowerCase().replace(/^@/, '');
+        let visibles = 0;
+        document.querySelectorAll('#lista-amigos-sidebar [data-chat-nombre]').forEach(function (chat) {
+            const coincide = chat.dataset.chatNombre.includes(texto);
+            chat.classList.toggle('hidden', !coincide);
+            chat.classList.toggle('flex', coincide);
+            if (coincide) visibles++;
+        });
+        const vacio = document.getElementById('chats-sin-resultados');
+        if (vacio) vacio.classList.toggle('hidden', visibles > 0);
+    }
+    document.getElementById('buscar-chats')?.addEventListener('input', filtrarChats);
 </script>
 {% endblock %}

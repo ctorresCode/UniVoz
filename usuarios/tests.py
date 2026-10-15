@@ -193,6 +193,13 @@ class ChatTest(BaseUsuariosTest):
         self.assertEqual(Mensaje.objects.count(), 2)
         self.assertEqual(self.client.post(url, {'contenido': ''}).status_code, 400)
 
+    def test_buscador_de_chats(self):
+        respuesta = self.client.get(reverse('bandeja_mensajes'))
+        self.assertContains(respuesta, 'id="buscar-chats"')
+        self.assertContains(respuesta, 'data-chat-nombre="bob"')
+        self.client.force_login(self.eve)  # sin amigos no hay nada que buscar
+        self.assertNotContains(self.client.get(reverse('bandeja_mensajes')), 'id="buscar-chats"')
+
     def test_no_amigos_no_pueden_escribir(self):
         self.client.force_login(self.eve)
         respuesta = self.client.post(reverse('chat_usuario', args=['bob']), {'contenido': 'spam'})
