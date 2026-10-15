@@ -4,6 +4,9 @@
  *   const archivo = await EditorFotos.abrir(file, { modo: 'foto' });     // File editado o null si se cancela
  *   const sticker = await EditorFotos.abrir(file, { modo: 'sticker' });  // WebP/PNG cuadrado de 512 px
  *
+ * Con { dentroDe: elemento } se abre como ventana dentro de ese elemento (p. ej. el recuadro del
+ * chat, que debe tener position: relative); sin él, ocupa toda la pantalla.
+ *
  * Herramientas: recortar y girar, dibujar, texto, filtros y (en modo sticker) borrador, que deja
  * transparente lo que se pinta. Todo ocurre en el navegador: al servidor solo llega el resultado.
  *
@@ -175,14 +178,14 @@
     opciones = opciones || {};
     var modo = opciones.modo === 'sticker' ? 'sticker' : 'foto';
     return new Promise(function (resolver) {
-      iniciar(archivo, modo, resolver).catch(function () {
+      iniciar(archivo, modo, resolver, opciones.dentroDe || null).catch(function () {
         if (window.mostrarToast) mostrarToast('No se pudo abrir la imagen en el editor.', 'error');
         resolver(null);
       });
     });
   }
 
-  async function iniciar(archivo, modo, resolver) {
+  async function iniciar(archivo, modo, resolver, dentroDe) {
     var base = await cargarImagen(archivo, MAX_LADO[modo]);
     // La fuente de los textos debe estar cargada antes de pintarlos en el lienzo.
     if (document.fonts && document.fonts.load) { try { await document.fonts.load('800 40px "Bricolage Grotesque"'); } catch (e) { /* se usa la de respaldo */ } }
@@ -200,10 +203,13 @@
     var previa = null, previaFiltrada = null, vistaPlana = null;
 
     var raiz = el(
-      '<div class="fixed inset-0 z-[100000] flex select-none flex-col bg-noche text-white" role="dialog" aria-modal="true" aria-label="Editor de fotos">' +
+      (dentroDe
+        ? '<div class="absolute inset-0 z-40 flex select-none bg-noche/60 p-2 sm:p-3">' +
+          '<div data-tarjeta class="flex min-h-0 w-full flex-col overflow-hidden rounded-2xl border-2 border-tinta bg-noche text-white shadow-[4px_4px_0_var(--color-sombra)]" role="dialog" aria-modal="true" aria-label="Editor de fotos" style="opacity:0;transform:scale(.97);transition:opacity .15s ease,transform .15s ease">'
+        : '<div class="fixed inset-0 z-[100000] flex select-none bg-noche"><div data-tarjeta class="flex min-h-0 w-full flex-col text-white" role="dialog" aria-modal="true" aria-label="Editor de fotos">') +
         '<div class="flex items-center gap-2 px-3 py-3">' +
           '<button type="button" data-editor-accion="cancelar" class="rounded-full px-3 py-2 text-sm font-extrabold hover:bg-white/10">Cancelar</button>' +
-          '<span class="flex-1 text-center text-sm font-extrabold">' + (modo === 'sticker' ? 'Crear sticker' : 'Editar foto') + '</span>' +
+          '<span class="min-w-0 flex-1 truncate text-center text-sm font-extrabold">' + (modo === 'sticker' ? 'Sticker' : 'Editar foto') + '</span>' +
           '<button type="button" data-editor-accion="deshacer" class="rounded-full p-2 hover:bg-white/10 disabled:opacity-30" aria-label="Deshacer" title="Deshacer">' +
             '<svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg>' +
           '</button>' +
@@ -220,7 +226,7 @@
         '</div>' +
         '<div data-panel class="min-h-[64px] px-3 pt-3"></div>' +
         '<div data-herramientas class="flex justify-center gap-1 px-2 pb-[max(env(safe-area-inset-bottom),12px)] pt-2"></div>' +
-      '</div>'
+      '</div></div>'
     );
     var $ = function (sel) { return raiz.querySelector(sel); };
     var canvas = $('[data-lienzo]');
@@ -245,15 +251,19 @@
       ));
     });
 
-    document.body.appendChild(raiz);
+    (dentroDe || document.body).appendChild(raiz);
     var overflowAnterior = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    if (!dentroDe) document.body.style.overflow = 'hidden';
+    var tarjeta = $('[data-tarjeta]');
+    requestAnimationFrame(function () { tarjeta.style.opacity = '1'; tarjeta.style.transform = 'none'; });
+    // El recuadro de recorte se coloca con medidas en pantalla: se recoloca al terminar la animación.
+    tarjeta.addEventListener('transitionend', function () { pintar(); }, { once: true });
 
     // ------------------------------------------------------------ vista previa
 
     function medidas(ancho, alto) {
-      var caja = escenario.getBoundingClientRect();
-      var maxW = Math.max(50, caja.width - 24), maxH = Math.max(50, caja.height - 8);
+      // clientWidth/Height no cambian con la animación de entrada (transform), getBoundingClientRect sí.
+      var maxW = Math.max(50, escenario.clientWidth - 24), maxH = Math.max(50, escenario.clientHeight - 8);
       var escala = Math.min(maxW / ancho, maxH / alto);
       return { w: Math.floor(ancho * escala), h: Math.floor(alto * escala) };
     }
@@ -481,9 +491,9 @@
     // ------------------------------------------------------------ paneles de cada herramienta
 
     function filaColores() {
-      return '<div class="flex flex-wrap items-center justify-center gap-2">' + COLORES.map(function (c) {
+      return '<div class="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">' + COLORES.map(function (c) {
         var activo = c === color;
-        return '<button type="button" data-color="' + c + '" aria-label="Color" class="h-8 w-8 rounded-full border-2 ' +
+        return '<button type="button" data-color="' + c + '" aria-label="Color" class="h-7 w-7 rounded-full border-2 sm:h-8 sm:w-8 ' +
           (activo ? 'border-white ring-2 ring-white ring-offset-2 ring-offset-noche' : 'border-white/40') + '" style="background:' + c + '"></button>';
       }).join('') + '</div>';
     }
@@ -633,7 +643,7 @@
     function cerrar(resultado) {
       window.removeEventListener('resize', alRedimensionar);
       document.removeEventListener('keydown', alTeclear);
-      document.body.style.overflow = overflowAnterior;
+      if (!dentroDe) document.body.style.overflow = overflowAnterior;
       raiz.remove();
       resolver(resultado);
     }

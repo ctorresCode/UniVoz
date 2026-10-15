@@ -399,7 +399,7 @@
 
         async function editarImagenChat(index) {
             if (!window.EditorFotos) return;
-            var editada = await window.EditorFotos.abrir(chatArchivosSeleccionados[index], { modo: 'foto' });
+            var editada = await window.EditorFotos.abrir(chatArchivosSeleccionados[index], { modo: 'foto', dentroDe: chatForm.closest('section') });
             if (!editada) return;
             chatArchivosSeleccionados[index] = await comprimirImagen(editada);
             actualizarInputFile();
@@ -567,7 +567,7 @@
                 var archivo = this.files[0];
                 this.value = '';
                 if (!archivo || !window.EditorFotos) return;
-                var sticker = await window.EditorFotos.abrir(archivo, { modo: 'sticker' });
+                var sticker = await window.EditorFotos.abrir(archivo, { modo: 'sticker', dentroDe: chatForm.closest('section') });
                 if (!sticker) return;
                 var datos = new FormData();
                 datos.append('imagen', sticker);
