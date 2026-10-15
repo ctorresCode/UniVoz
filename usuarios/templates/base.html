@@ -8,6 +8,21 @@
     <meta name="theme-color" content="#f7f3ea" />
     {% include 'tema_head.html' %}
     <title>{%block title%} {%endblock%}</title>
+    {# Vista previa al compartir el enlace (WhatsApp, Instagram, Facebook, X) y resultado en buscadores. #}
+    {% with descripcion="UniVoz: la red social de los universitarios dominicanos. Hilos de tu campus y de todo el país, chat, stickers y buzón de ideas." %}
+    <meta name="description" content="{{ descripcion }}" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="UniVoz" />
+    <meta property="og:locale" content="es_DO" />
+    <meta property="og:title" content="UniVoz · Lo que se habla en el campus" />
+    <meta property="og:description" content="{{ descripcion }}" />
+    <meta property="og:url" content="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}" />
+    <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'img/compartir.jpg' %}" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="UniVoz, lo que se habla en el campus" />
+    <meta name="twitter:card" content="summary_large_image" />
+    {% endwith %}
 
     {% if MEDIA_ORIGIN %}<link rel="preconnect" href="{{ MEDIA_ORIGIN }}" />{% endif %}
     <link rel="preload" href="{% static 'fonts/plus-jakarta-sans-latin.woff2' %}" as="font" type="font/woff2" crossorigin />

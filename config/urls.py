@@ -1,7 +1,8 @@
 from django.conf import settings
 from django.contrib import admin
 from django.db import connection
-from django.http import HttpResponse
+from django.http import HttpResponse, HttpResponsePermanentRedirect
+from django.templatetags.static import static as url_estatica
 from django.conf.urls.static import static
 from django.urls import include, path, re_path
 from django.views.static import serve
@@ -16,8 +17,29 @@ def salud(request):
     return HttpResponse('ok', content_type='text/plain')
 
 
+ROBOTS = """User-agent: *
+Disallow: /admin/
+Disallow: /mensajes/
+Disallow: /cuenta/
+Disallow: /push/
+Disallow: /estado/
+Disallow: /vivo/
+"""
+
+
+def robots(request):
+    return HttpResponse(ROBOTS, content_type='text/plain')
+
+
+def favicon(request):
+    """Algunos navegadores y buscadores piden /favicon.ico aunque la página declare su icono."""
+    return HttpResponsePermanentRedirect(url_estatica('img/favicon-32.png'))
+
+
 urlpatterns = [
     path('salud/', salud),
+    path('robots.txt', robots),
+    path('favicon.ico', favicon),
     path('manifest.webmanifest', pwa.manifest, name='manifest'),
     path('sw.js', pwa.service_worker, name='service_worker'),
     path('offline/', pwa.sin_conexion, name='sin_conexion'),

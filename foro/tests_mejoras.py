@@ -228,3 +228,20 @@ class PrioridadPushTest(BaseMejorasTest):
         with mock.patch('pywebpush.webpush') as webpush:
             _enviar([{'endpoint': 'https://push.example/x', 'p256dh': 'k', 'auth': 'a'}], {'titulo': 't'})
         self.assertEqual(webpush.call_args.kwargs['headers'], {'Urgency': 'high'})
+
+
+class CompartirYBuscadoresTest(TestCase):
+    def test_vista_previa_al_compartir(self):
+        respuesta = self.client.get('/login/')
+        self.assertContains(respuesta, '<meta property="og:title" content="UniVoz · Lo que se habla en el campus" />', html=False)
+        self.assertContains(respuesta, 'property="og:image" content="http://testserver/static/img/compartir')
+        self.assertContains(respuesta, 'name="twitter:card" content="summary_large_image"')
+        self.assertContains(respuesta, '<meta name="description"')
+
+    def test_robots_y_favicon(self):
+        robots = self.client.get('/robots.txt')
+        self.assertEqual(robots['Content-Type'], 'text/plain')
+        self.assertIn('Disallow: /mensajes/', robots.content.decode())
+        favicon = self.client.get('/favicon.ico')
+        self.assertEqual(favicon.status_code, 301)
+        self.assertIn('favicon-32', favicon['Location'])
