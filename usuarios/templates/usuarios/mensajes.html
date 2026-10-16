@@ -60,7 +60,30 @@
     {# ---------- Conversación ---------- #}
     <section class="uv-card relative flex min-h-0 flex-col overflow-hidden {% if chat_activo %}h-[calc(100dvh-110px)] md:h-auto{% else %}hidden md:flex{% endif %}">
         {% if chat_activo %}
-            <div class="z-10 flex items-center gap-3 border-b-2 border-tinta bg-superficie px-4 py-3">
+            {# Barra que aparece al mantener presionado (o clic derecho en) un mensaje #}
+            <div id="barra-mensaje" role="toolbar" aria-label="Opciones del mensaje"
+                 class="absolute inset-x-0 top-0 z-30 hidden items-center gap-1 border-b-2 border-tinta bg-azul px-2 text-white sm:px-3">
+                <button type="button" data-msj-accion="cerrar" class="rounded-full p-2.5 hover:bg-white/15" aria-label="Cerrar" title="Cerrar">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+                <span class="min-w-0 flex-1 truncate text-sm font-extrabold"><span class="hidden sm:inline">Mensaje</span></span>
+                <button type="button" data-msj-accion="responder" class="flex flex-col items-center rounded-xl px-2.5 py-1.5 text-[10px] font-extrabold hover:bg-white/15" title="Responder">
+                    <svg viewBox="0 0 24 24" class="h-5 w-5 fill-current" style="transform: scaleX(-1);" aria-hidden="true"><path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/></svg>Responder
+                </button>
+                <button type="button" data-msj-accion="copiar" class="flex flex-col items-center rounded-xl px-2.5 py-1.5 text-[10px] font-extrabold hover:bg-white/15" title="Copiar">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6a2 2 0 012-2h9"/></svg>Copiar
+                </button>
+                <button type="button" data-msj-accion="editar" class="flex flex-col items-center rounded-xl px-2.5 py-1.5 text-[10px] font-extrabold hover:bg-white/15" title="Editar">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>Editar
+                </button>
+                <button type="button" data-msj-accion="eliminar" class="flex flex-col items-center rounded-xl px-2.5 py-1.5 text-[10px] font-extrabold hover:bg-white/15" title="Eliminar">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M9 7V4h6v3"/></svg>Eliminar
+                </button>
+                <button type="button" data-msj-accion="reportar" class="flex flex-col items-center rounded-xl px-2.5 py-1.5 text-[10px] font-extrabold hover:bg-white/15" title="Reportar">
+                    {% icono 'bandera' 'h-5 w-5' %}Reportar
+                </button>
+            </div>
+            <div id="chat-cabecera" class="z-10 flex items-center gap-3 border-b-2 border-tinta bg-superficie px-4 py-3">
                 <a href="{% url 'bandeja_mensajes' %}" class="uv-btn-icono h-9 w-9 md:hidden" aria-label="Volver a mensajes">
                     <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
                 </a>
@@ -83,10 +106,14 @@
                         </div>
                     {% endifchanged %}
 
-                    {% if msj.es_sticker %}
+                    {% if msj.eliminado %}
+                        {% include 'usuarios/partials/mensaje_eliminado.html' %}
+                    {% elif msj.es_sticker %}
                         {% include 'usuarios/partials/sticker_mensaje.html' %}
                     {% elif msj.remitente == request.user %}
-                        <div class="flex justify-end" id="msg-{{ msj.id }}">
+                        <div class="group flex justify-end" id="msg-{{ msj.id }}" data-msj="{{ msj.id }}" data-propio="1" data-autor="{{ msj.remitente.username }}"
+                             data-resumen="{{ msj.resumen|default:'Foto adjunta'|truncatechars:60 }}" data-texto="{{ msj.contenido|default:'' }}"
+                             data-eliminar="{% url 'eliminar_mensaje' msj.id %}"{% if msj.se_puede_editar %} data-editar="{% url 'editar_mensaje' msj.id %}"{% endif %}>
                             <div class="flex min-w-[110px] max-w-[82%] flex-col rounded-[18px] rounded-br-md border-2 border-tinta bg-azul p-2.5 text-white shadow-[3px_3px_0_var(--color-sombra)] md:max-w-[70%]">
                                 {% if msj.mensaje_respondido %}
                                     <button type="button" onclick="document.getElementById('msg-{{ msj.mensaje_respondido.id }}').scrollIntoView({behavior: 'smooth', block: 'center'})"
@@ -101,13 +128,18 @@
                                     <button type="button" onclick="prepararRespuesta('{{ msj.id }}', '{{ msj.remitente.username|escapejs }}', '{{ msj.resumen|default:'Foto adjunta'|escapejs }}')" class="-m-1.5 mr-auto cursor-pointer rounded-md p-1.5 text-white/60 hover:text-white" title="Responder" aria-label="Responder">
                                         <svg viewBox="0 0 24 24" class="h-4 w-4 fill-current" style="transform: scaleX(-1);"><path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/></svg>
                                     </button>
+                                    <button type="button" data-msj-menu class="-my-1 hidden rounded-md px-1 text-white/70 hover:text-white md:group-hover:inline-flex" title="Más opciones" aria-label="Más opciones">
+                                        <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+                                    </button>
+                                    {% if msj.editado %}<span class="text-[10px] font-semibold italic text-white/70">editado</span>{% endif %}
                                     <span class="text-[10px] font-bold text-white/80">{{ msj.fecha_envio|time:"g:i A" }}</span>
                                     <svg viewBox="0 0 24 24" class="h-4 w-4 fill-current {% if msj.leido %}text-sol{% else %}text-white/60{% endif %}" aria-label="{% if msj.leido %}Leído{% else %}Enviado{% endif %}"><path d="M18 7l-1.41-1.41-6.34 6.34 1.41 1.41L18 7zm4.24-1.41L11.66 16.17 7.48 12l-1.41 1.41L11.66 19l12-12-1.42-1.41zM.41 13.41L6 19l1.41-1.41L1.83 12 .41 13.41z"/></svg>
                                 </div>
                             </div>
                         </div>
                     {% else %}
-                        <div class="flex justify-start" id="msg-{{ msj.id }}">
+                        <div class="group flex justify-start" id="msg-{{ msj.id }}" data-msj="{{ msj.id }}" data-autor="{{ msj.remitente.username }}"
+                             data-resumen="{{ msj.resumen|default:'Foto adjunta'|truncatechars:60 }}" data-texto="{{ msj.contenido|default:'' }}">
                             <div class="flex min-w-[110px] max-w-[82%] flex-col rounded-[18px] rounded-bl-md border-2 border-tinta bg-superficie p-2.5 shadow-[3px_3px_0_var(--color-sombra)] md:max-w-[70%]">
                                 {% if msj.mensaje_respondido %}
                                     <button type="button" onclick="document.getElementById('msg-{{ msj.mensaje_respondido.id }}').scrollIntoView({behavior: 'smooth', block: 'center'})"
@@ -122,6 +154,10 @@
                                     <button type="button" onclick="prepararRespuesta('{{ msj.id }}', '{{ msj.remitente.username|escapejs }}', '{{ msj.resumen|default:'Foto adjunta'|escapejs }}')" class="-m-1.5 mr-auto cursor-pointer rounded-md p-1.5 text-tinta-suave/70 hover:text-azul" title="Responder" aria-label="Responder">
                                         <svg viewBox="0 0 24 24" class="h-4 w-4 fill-current" style="transform: scaleX(-1);"><path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/></svg>
                                     </button>
+                                    <button type="button" data-msj-menu class="-my-1 hidden rounded-md px-1 text-tinta-suave/70 hover:text-tinta md:group-hover:inline-flex" title="Más opciones" aria-label="Más opciones">
+                                        <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+                                    </button>
+                                    {% if msj.editado %}<span class="text-[10px] font-semibold italic text-tinta-suave">editado</span>{% endif %}
                                     <span class="text-[10px] font-bold text-tinta-suave">{{ msj.fecha_envio|time:"g:i A" }}</span>
                                     <button type="button" data-reportar="{% url 'reportar_mensaje' msj.id %}" data-reportar-titulo="Reportar mensaje de {{ msj.remitente.username }}"
                                             class="-m-1 ml-0 cursor-pointer rounded-md p-1.5 text-tinta-suave/50 hover:text-coral" title="Reportar mensaje" aria-label="Reportar mensaje">
@@ -182,6 +218,17 @@
                 <input type="hidden" name="mensaje_respondido_id" id="reply-id-input" value="">
 
                 <div class="rounded-[20px] border-2 border-tinta bg-papel px-3 py-1.5 transition-shadow focus-within:shadow-[3px_3px_0_var(--color-azul)]">
+                    <div id="edit-preview" class="hidden">
+                      <div class="mb-2 mt-1.5 flex items-center justify-between rounded-xl border-l-4 border-sol bg-superficie p-2">
+                        <div class="flex flex-col overflow-hidden">
+                            <span class="text-[13px] font-extrabold text-tinta">Editando mensaje</span>
+                            <span class="truncate text-xs text-tinta-suave" id="edit-preview-text"></span>
+                        </div>
+                        <button type="button" id="edit-cancelar" class="ml-2 flex-shrink-0 rounded-full p-1 text-tinta-suave hover:text-coral" title="Cancelar edición" aria-label="Cancelar edición">
+                            <svg viewBox="0 0 24 24" class="h-4 w-4 fill-current"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+                        </button>
+                      </div>
+                    </div>
                     <div id="reply-preview-container" class="hidden">
                       <div class="mb-2 mt-1.5 flex items-center justify-between rounded-xl border-l-4 border-azul bg-superficie p-2">
                         <div class="flex flex-col overflow-hidden">
@@ -591,10 +638,142 @@
             });
         }
 
+        // ---------------------------------------------------------------- opciones de cada mensaje
+        // Celular: mantener presionado. Computadora: clic derecho o el botón ⋯ al pasar el ratón.
+        var barra = document.getElementById('barra-mensaje');
+        var cabecera = document.getElementById('chat-cabecera');
+        var contenedorChat = document.getElementById('chat-container');
+        var seleccionado = null, editando = null;
+        var temporizador = null, puntoInicio = null, huboPresionLarga = false;
+
+        function cerrarSeleccion() {
+            if (seleccionado) seleccionado.classList.remove('uv-msj-seleccionado');
+            seleccionado = null;
+            barra.classList.add('hidden');
+            barra.classList.remove('flex');
+        }
+        window.cerrarSeleccionMensaje = cerrarSeleccion;
+
+        function seleccionar(fila) {
+            if (!fila) return;
+            if (seleccionado) seleccionado.classList.remove('uv-msj-seleccionado');
+            seleccionado = fila;
+            fila.classList.add('uv-msj-seleccionado');
+            var d = fila.dataset;
+            var mostrar = { responder: true, copiar: !!d.texto, editar: !!d.editar, eliminar: !!d.eliminar, reportar: !d.propio && !!fila.querySelector('[data-reportar]') };
+            barra.querySelectorAll('[data-msj-accion]').forEach(function (b) {
+                if (b.dataset.msjAccion in mostrar) b.classList.toggle('hidden', !mostrar[b.dataset.msjAccion]);
+            });
+            barra.style.height = cabecera.offsetHeight + 'px';
+            barra.classList.remove('hidden');
+            barra.classList.add('flex');
+            try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) { /* sin vibración */ }
+        }
+
+        function empezarEdicion(fila) {
+            cancelarRespuesta();
+            editando = fila.dataset.editar;
+            chatInput.value = fila.dataset.texto;
+            document.getElementById('edit-preview-text').innerText = fila.dataset.texto;
+            document.getElementById('edit-preview').classList.remove('hidden');
+            chatInput.focus();
+        }
+
+        function cancelarEdicion() {
+            editando = null;
+            chatInput.value = '';
+            document.getElementById('edit-preview').classList.add('hidden');
+        }
+        document.getElementById('edit-cancelar').addEventListener('click', cancelarEdicion);
+
+        contenedorChat.addEventListener('pointerdown', function (e) {
+            if (e.pointerType === 'mouse') return;
+            var fila = e.target.closest('[data-msj]');
+            if (!fila) return;
+            puntoInicio = [e.clientX, e.clientY];
+            huboPresionLarga = false;
+            clearTimeout(temporizador);
+            temporizador = setTimeout(function () { huboPresionLarga = true; seleccionar(fila); }, 450);
+        });
+        contenedorChat.addEventListener('pointermove', function (e) {
+            if (puntoInicio && Math.hypot(e.clientX - puntoInicio[0], e.clientY - puntoInicio[1]) > 10) clearTimeout(temporizador);
+        });
+        ['pointerup', 'pointercancel'].forEach(function (tipo) {
+            contenedorChat.addEventListener(tipo, function () { clearTimeout(temporizador); puntoInicio = null; });
+        });
+        contenedorChat.addEventListener('scroll', function () { clearTimeout(temporizador); }, { passive: true });
+        contenedorChat.addEventListener('contextmenu', function (e) {
+            var fila = e.target.closest('[data-msj]');
+            if (!fila) return;
+            e.preventDefault();
+            seleccionar(fila);
+        });
+        // Fase de captura: tras una presión larga, el toque no abre fotos ni salta a citas.
+        contenedorChat.addEventListener('click', function (e) {
+            var menu = e.target.closest('[data-msj-menu]');
+            if (menu) { e.preventDefault(); e.stopPropagation(); seleccionar(menu.closest('[data-msj]')); return; }
+            if (huboPresionLarga) { e.preventDefault(); e.stopPropagation(); huboPresionLarga = false; return; }
+            if (seleccionado) {
+                var fila = e.target.closest('[data-msj]');
+                e.preventDefault(); e.stopPropagation();
+                if (fila && fila !== seleccionado) seleccionar(fila); else cerrarSeleccion();
+            }
+        }, true);
+        document.addEventListener('keydown', function (e) {
+            if (e.key !== 'Escape') return;
+            if (seleccionado) cerrarSeleccion();
+            else if (editando) cancelarEdicion();
+        });
+
+        barra.addEventListener('click', async function (e) {
+            var b = e.target.closest('[data-msj-accion]');
+            if (!b || !seleccionado) return;
+            var fila = seleccionado, d = fila.dataset;
+            cerrarSeleccion();
+            switch (b.dataset.msjAccion) {
+                case 'responder':
+                    cancelarEdicion();
+                    prepararRespuesta(d.msj, d.autor, d.resumen);
+                    break;
+                case 'copiar':
+                    try { await navigator.clipboard.writeText(d.texto); mostrarToast('Mensaje copiado.', 'ok'); }
+                    catch (error) { mostrarToast('No se pudo copiar.', 'error'); }
+                    break;
+                case 'editar':
+                    empezarEdicion(fila);
+                    break;
+                case 'eliminar':
+                    if (!confirm('¿Eliminar este mensaje para todos?')) return;
+                    try {
+                        await postJson(d.eliminar, new FormData());
+                        if (editando === d.editar) cancelarEdicion();
+                        await recargarConversacion();
+                    } catch (error) { mostrarToast(error.message, 'error'); }
+                    break;
+                case 'reportar':
+                    var reportar = fila.querySelector('[data-reportar]');
+                    if (reportar) reportar.click();
+                    break;
+            }
+        });
+
         if (chatForm) {
             chatForm.onsubmit = async function(e) {
                 e.preventDefault();
                 e.stopPropagation();
+
+                if (editando) {
+                    var nuevo = chatInput.value.trim();
+                    if (!nuevo) return;
+                    var datosEdicion = new FormData();
+                    datosEdicion.append('contenido', nuevo);
+                    try {
+                        await postJson(editando, datosEdicion);
+                        cancelarEdicion();
+                        await recargarConversacion();
+                    } catch (error) { mostrarToast(error.message, 'error'); }
+                    return;
+                }
 
                 if (chatComprimiendo > 0) {
                     mostrarToast('Espera un segundo, estamos optimizando tus imágenes.', 'error');
@@ -656,6 +835,7 @@ window.UNIVOZ_INTERVALO_ESTADO = 4000;
             const currentChat = document.getElementById('chat-container');
             if (newChat && currentChat && newChat.innerHTML !== currentChat.innerHTML) {
                 const estabaAbajo = currentChat.scrollHeight - currentChat.scrollTop - currentChat.clientHeight < 80;
+                if (window.cerrarSeleccionMensaje) window.cerrarSeleccionMensaje();
                 currentChat.innerHTML = newChat.innerHTML;
                 if (estabaAbajo) currentChat.scrollTop = currentChat.scrollHeight;
             }
@@ -672,7 +852,7 @@ window.UNIVOZ_INTERVALO_ESTADO = 4000;
     }
 
     document.addEventListener('univoz:estado', function (e) {
-        const id = e.detail.ultimo_mensaje_id;
+        const id = e.detail.ultimo_mensaje_id + ':' + (e.detail.cambios_chat || 0);
         if (ultimoMensajeId !== null && id !== ultimoMensajeId) refrescarChat();
         ultimoMensajeId = id;
     });

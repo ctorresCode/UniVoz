@@ -47,7 +47,7 @@ from usuarios.forms import (
     VerificarCodigoResetForm,
 )
 from usuarios.bloqueos import bloquear, desbloquear, hay_bloqueo
-from usuarios.models import Mensaje, Sticker, Universidad, UsuarioForo
+from usuarios.models import MINUTOS_PARA_EDITAR, Mensaje, Sticker, Universidad, UsuarioForo
 from usuarios.stickers import CLAVES_UNIVOZ, MAX_STICKERS, PAQUETE_UNIVOZ, procesar_sticker
 
 logger = logging.getLogger(__name__)
@@ -392,7 +392,7 @@ class ChatView(LoginRequiredMixin, TemplateView):
         mensaje_padre = None
         mensaje_respondido_id = a_int(request.POST.get('mensaje_respondido_id'))
         if mensaje_respondido_id:
-            mensaje_padre = Mensaje.objects.filter(
+            mensaje_padre = Mensaje.objects.filter(eliminado=False).filter(
                 Q(remitente=request.user, destinatario=otro_usuario) |
                 Q(remitente=otro_usuario, destinatario=request.user),
                 id=mensaje_respondido_id,
@@ -783,6 +783,45 @@ def guardar_sticker(request, mensaje_id):
         return JsonResponse({'error': error}, status=400)
     sticker = Sticker.objects.create(propietario=request.user, imagen=limpio)
     return JsonResponse({**datos_sticker(sticker), 'mensaje': 'Guardado en Mis stickers.'}, status=201)
+
+
+@login_required
+@require_POST
+def eliminar_mensaje(request, mensaje_id):
+    """Elimina para todos un mensaje propio: se borran texto, fotos (también del almacenamiento) y sticker."""
+    from foro.notificaciones import avisar_cambio_en_chat
+    mensaje = get_object_or_404(Mensaje, pk=mensaje_id, remitente=request.user)
+    if not mensaje.eliminado:
+        mensaje.eliminado = True
+        mensaje.contenido = None
+        mensaje.imagen = mensaje.imagen2 = mensaje.imagen3 = mensaje.imagen4 = None
+        mensaje.sticker = None
+        mensaje.sticker_univoz = ''
+        mensaje.save()
+        avisar_cambio_en_chat(mensaje.remitente, mensaje.destinatario)
+    return JsonResponse({'ok': True})
+
+
+@login_required
+@require_POST
+@ratelimit(key='user', rate='30/m', method='POST', block=False)
+def editar_mensaje(request, mensaje_id):
+    """Cambia el texto de un mensaje propio durante los primeros minutos."""
+    from foro.notificaciones import avisar_cambio_en_chat
+    if getattr(request, 'limited', False):
+        return JsonResponse({'error': 'Estás editando muy rápido. Espera un momento.'}, status=429)
+    mensaje = get_object_or_404(Mensaje, pk=mensaje_id, remitente=request.user)
+    if not mensaje.se_puede_editar:
+        return JsonResponse({'error': f'Solo puedes editar mensajes de texto durante {MINUTOS_PARA_EDITAR} minutos.'}, status=400)
+    contenido, error = limpiar_texto(request.POST.get('contenido'), MAX_MENSAJE, nombre='El mensaje')
+    if error:
+        return JsonResponse({'error': error}, status=400)
+    if contenido != mensaje.contenido:
+        mensaje.contenido = contenido
+        mensaje.editado = True
+        mensaje.save(update_fields=['contenido', 'editado'])
+        avisar_cambio_en_chat(mensaje.remitente, mensaje.destinatario)
+    return JsonResponse({'ok': True})
 
 
 @login_required

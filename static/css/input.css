@@ -291,3 +291,11 @@ html[data-tema="oscuro"] {
   .uv-entrada, .uv-accion-like.activo svg { animation: none; }
   .uv-card-hover:hover, .uv-btn:hover { transform: none; }
 }
+
+/* Chat: mensaje seleccionado (mantener presionado / clic derecho) */
+.uv-msj-seleccionado { border-radius: 20px; background: color-mix(in oklab, var(--color-azul) 16%, transparent);
+  box-shadow: 0 0 0 6px color-mix(in oklab, var(--color-azul) 16%, transparent); }
+/* En pantallas táctiles, mantener presionado abre nuestras opciones, no la selección de texto del sistema */
+@media (pointer: coarse) {
+  #chat-container [data-msj] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+}

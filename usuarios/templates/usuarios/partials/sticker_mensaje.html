@@ -1,5 +1,7 @@
 {% load static univoz %}
-<div class="flex {% if msj.remitente_id == request.user.id %}justify-end{% else %}justify-start{% endif %}" id="msg-{{ msj.id }}">
+<div class="group flex {% if msj.remitente_id == request.user.id %}justify-end{% else %}justify-start{% endif %}" id="msg-{{ msj.id }}"
+     data-msj="{{ msj.id }}" data-autor="{{ msj.remitente.username }}" data-resumen="Sticker" data-texto=""
+     {% if msj.remitente_id == request.user.id %}data-propio="1" data-eliminar="{% url 'eliminar_mensaje' msj.id %}"{% endif %}>
     <div class="flex max-w-[70%] flex-col {% if msj.remitente_id == request.user.id %}items-end{% else %}items-start{% endif %}">
         {% if msj.mensaje_respondido %}
             <button type="button" onclick="document.getElementById('msg-{{ msj.mensaje_respondido.id }}').scrollIntoView({behavior: 'smooth', block: 'center'})"

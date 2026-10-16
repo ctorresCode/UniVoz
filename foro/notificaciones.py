@@ -6,6 +6,7 @@ Una notificación agrupa a todos los actores de la misma acción sobre el mismo 
 get_or_create() porque sin una restricción UNIQUE en la BD dos peticiones simultáneas
 pueden crear duplicados, y get() reventaría luego con MultipleObjectsReturned.
 """
+from django.core.cache import cache
 from django.db.models import Count, IntegerField, OuterRef, Subquery, Value
 from django.db.models.functions import Coalesce
 
@@ -50,7 +51,23 @@ def contadores_usuario(usuario):
         'notificaciones': fila.get('_n_notificaciones', 0),
         'mensajes': fila.get('_n_mensajes', 0),
         'ultimo_mensaje_id': max(fila.get('_ultimo_recibido', 0), fila.get('_ultimo_enviado', 0)),
+        # Sube cuando se edita o elimina un mensaje de sus chats: el chat abierto se refresca.
+        'cambios_chat': cache.get(clave_cambios_chat(usuario.pk), 0),
     }
+
+
+def clave_cambios_chat(usuario_id):
+    return f'chat-cambios:{usuario_id}'
+
+
+def avisar_cambio_en_chat(*usuarios):
+    for u in usuarios:
+        clave = clave_cambios_chat(u.pk)
+        if not cache.add(clave, 1, 7 * 24 * 3600):
+            try:
+                cache.incr(clave)
+            except ValueError:
+                cache.set(clave, 1, 7 * 24 * 3600)
 
 
 def notificar(destinatario, tipo, actor, actualizar=None, **objetos):

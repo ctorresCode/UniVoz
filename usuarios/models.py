@@ -14,6 +14,7 @@ RESET_MINUTOS = 15
 RESET_MAX_INTENTOS = 5        
 RESET_COOLDOWN_SEGUNDOS = 60  
 MAX_DESCRIPCION = 500
+MINUTOS_PARA_EDITAR = 15     # tiempo para editar un mensaje del chat
 
 
 def normalizar_codigo(codigo):
@@ -186,6 +187,9 @@ class Mensaje(models.Model):
     sticker_univoz = models.CharField(max_length=40, blank=True, default='')
     fecha_envio = models.DateTimeField(auto_now_add=True, db_index=True)
     leido = models.BooleanField(default=False, db_index=True)
+    editado = models.BooleanField(default=False)
+    # Eliminado "para todos": se borran texto, fotos y sticker; en el chat queda un aviso.
+    eliminado = models.BooleanField(default=False)
 
     class Meta:
         ordering = ['fecha_envio']
@@ -213,8 +217,16 @@ class Mensaje(models.Model):
         return NOMBRES_UNIVOZ.get(self.sticker_univoz, 'Sticker')
 
     @property
+    def se_puede_editar(self):
+        """Solo mensajes con texto y durante los primeros minutos (como en WhatsApp)."""
+        return (not self.eliminado and bool(self.contenido) and not self.es_sticker
+                and timezone.now() - self.fecha_envio <= timedelta(minutes=MINUTOS_PARA_EDITAR))
+
+    @property
     def resumen(self):
         """Texto corto para respuestas, notificaciones y reportes."""
+        if self.eliminado:
+            return 'Mensaje eliminado'
         if self.contenido:
             return self.contenido
         if self.es_sticker:

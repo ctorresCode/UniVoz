@@ -206,6 +206,79 @@ class ChatTest(BaseUsuariosTest):
         self.assertEqual(respuesta.status_code, 403)
 
 
+class EditarYEliminarMensajesTest(BaseUsuariosTest):
+    def setUp(self):
+        super().setUp()
+        self.ana.seguidos.add(self.bob)
+        self.bob.seguidos.add(self.ana)
+        self.client.force_login(self.ana)
+        self.chat = reverse('chat_usuario', args=['bob'])
+        self.msj = Mensaje.objects.create(remitente=self.ana, destinatario=self.bob, contenido='hola bob')
+
+    def test_editar_mensaje_propio(self):
+        r = self.client.post(reverse('editar_mensaje', args=[self.msj.pk]), {'contenido': 'hola Bob 👋'})
+        self.assertEqual(r.status_code, 200)
+        self.msj.refresh_from_db()
+        self.assertEqual((self.msj.contenido, self.msj.editado), ('hola Bob 👋', True))
+        self.assertContains(self.client.get(self.chat), 'editado')
+
+    def test_no_se_edita_ni_elimina_lo_ajeno(self):
+        self.client.force_login(self.bob)
+        self.assertEqual(self.client.post(reverse('editar_mensaje', args=[self.msj.pk]), {'contenido': 'x'}).status_code, 404)
+        self.assertEqual(self.client.post(reverse('eliminar_mensaje', args=[self.msj.pk])).status_code, 404)
+        self.msj.refresh_from_db()
+        self.assertEqual(self.msj.contenido, 'hola bob')
+        self.assertFalse(self.msj.eliminado)
+
+    def test_solo_se_edita_durante_15_minutos_y_no_vacio(self):
+        self.assertEqual(self.client.post(reverse('editar_mensaje', args=[self.msj.pk]), {'contenido': '  '}).status_code, 400)
+        from datetime import timedelta
+        from django.utils import timezone
+        Mensaje.objects.filter(pk=self.msj.pk).update(fecha_envio=timezone.now() - timedelta(minutes=16))
+        r = self.client.post(reverse('editar_mensaje', args=[self.msj.pk]), {'contenido': 'tarde'})
+        self.assertEqual(r.status_code, 400)
+        self.assertNotContains(self.client.get(self.chat), 'data-editar=')
+
+    def test_editar_y_eliminar_solo_por_post(self):
+        self.assertEqual(self.client.get(reverse('eliminar_mensaje', args=[self.msj.pk])).status_code, 405)
+
+    def test_eliminar_para_todos_borra_las_fotos(self):
+        self.client.post(self.chat, {'imagen': [imagen_png()], 'contenido': 'mira'})
+        con_foto = Mensaje.objects.exclude(imagen='').exclude(imagen=None).get()
+        nombre = con_foto.imagen.name
+        almacen = con_foto.imagen.storage
+        with self.captureOnCommitCallbacks(execute=True):
+            r = self.client.post(reverse('eliminar_mensaje', args=[con_foto.pk]))
+        self.assertEqual(r.status_code, 200)
+        con_foto.refresh_from_db()
+        self.assertTrue(con_foto.eliminado)
+        self.assertFalse(con_foto.contenido or con_foto.imagen)
+        self.assertFalse(almacen.exists(nombre))
+        self.assertContains(self.client.get(self.chat), 'Eliminaste este mensaje')
+        self.client.force_login(self.bob)
+        self.assertContains(self.client.get(reverse('chat_usuario', args=['ana'])), 'Se eliminó este mensaje')
+
+    def test_un_mensaje_eliminado_no_se_puede_editar_ni_citar(self):
+        self.client.post(reverse('eliminar_mensaje', args=[self.msj.pk]))
+        self.assertEqual(self.client.post(reverse('editar_mensaje', args=[self.msj.pk]), {'contenido': 'x'}).status_code, 400)
+        self.client.post(self.chat, {'contenido': 'otro', 'mensaje_respondido_id': self.msj.pk})
+        self.assertIsNone(Mensaje.objects.get(contenido='otro').mensaje_respondido)
+
+    def test_el_otro_chat_se_entera_del_cambio(self):
+        self.client.force_login(self.bob)
+        antes = self.client.get(reverse('estado_tiempo_real')).json()['cambios_chat']
+        self.client.force_login(self.ana)
+        self.client.post(reverse('editar_mensaje', args=[self.msj.pk]), {'contenido': 'cambiado'})
+        self.client.force_login(self.bob)
+        self.assertGreater(self.client.get(reverse('estado_tiempo_real')).json()['cambios_chat'], antes)
+
+    def test_opciones_en_la_pagina(self):
+        html = self.client.get(self.chat).content.decode()
+        self.assertIn('id="barra-mensaje"', html)
+        self.assertIn(f'data-eliminar="/mensaje/{self.msj.pk}/eliminar/"', html)
+        self.assertIn(f'data-editar="/mensaje/{self.msj.pk}/editar/"', html)
+
+
 class StickersTest(BaseUsuariosTest):
     def setUp(self):
         super().setUp()
