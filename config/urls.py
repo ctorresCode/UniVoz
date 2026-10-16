@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.conf import settings
 from django.contrib import admin
 from django.db import connection
 from django.http import HttpResponse, HttpResponsePermanentRedirect
@@ -18,7 +19,6 @@ def salud(request):
 
 
 ROBOTS = """User-agent: *
-Disallow: /admin/
 Disallow: /mensajes/
 Disallow: /cuenta/
 Disallow: /push/
@@ -59,7 +59,7 @@ urlpatterns = [
     path('offline/', pwa.sin_conexion, name='sin_conexion'),
     path('push/suscribir/', pwa.suscribir_push, name='suscribir_push'),
     path('push/desuscribir/', pwa.desuscribir_push, name='desuscribir_push'),
-    path('admin/', admin.site.urls),
+    path(settings.ADMIN_URL, admin.site.urls),
     path('', include('foro.urls')),
     path('', include('usuarios.urls')),
 ]

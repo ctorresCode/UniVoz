@@ -253,7 +253,7 @@ class AlertasDeModeracionTest(BaseSeguridad):
         self.assertEqual(destinatarios, ['soporte.univoz@gmail.com'])
         self.assertIn('Contenido sexual', asunto)
         self.assertIn('foto turbia', cuerpo)
-        self.assertIn('/admin/foro/reporte/', cuerpo)
+        self.assertIn(reverse('admin:foro_reporte_changelist'), cuerpo)
 
     def test_reporte_leve_no_avisa_al_instante(self):
         parche, enviados = self.correos()
@@ -308,3 +308,11 @@ class DominioPrincipalTest(TestCase):
 
     def test_sin_configurar_no_hace_nada(self):
         self.assertEqual(self.client.get('/login/').status_code, 200)
+
+
+class AdminSecretoTest(TestCase):
+    def test_el_panel_vive_en_ADMIN_URL_y_robots_no_lo_delata(self):
+        from django.conf import settings
+        self.assertEqual(reverse('admin:index'), f'/{settings.ADMIN_URL}')
+        robots = self.client.get('/robots.txt').content.decode()
+        self.assertNotIn('admin', robots)

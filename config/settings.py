@@ -33,6 +33,9 @@ CORREO_CONTACTO = config('CORREO_CONTACTO', default='soporte.univoz@gmail.com')
 SITIO_URL = config('SITIO_URL', default='')
 # Si se define (univoz.com.do), www y la dirección de Heroku redirigen a él.
 DOMINIO_PRINCIPAL = config('DOMINIO_PRINCIPAL', default='')
+# Dirección del panel de administración. En producción es secreta (variable ADMIN_URL en
+# Heroku) para que los bots que prueban /admin/ ni lo encuentren; /admin/ da 404.
+ADMIN_URL = config('ADMIN_URL', default='admin').strip('/') + '/'
 # Correos que reciben los avisos de moderación (reportes graves y resumen diario), separados por comas.
 CORREOS_MODERACION = config('CORREOS_MODERACION', default=CORREO_CONTACTO, cast=Csv())
 # Notificaciones push (Web Push). Sin ellas la app funciona igual, solo que sin avisos. Ver foro/push.py.
