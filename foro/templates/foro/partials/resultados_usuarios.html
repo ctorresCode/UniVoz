@@ -1,12 +1,14 @@
 {% load univoz %}
 {% if query %}
-    <div class="grid gap-3 sm:grid-cols-2">
+    {# Columnas según el espacio donde se muestra (no la pantalla): en el lateral del tablón, una sola. #}
+    <div class="@container">
+    <div class="grid gap-3 @lg:grid-cols-2">
         {% for usuario in usuarios %}
             <a href="{% url 'perfil_usuario' usuario.username %}" class="uv-card-sm uv-card-hover flex items-center gap-3 p-3">
                 <span class="uv-avatar h-12 w-12 text-lg">
                     {% if usuario.avatar %}<img loading="lazy" decoding="async" src="{{ usuario.avatar.url }}" alt="">{% else %}{{ usuario.username|inicial }}{% endif %}
                 </span>
-                <span class="min-w-0">
+                <span class="min-w-0 flex-1">
                     <span class="block truncate font-extrabold">{{ usuario.username }}</span>
                     <span class="block truncate text-xs font-semibold text-tinta-suave">@{{ usuario.username|lower }}</span>
                 </span>
@@ -19,6 +21,7 @@
                 <p class="text-sm font-semibold text-tinta-suave">Revisa cómo se escribe o prueba con otro nombre.</p>
             </div>
         {% endfor %}
+    </div>
     </div>
 {% else %}
     <div class="py-10 text-center text-sm font-bold text-tinta-suave">Escribe arriba para empezar a buscar.</div>
