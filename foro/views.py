@@ -25,13 +25,16 @@ from foro.limites import (
 )
 from foro.models import (
     AvisoGlobal,
+    Encuesta,
     Hilo,
     Notificacion,
+    OpcionEncuesta,
     Reporte,
     Respuesta,
     RespuestaSugerencia,
     Sugerencia,
     Universidad,
+    VotoEncuesta,
 )
 from foro.moderacion import crear_reporte, ocultar_si_llega_al_umbral
 from foro.notificaciones import contadores_usuario, notificar, retirar_notificacion
@@ -81,6 +84,23 @@ def bienvenida(request):
         'preguntas': PREGUNTAS_BIENVENIDA,
         'universidades': Universidad.cacheadas(),
     })
+
+
+def leer_encuesta(request, archivos_subidos):
+    """((opciones, días), None) si el hilo trae encuesta válida; (None, None) si no trae; (None, error)."""
+    if request.POST.get('encuesta') != '1':
+        return None, None
+    if archivos_subidos:
+        return None, 'Una encuesta no puede llevar fotos.'
+    opciones = [t.strip() for t in request.POST.getlist('opcion') if t and t.strip()]
+    if not Encuesta.MIN_OPCIONES <= len(opciones) <= Encuesta.MAX_OPCIONES:
+        return None, f'La encuesta necesita entre {Encuesta.MIN_OPCIONES} y {Encuesta.MAX_OPCIONES} opciones.'
+    if any(len(t) > Encuesta.MAX_TEXTO_OPCION for t in opciones):
+        return None, f'Cada opción puede tener como máximo {Encuesta.MAX_TEXTO_OPCION} caracteres.'
+    if len({t.lower() for t in opciones}) != len(opciones):
+        return None, 'Las opciones de la encuesta no pueden repetirse.'
+    dias = a_int(request.POST.get('duracion'))
+    return (opciones, dias if dias in Encuesta.DURACIONES else 1), None
 
 
 class InicioView(LoginRequiredMixin, TemplateView):
@@ -148,6 +168,10 @@ class InicioView(LoginRequiredMixin, TemplateView):
         if len(archivos_subidos) > len(CAMPOS_IMAGEN_HILO):
             return error_peticion(request, "Solo puedes subir un máximo de 4 imágenes.", referer)
 
+        encuesta, error = leer_encuesta(request, archivos_subidos)
+        if error:
+            return error_peticion(request, error, referer)
+
         imagenes, error = procesar_imagenes(archivos_subidos, max_mb=5)
         if error:
             return error_peticion(request, error, referer)
@@ -169,7 +193,14 @@ class InicioView(LoginRequiredMixin, TemplateView):
             )
             if imagenes:
                 deshacer_subida = asignar_imagenes_en_paralelo(nuevo_hilo, CAMPOS_IMAGEN_HILO, imagenes)
-            nuevo_hilo.save()
+            with transaction.atomic():
+                nuevo_hilo.save()
+                if encuesta:
+                    opciones, dias = encuesta
+                    nueva = Encuesta.objects.create(hilo=nuevo_hilo, cierra=timezone.now() + timedelta(days=dias))
+                    OpcionEncuesta.objects.bulk_create(
+                        OpcionEncuesta(encuesta=nueva, texto=texto, orden=i) for i, texto in enumerate(opciones)
+                    )
         except Exception:
             logger.exception("Error creando hilo (usuario %s)", request.user.id)
             if deshacer_subida:
@@ -592,6 +623,24 @@ class EditarHilos(HiloPropioMixin, UpdateView):
 
 class EliminarHilos(HiloPropioMixin, DeleteView):
     template_name = 'foro/eliminar_hilo.html'
+
+
+@login_required
+@require_POST
+@limite_likes
+def votar_encuesta(request, public_id):
+    """Vota (o cambia el voto) en la encuesta de un hilo visible y devuelve la encuesta actualizada."""
+    hilos = Hilo.objects.visibles_para(request.user).con_conteos(request.user)
+    hilo = get_object_or_404(hilos, public_id=public_id)
+    encuesta = get_object_or_404(Encuesta, hilo=hilo)
+    if getattr(request, 'limited', False):
+        return error_peticion(request, 'Estás votando muy rápido. Espera un momento.', '/', status=429)
+    if not encuesta.abierta:
+        return error_peticion(request, 'Esta encuesta ya cerró.', '/', status=400)
+    opcion = get_object_or_404(OpcionEncuesta, pk=a_int(request.POST.get('opcion')), encuesta=encuesta)
+    VotoEncuesta.objects.update_or_create(encuesta=encuesta, usuario=request.user, defaults={'opcion': opcion})
+    hilo = hilos.get(pk=hilo.pk)  # con los votos ya contados
+    return render(request, 'foro/partials/encuesta.html', {'hilo': hilo})
 
 
 @login_required

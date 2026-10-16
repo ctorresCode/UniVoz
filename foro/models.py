@@ -2,7 +2,7 @@ import uuid
 
 from django.conf import settings
 from django.db import models
-from django.db.models import Count, Exists, OuterRef, Q
+from django.db.models import Count, Exists, OuterRef, Prefetch, Q, Subquery
 from django.utils import timezone
 
 from usuarios.bloqueos import ids_bloqueo
@@ -19,9 +19,18 @@ class HiloQuerySet(models.QuerySet):
             qs = qs.annotate(
                 les_gusta_al_usuario=Exists(
                     Hilo.likes.through.objects.filter(hilo_id=OuterRef('pk'), usuarioforo_id=usuario.pk)
-                )
+                ),
+                mi_voto_encuesta=Subquery(
+                    VotoEncuesta.objects.filter(encuesta__hilo_id=OuterRef('pk'), usuario_id=usuario.pk).values('opcion_id')[:1]
+                ),
             )
-        return qs
+        return qs.con_encuesta()
+
+    def con_encuesta(self):
+        """La encuesta del hilo (si tiene) con sus opciones y votos: una consulta más solo si hay encuestas."""
+        return self.select_related('encuesta').prefetch_related(
+            Prefetch('encuesta__opciones', queryset=OpcionEncuesta.objects.annotate(n_votos=Count('votos')).order_by('orden'))
+        )
 
     def visibles_para(self, usuario):
         """Hilos activos que el usuario no ha reportado, sin los de usuarios bloqueados."""
@@ -81,6 +90,45 @@ class RespuestaQuerySet(models.QuerySet):
             if bloqueados:
                 qs = qs.exclude(autor_id__in=bloqueados)
         return qs
+
+
+class Encuesta(models.Model):
+    """Encuesta de un hilo: la pregunta es el texto del hilo; de 2 a 4 opciones; un voto por persona."""
+    DURACIONES = {1: '1 día', 3: '3 días', 7: '1 semana'}
+    MIN_OPCIONES, MAX_OPCIONES, MAX_TEXTO_OPCION = 2, 4, 80
+
+    hilo = models.OneToOneField(Hilo, on_delete=models.CASCADE, related_name='encuesta')
+    cierra = models.DateTimeField()
+
+    @property
+    def abierta(self):
+        return timezone.now() < self.cierra
+
+    def __str__(self):
+        return f'Encuesta del hilo {self.hilo_id}'
+
+
+class OpcionEncuesta(models.Model):
+    encuesta = models.ForeignKey(Encuesta, on_delete=models.CASCADE, related_name='opciones')
+    texto = models.CharField(max_length=80)
+    orden = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ['orden']
+
+    def __str__(self):
+        return self.texto
+
+
+class VotoEncuesta(models.Model):
+    """Voto anónimo para los demás: nadie ve quién votó qué."""
+    encuesta = models.ForeignKey(Encuesta, on_delete=models.CASCADE, related_name='votos')
+    opcion = models.ForeignKey(OpcionEncuesta, on_delete=models.CASCADE, related_name='votos')
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='votos_encuestas')
+    fecha = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['encuesta', 'usuario'], name='un_voto_por_encuesta')]
 
 
 class Respuesta(models.Model):

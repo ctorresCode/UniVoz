@@ -1,0 +1,33 @@
+{% load univoz %}
+{# Encuesta de un hilo. Votar (o cambiar el voto) reemplaza este bloque con htmx. #}
+{% datos_encuesta hilo as enc %}
+{% if enc %}
+<div id="encuesta-{{ hilo.id }}" class="mt-3 flex flex-col gap-2" role="group" aria-label="Encuesta">
+    {% for o in enc.opciones %}
+        {% if enc.mostrar_resultados %}
+            {% if enc.abierta %}<button type="button" hx-post="{% url 'votar_encuesta' hilo.public_id %}" hx-vals='{"opcion": "{{ o.id }}"}'
+                hx-target="#encuesta-{{ hilo.id }}" hx-swap="outerHTML" title="{% if o.mia %}Tu voto{% else %}Cambiar mi voto a esta opción{% endif %}"
+                class="relative block w-full cursor-pointer overflow-hidden rounded-2xl border-2 text-left {% if o.mia %}border-azul{% else %}border-tinta/25 hover:border-tinta{% endif %} bg-superficie">
+            {% else %}<div class="relative overflow-hidden rounded-2xl border-2 {% if o.gana %}border-tinta{% else %}border-tinta/25{% endif %} bg-superficie">{% endif %}
+                <span class="absolute inset-y-0 left-0 {% if o.mia %}bg-azul-claro{% elif o.gana %}bg-sol-claro{% else %}bg-papel-2{% endif %} transition-[width] duration-500" style="width: {{ o.pct }}%"></span>
+                <span class="relative flex items-center justify-between gap-3 px-3.5 py-2.5 text-[15px] font-bold">
+                    <span class="flex min-w-0 items-center gap-2">
+                        <span class="break-words">{{ o.texto }}</span>
+                        {% if o.mia %}<svg class="h-4 w-4 flex-shrink-0 text-azul" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24" aria-label="Tu voto"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>{% endif %}
+                    </span>
+                    <span class="flex-shrink-0 font-extrabold">{{ o.pct }}%</span>
+                </span>
+            {% if enc.abierta %}</button>{% else %}</div>{% endif %}
+        {% else %}
+            <button type="button" hx-post="{% url 'votar_encuesta' hilo.public_id %}" hx-vals='{"opcion": "{{ o.id }}"}'
+                    hx-target="#encuesta-{{ hilo.id }}" hx-swap="outerHTML"
+                    class="w-full cursor-pointer rounded-2xl border-2 border-azul bg-superficie px-3.5 py-2.5 text-center text-[15px] font-extrabold text-azul transition-colors hover:bg-azul-claro">
+                {{ o.texto }}
+            </button>
+        {% endif %}
+    {% endfor %}
+    <p class="px-1 text-xs font-bold text-tinta-suave">
+        {{ enc.total }} voto{{ enc.total|pluralize }} · {{ enc.tiempo }}{% if enc.mostrar_resultados and enc.abierta and enc.mi_voto %} · Toca otra opción para cambiar tu voto{% endif %}
+    </p>
+</div>
+{% endif %}

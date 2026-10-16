@@ -151,3 +151,48 @@ def enlazar(texto, autoescape=True):
     from django.utils.html import urlize
     html = urlize(texto or '', nofollow=False, autoescape=autoescape)
     return mark_safe(html.replace('<a href=', '<a target="_blank" rel="noopener noreferrer nofollow" class="break-all font-bold underline underline-offset-2" href='))
+
+
+@register.simple_tag(takes_context=True)
+def datos_encuesta(context, hilo):
+    """Todo lo que la plantilla de la encuesta necesita (votos, porcentajes, mi voto, tiempo)."""
+    from django.core.exceptions import ObjectDoesNotExist
+    from django.db.models import Count
+    try:
+        encuesta = hilo.encuesta
+    except ObjectDoesNotExist:
+        return None
+    usuario = context['request'].user
+    mi_voto = getattr(hilo, 'mi_voto_encuesta', None)
+    if not hasattr(hilo, 'mi_voto_encuesta') and usuario.is_authenticated:
+        mi_voto = encuesta.votos.filter(usuario=usuario).values_list('opcion_id', flat=True).first()
+    opciones = list(encuesta.opciones.all())
+    if opciones and not hasattr(opciones[0], 'n_votos'):  # recién creada: sin conteos precargados
+        opciones = list(encuesta.opciones.annotate(n_votos=Count('votos')))
+    total = sum(o.n_votos for o in opciones)
+    abierta = encuesta.abierta
+    segundos = (encuesta.cierra - timezone.now()).total_seconds()
+    if not abierta:
+        tiempo = 'Encuesta cerrada'
+    elif segundos >= 23.5 * 3600:  # redondeado: una de 3 días recién creada dice "Quedan 3 días"
+        dias = max(1, round(segundos / 86400))
+        tiempo = f'Queda{"n" if dias > 1 else ""} {dias} día{"s" if dias > 1 else ""}'
+    elif segundos >= 3600:
+        horas = round(segundos / 3600)
+        tiempo = f'Queda{"n" if horas > 1 else ""} {horas} hora{"s" if horas > 1 else ""}'
+    else:
+        tiempo = f'Quedan {max(1, round(segundos / 60))} min'
+    ganadora = max((o.n_votos for o in opciones), default=0)
+    return {
+        'opciones': [{
+            'id': o.id, 'texto': o.texto, 'votos': o.n_votos,
+            'pct': round(o.n_votos * 100 / total) if total else 0,
+            'mia': o.id == mi_voto, 'gana': not abierta and total and o.n_votos == ganadora,
+        } for o in opciones],
+        'total': total,
+        'abierta': abierta,
+        'mi_voto': mi_voto,
+        # Los resultados se ven después de votar, al cerrar, o si eres quien la creó.
+        'mostrar_resultados': bool(mi_voto) or not abierta or hilo.autor_id == usuario.pk,
+        'tiempo': tiempo,
+    }

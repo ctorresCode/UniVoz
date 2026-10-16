@@ -889,3 +889,97 @@ class TiempoRealTest(BaseForoTest):
         self.client.logout()
         with self.assertNumQueries(0):
             self.assertEqual(self.client.get(reverse('vivo'), {'desde': 0}).status_code, 200)
+
+
+class EncuestasTest(BaseForoTest):
+    def publicar(self, opciones, **extra):
+        datos = {'contenido': '¿Dónde estudiamos?', 'encuesta': '1', 'opcion': opciones, 'duracion': '3', **extra}
+        return self.client.post(reverse('inicio'), datos, HTTP_HX_REQUEST='true')
+
+    def test_crear_encuesta(self):
+        from foro.models import Encuesta
+        r = self.publicar(['Biblioteca', 'Cafetería', ''])
+        self.assertEqual(r.status_code, 200)
+        encuesta = Encuesta.objects.get()
+        self.assertEqual([o.texto for o in encuesta.opciones.all()], ['Biblioteca', 'Cafetería'])
+        self.assertAlmostEqual((encuesta.cierra - timezone.now()).total_seconds(), 3 * 86400, delta=60)
+        self.assertContains(r, 'Biblioteca')  # la tarjeta nueva ya muestra las opciones
+
+    def test_encuestas_invalidas(self):
+        from foro.models import Encuesta, Hilo
+        casos = [
+            (['Sola'], 'entre 2 y 4'),
+            (['a', 'b', 'c', 'd', 'e'], 'entre 2 y 4'),
+            (['Igual', 'igual'], 'no pueden repetirse'),
+            (['x' * 81, 'b'], '80 caracteres'),
+        ]
+        for opciones, aviso in casos:
+            r = self.publicar(opciones)
+            self.assertEqual(r.status_code, 400, opciones)
+            self.assertIn(aviso, r.headers.get('HX-Trigger', '') + r.content.decode(), opciones)
+        self.assertFalse(Encuesta.objects.exists())
+        self.assertFalse(Hilo.objects.exists())
+
+    def test_encuesta_con_fotos_no(self):
+        from foro.models import Hilo
+        imagen = SimpleUploadedFile('a.png', b'x', content_type='image/png')
+        r = self.publicar(['a', 'b'], imagen=imagen)
+        self.assertEqual(r.status_code, 400)
+        self.assertFalse(Hilo.objects.exists())
+
+    def test_sin_marcar_encuesta_las_opciones_se_ignoran(self):
+        from foro.models import Encuesta
+        self.client.post(reverse('inicio'), {'contenido': 'hola', 'opcion': ['a', 'b']}, HTTP_HX_REQUEST='true')
+        self.assertFalse(Encuesta.objects.exists())
+
+    def test_votar_cambiar_y_un_voto_por_persona(self):
+        from foro.models import Hilo, VotoEncuesta
+        self.publicar(['Biblioteca', 'Cafetería'])
+        hilo = Hilo.objects.get()
+        a, b = hilo.encuesta.opciones.all()
+        self.como(self.bob)
+        antes = self.client.get(reverse('detalle_hilo', args=[hilo.public_id])).content.decode()
+        self.assertNotIn('%', antes.split('encuesta-')[1][:3000])  # sin votar no ve resultados
+        url = reverse('votar_encuesta', args=[hilo.public_id])
+        r = self.client.post(url, {'opcion': a.pk}, HTTP_HX_REQUEST='true')
+        self.assertContains(r, '100%')
+        self.assertContains(r, 'Tu voto')
+        self.client.post(url, {'opcion': b.pk}, HTTP_HX_REQUEST='true')  # cambia el voto
+        self.assertEqual(VotoEncuesta.objects.count(), 1)
+        self.assertEqual(VotoEncuesta.objects.get().opcion, b)
+        self.como(self.ana)
+        r = self.client.post(url, {'opcion': a.pk}, HTTP_HX_REQUEST='true')
+        self.assertContains(r, '50%')
+        self.assertContains(r, '2 votos')
+
+    def test_no_se_vota_con_opcion_ajena_ni_cerrada(self):
+        from foro.models import Encuesta, Hilo
+        self.publicar(['a', 'b'])
+        self.publicar(['c', 'd'])
+        h1, h2 = Hilo.objects.order_by('id')
+        url = reverse('votar_encuesta', args=[h1.public_id])
+        otra = h2.encuesta.opciones.first()
+        self.assertEqual(self.client.post(url, {'opcion': otra.pk}, HTTP_HX_REQUEST='true').status_code, 404)
+        Encuesta.objects.filter(hilo=h1).update(cierra=timezone.now() - timedelta(minutes=1))
+        r = self.client.post(url, {'opcion': h1.encuesta.opciones.first().pk}, HTTP_HX_REQUEST='true')
+        self.assertEqual(r.status_code, 400)
+        self.assertContains(self.client.get(reverse('detalle_hilo', args=[h1.public_id])), 'Encuesta cerrada')
+
+    def test_no_se_vota_en_hilos_de_bloqueados_ni_sin_sesion(self):
+        from foro.models import Hilo
+        from usuarios.bloqueos import bloquear
+        self.publicar(['a', 'b'])
+        hilo = Hilo.objects.get()
+        url = reverse('votar_encuesta', args=[hilo.public_id])
+        bloquear(self.bob, self.ana)
+        self.como(self.bob)
+        self.assertEqual(self.client.post(url, {'opcion': hilo.encuesta.opciones.first().pk}).status_code, 404)
+        self.client.logout()
+        self.assertEqual(self.client.post(url, {'opcion': hilo.encuesta.opciones.first().pk}).status_code, 302)
+
+    def test_el_tablon_con_encuestas_no_hace_n_mas_1(self):
+        for i in range(5):
+            self.publicar([f'a{i}', f'b{i}'])
+        self.client.get(reverse('inicio'))
+        with self.assertNumQueries(4):  # sesión/usuario + hilos + opciones de todas las encuestas (+ avisos)
+            self.client.get(reverse('inicio'))

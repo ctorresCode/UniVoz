@@ -25,6 +25,7 @@
 
         <p class="mt-5 whitespace-pre-line break-words text-xl font-medium leading-relaxed sm:text-[1.35rem]">{{ hilo.contenido }}</p>
 
+        {% include 'foro/partials/encuesta.html' %}
         {% if hilo.imagen or hilo.imagen2 or hilo.imagen3 or hilo.imagen4 %}
             {% include 'foro/partials/mosaico_imagenes.html' with obj=hilo alto="h-48 sm:h-64" alto_unica="max-h-[560px]" %}
         {% endif %}

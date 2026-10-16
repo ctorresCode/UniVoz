@@ -82,12 +82,42 @@
                     <div id="imagenes-grid" class="flex flex-wrap gap-2 pr-8"></div>
                 </div>
 
+                {# Encuesta: la pregunta es el texto de arriba #}
+                <div id="panel-encuesta" class="mt-3 hidden rounded-2xl border-2 border-dashed border-tinta/40 bg-superficie/70 p-3">
+                    <input type="hidden" name="encuesta" id="encuesta-activa" value="0">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-sm font-extrabold">Encuesta</span>
+                        <button type="button" id="quitar-encuesta" class="rounded-full px-2 py-1 text-xs font-extrabold text-coral hover:bg-coral-claro">Quitar encuesta</button>
+                    </div>
+                    <div id="opciones-encuesta" class="mt-2 flex flex-col gap-2">
+                        <input type="text" name="opcion" maxlength="80" placeholder="Opción 1" aria-label="Opción 1" autocomplete="off" disabled class="uv-input py-2 text-sm">
+                        <input type="text" name="opcion" maxlength="80" placeholder="Opción 2" aria-label="Opción 2" autocomplete="off" disabled class="uv-input py-2 text-sm">
+                    </div>
+                    <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+                        <button type="button" id="anadir-opcion" class="rounded-full px-2 py-1 text-sm font-extrabold text-azul hover:bg-azul-claro">+ Añadir opción</button>
+                        <label class="flex items-center gap-2 text-xs font-extrabold text-tinta-suave">
+                            Duración
+                            <select name="duracion" id="duracion-encuesta" disabled class="uv-input w-auto py-1.5 pl-3 pr-8 text-sm">
+                                <option value="1">1 día</option>
+                                <option value="3">3 días</option>
+                                <option value="7">1 semana</option>
+                            </select>
+                        </label>
+                    </div>
+                </div>
+
                 <div class="mt-3 flex items-center justify-between gap-3 border-t-2 border-dashed border-tinta/25 pt-3">
-                    <label class="inline-flex cursor-pointer items-center gap-2 rounded-full border-2 border-tinta bg-superficie px-3 py-1.5 text-sm font-extrabold text-tinta transition-transform hover:-translate-y-px" title="Añadir fotos (máx. 4)">
+                    <div class="flex flex-wrap items-center gap-2">
+                    <label id="btn-fotos" class="inline-flex cursor-pointer items-center gap-2 rounded-full border-2 border-tinta bg-superficie px-3 py-1.5 text-sm font-extrabold text-tinta transition-transform hover:-translate-y-px" title="Añadir fotos (máx. 4)">
                         <svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                         <span>Fotos</span>
                         <input type="file" id="imagen-input" name="imagen" accept="image/*" multiple class="hidden">
                     </label>
+                    <button type="button" id="btn-encuesta" class="inline-flex cursor-pointer items-center gap-2 rounded-full border-2 border-tinta bg-superficie px-3 py-1.5 text-sm font-extrabold text-tinta transition-transform hover:-translate-y-px" title="Crear una encuesta">
+                        <svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>
+                        <span>Encuesta</span>
+                    </button>
+                    </div>
 
                     <button type="submit" id="btn-publicar" class="uv-btn uv-btn-tinta">Publicar</button>
                 </div>
@@ -459,6 +489,71 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         })
         .subscribe();
+});
+</script>
+<script>
+// Encuesta en el formulario de publicar: 2 a 4 opciones + duración. No se combina con fotos.
+document.addEventListener('DOMContentLoaded', function () {
+    const form = document.getElementById('form-post');
+    if (!form) return;
+    const panel = document.getElementById('panel-encuesta');
+    const activa = document.getElementById('encuesta-activa');
+    const lista = document.getElementById('opciones-encuesta');
+    const btnEncuesta = document.getElementById('btn-encuesta');
+    const btnFotos = document.getElementById('btn-fotos');
+    const btnAnadir = document.getElementById('anadir-opcion');
+    const duracion = document.getElementById('duracion-encuesta');
+    const texto = document.getElementById('textarea-hilo');
+    const previewFotos = document.getElementById('preview-container');
+    const MAX = 4, MIN = 2;
+    const placeholderOriginal = texto.placeholder;
+
+    function crearOpcion(n) {
+        const campo = document.createElement('input');
+        campo.type = 'text'; campo.name = 'opcion'; campo.maxLength = 80; campo.autocomplete = 'off';
+        campo.placeholder = 'Opción ' + n; campo.setAttribute('aria-label', 'Opción ' + n);
+        campo.className = 'uv-input py-2 text-sm';
+        return campo;
+    }
+    function actualizarAnadir() { btnAnadir.classList.toggle('hidden', lista.children.length >= MAX); }
+
+    function activar() {
+        panel.classList.remove('hidden');
+        activa.value = '1';
+        lista.querySelectorAll('input').forEach(function (c, i) { c.disabled = false; c.required = i < MIN; });
+        duracion.disabled = false;
+        btnFotos.classList.add('hidden');
+        btnEncuesta.classList.add('hidden');
+        texto.placeholder = 'Haz una pregunta…';
+        actualizarAnadir();
+        lista.querySelector('input').focus();
+    }
+    function quitar() {
+        panel.classList.add('hidden');
+        activa.value = '0';
+        while (lista.children.length > MIN) lista.lastElementChild.remove();
+        lista.querySelectorAll('input').forEach(function (c) { c.value = ''; c.disabled = true; c.required = false; });
+        duracion.disabled = true;
+        duracion.value = '1';
+        btnFotos.classList.remove('hidden');
+        btnEncuesta.classList.toggle('hidden', !previewFotos.classList.contains('hidden'));
+        texto.placeholder = placeholderOriginal;
+    }
+
+    btnEncuesta.addEventListener('click', activar);
+    document.getElementById('quitar-encuesta').addEventListener('click', quitar);
+    btnAnadir.addEventListener('click', function () {
+        if (lista.children.length >= MAX) return;
+        const campo = crearOpcion(lista.children.length + 1);
+        lista.appendChild(campo);
+        actualizarAnadir();
+        campo.focus();
+    });
+    // Con fotos elegidas no se ofrece la encuesta (y al revés).
+    new MutationObserver(function () {
+        if (activa.value !== '1') btnEncuesta.classList.toggle('hidden', !previewFotos.classList.contains('hidden'));
+    }).observe(previewFotos, { attributes: true, attributeFilter: ['class'] });
+    form.addEventListener('htmx:afterRequest', function (e) { if (e.detail.successful) quitar(); });
 });
 </script>
 <script>

@@ -1,11 +1,12 @@
 from django.urls import path
 from foro.vivo import vivo
-from foro.views import estado_tiempo_real, EditarHilos, EliminarHilos, eliminar_respuesta, reportar_hilo, reportar_respuesta, InicioView, Like_respuesta, SugerenciasCreateView, boton_like, detalle_respuesta, detalle_respuesta_sugerencia, detalle_sugerencia, detalleHilo, explorar_usuarios, interaccion_sugerencia, like_respuesta_sugerencia, marcar_aviso_visto, notificaciones, obtener_tarjeta_hilo, obtener_tarjeta_respuesta, obtener_tarjeta_respuesta_sugerencia, obtener_tarjeta_sugerencia
+from foro.views import estado_tiempo_real, EditarHilos, EliminarHilos, eliminar_respuesta, reportar_hilo, reportar_respuesta, InicioView, Like_respuesta, SugerenciasCreateView, boton_like, detalle_respuesta, detalle_respuesta_sugerencia, detalle_sugerencia, detalleHilo, explorar_usuarios, interaccion_sugerencia, like_respuesta_sugerencia, marcar_aviso_visto, notificaciones, obtener_tarjeta_hilo, obtener_tarjeta_respuesta, obtener_tarjeta_respuesta_sugerencia, obtener_tarjeta_sugerencia, votar_encuesta
 
 urlpatterns = [
     path('', InicioView.as_view(), name='inicio'),
     path('detalle/<uuid:public_id>/', detalleHilo.as_view(), name='detalle_hilo'),
     path('hilo/<int:hilo_id>/like/', boton_like, name='boton_like'),
+    path('hilo/<uuid:public_id>/votar/', votar_encuesta, name='votar_encuesta'),
 
     path('hilo/<uuid:public_id>/editar/', EditarHilos.as_view(), name='editar_hilo'),
     path('hilo/<uuid:public_id>/eliminar/', EliminarHilos.as_view(), name='eliminar_hilo'),
