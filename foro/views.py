@@ -713,7 +713,19 @@ def votar_encuesta(request, public_id):
     except IntegrityError:
         # Doble toque: otra petición creó el voto a la vez. Se queda el último.
         VotoEncuesta.objects.filter(encuesta=encuesta, usuario=request.user).update(opcion=opcion)
+    from foro.vivo import avisar_cambio_encuesta
+    avisar_cambio_encuesta(hilo.pk)  # los demás ven el resultado actualizarse solo
     hilo = hilos.get(pk=hilo.pk)  # con los votos ya contados
+    return render(request, 'foro/partials/encuesta.html', {'hilo': hilo})
+
+
+@login_required
+@require_GET
+def ver_encuesta(request, hilo_id):
+    """La encuesta de un hilo visible, para refrescarla en vivo cuando alguien vota."""
+    hilo = get_object_or_404(Hilo.objects.visibles_para(request.user).con_conteos(request.user), pk=hilo_id)
+    if not Encuesta.objects.filter(hilo=hilo).exists():
+        raise Http404
     return render(request, 'foro/partials/encuesta.html', {'hilo': hilo})
 
 

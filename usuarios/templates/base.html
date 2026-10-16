@@ -88,7 +88,7 @@
       window.getSupabase = function () {
         if (window._supabaseClient) return window._supabaseClient;
         const oyentes = [];
-        const INTERVALO = 8000;
+        const INTERVALO = 4000;
         let desde = null;
         let temporizador = null;
         let enCurso = false;
@@ -125,6 +125,22 @@
           temporizador = setInterval(consultar, INTERVALO);
           document.addEventListener('visibilitychange', function () { if (!document.hidden) consultar(); });
         }
+
+        // Encuestas en vivo: cuando alguien vota, se vuelve a pedir esa encuesta (con el voto de quien mira).
+        const pendientesEncuesta = {};
+        oyentes.push({ tabla: 'foro_encuesta', evento: '*', fn: function (cambio) {
+          const hiloId = cambio.new.hilo_id;
+          if (!document.getElementById('encuesta-' + hiloId) || pendientesEncuesta[hiloId]) return;
+          pendientesEncuesta[hiloId] = setTimeout(async function () {
+            delete pendientesEncuesta[hiloId];
+            const actual = document.getElementById('encuesta-' + hiloId);
+            if (!actual || actual.querySelector('[disabled]')) return;  // mientras votas tú, manda tu respuesta
+            try {
+              const res = await fetch('/hilo/' + hiloId + '/encuesta/', { cache: 'no-store' });
+              if (res.ok) actual.outerHTML = await res.text();
+            } catch (e) { /* sin conexión: llegará con el siguiente voto */ }
+          }, 300);
+        } });
 
         window._supabaseClient = {
           channel: function () {

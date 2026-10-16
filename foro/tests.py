@@ -1059,3 +1059,40 @@ class EditarEncuestaTest(BaseForoTest):
     def test_otro_usuario_no_edita(self):
         self.como(self.bob)
         self.assertEqual(self.client.get(self.url).status_code, 404)
+
+
+class EncuestaEnVivoTest(BaseForoTest):
+    def setUp(self):
+        super().setUp()
+        self.client.post(reverse('inicio'), {'contenido': '¿Sí o no?', 'encuesta': '1', 'opcion': ['Sí', 'No']}, HTTP_HX_REQUEST='true')
+        from foro.models import Hilo
+        self.hilo = Hilo.objects.get()
+
+    def test_votar_avisa_en_vivo_sin_datos_del_voto(self):
+        from foro import vivo
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(reverse('votar_encuesta', args=[self.hilo.public_id]),
+                             {'opcion': self.hilo.encuesta.opciones.first().pk}, HTTP_HX_REQUEST='true')
+        vivo._cache_local['hasta'] = 0
+        eventos, _ = vivo.eventos_recientes()
+        evento = next(e for e in eventos if e['table'] == 'foro_encuesta')
+        self.assertEqual(evento['new'], {'hilo_id': self.hilo.pk})  # ni quién votó ni qué opción
+
+    def test_ver_encuesta_trae_los_votos_de_quien_mira(self):
+        self.client.post(reverse('votar_encuesta', args=[self.hilo.public_id]),
+                         {'opcion': self.hilo.encuesta.opciones.first().pk}, HTTP_HX_REQUEST='true')
+        self.como(self.bob)
+        r = self.client.get(reverse('ver_encuesta', args=[self.hilo.pk]))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, f'id="encuesta-{self.hilo.pk}"')
+        self.assertNotContains(r, '%')  # bob no ha votado: no ve resultados
+        self.assertContains(r, '1 voto')
+
+    def test_ver_encuesta_respeta_bloqueos_y_hilos_sin_encuesta(self):
+        from foro.models import Hilo
+        from usuarios.bloqueos import bloquear
+        normal = Hilo.objects.create(titulo='x', contenido='normal', autor=self.ana, universidad=self.uni)
+        self.assertEqual(self.client.get(reverse('ver_encuesta', args=[normal.pk])).status_code, 404)
+        bloquear(self.bob, self.ana)
+        self.como(self.bob)
+        self.assertEqual(self.client.get(reverse('ver_encuesta', args=[self.hilo.pk])).status_code, 404)

@@ -37,6 +37,7 @@ COLUMNAS = {
     'foro_respuesta': ('id', 'hilo_id', 'autor_id', 'respuesta_padre_id', 'activo'),
     'foro_sugerencia': ('id', 'usuario_id'),
     'foro_respuestasugerencia': ('id', 'sugerencia_id', 'respuesta_padre_id', 'autor_id'),
+    'foro_encuesta': ('hilo_id',),  # alguien votó: solo se sabe qué encuesta cambió, nunca quién ni qué
 }
 
 
@@ -99,6 +100,11 @@ def eventos_recientes():
 
 def _al_confirmar(evento):
     transaction.on_commit(lambda: publicar(evento))
+
+
+def avisar_cambio_encuesta(hilo_id):
+    """Las páginas que muestran esa encuesta la vuelven a pedir (cada una con el voto de su usuario)."""
+    _al_confirmar({'eventType': 'UPDATE', 'table': 'foro_encuesta', 'new': {'hilo_id': hilo_id}, 'old': {}})
 
 
 def _fila(instancia, tabla):
