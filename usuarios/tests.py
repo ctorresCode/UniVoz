@@ -206,6 +206,59 @@ class ChatTest(BaseUsuariosTest):
         self.assertEqual(respuesta.status_code, 403)
 
 
+class ChatMejorasTest(BaseUsuariosTest):
+    def setUp(self):
+        super().setUp()
+        self.eve = UsuarioForo.objects.create_user('eve', password='x')
+        for a, b in ((self.ana, self.bob), (self.bob, self.ana), (self.ana, self.eve), (self.eve, self.ana)):
+            a.seguidos.add(b)
+        self.client.force_login(self.ana)
+
+    def test_enlaces_se_pueden_tocar_y_el_html_no(self):
+        Mensaje.objects.create(remitente=self.bob, destinatario=self.ana, contenido='mira https://univoz.com.do <b>x</b>')
+        html = self.client.get(reverse('chat_usuario', args=['bob'])).content.decode()
+        self.assertIn('href="https://univoz.com.do"', html)
+        self.assertIn('target="_blank" rel="noopener noreferrer nofollow"', html)
+        self.assertIn('&lt;b&gt;x&lt;/b&gt;', html)
+
+    def test_el_chat_mas_reciente_sale_primero(self):
+        Mensaje.objects.create(remitente=self.bob, destinatario=self.ana, contenido='viejo')
+        Mensaje.objects.create(remitente=self.eve, destinatario=self.ana, contenido='nuevo')
+        html = self.client.get(reverse('bandeja_mensajes')).content.decode()
+        self.assertLess(html.index('data-chat-nombre="eve"'), html.index('data-chat-nombre="bob"'))
+
+    def test_leer_avisa_a_quien_envio(self):
+        Mensaje.objects.create(remitente=self.bob, destinatario=self.ana, contenido='hola')
+        self.client.force_login(self.bob)
+        antes = self.client.get(reverse('estado_tiempo_real')).json()['cambios_chat']
+        self.client.force_login(self.ana)
+        self.client.get(reverse('chat_usuario', args=['bob']))
+        self.client.force_login(self.bob)
+        self.assertGreater(self.client.get(reverse('estado_tiempo_real')).json()['cambios_chat'], antes)
+
+    def test_mensajes_anteriores(self):
+        ids = [Mensaje.objects.create(remitente=self.bob, destinatario=self.ana, contenido=f'm{i}').id for i in range(60)]
+        url = reverse('chat_usuario', args=['bob'])
+        r = self.client.get(url)
+        self.assertEqual(len(list(r.context['mensajes'])), 50)
+        self.assertTrue(r.context['hay_anteriores'])
+        self.assertEqual(r.context['primer_id'], ids[10])
+        anteriores = self.client.get(url, {'antes': ids[10]})
+        self.assertEqual([m.id for m in anteriores.context['mensajes']], ids[:10])
+        self.assertFalse(anteriores.context['hay_anteriores'])
+        desde = self.client.get(url, {'desde': ids[0]})
+        self.assertEqual(len(list(desde.context['mensajes'])), 60)
+        self.assertFalse(desde.context['hay_anteriores'])
+
+    def test_sin_seguirse_no_aparece_la_caja_de_escribir(self):
+        UsuarioForo.objects.create_user('zoe', password='x')
+        self.ana.seguidos.add(UsuarioForo.objects.get(username='zoe'))
+        html = self.client.get(reverse('chat_usuario', args=['zoe'])).content.decode()
+        self.assertIn('Solo pueden chatear quienes se siguen mutuamente', html)
+        self.assertRegex(html, r'<form id="chat-form"[^>]*hidden')
+        self.assertNotIn('Solo pueden chatear', self.client.get(reverse('chat_usuario', args=['bob'])).content.decode())
+
+
 class EditarYEliminarMensajesTest(BaseUsuariosTest):
     def setUp(self):
         super().setUp()

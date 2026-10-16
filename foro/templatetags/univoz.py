@@ -143,3 +143,11 @@ def icono(nombre, clase='h-5 w-5', relleno=False):
 def motivos_reporte():
     from foro.models import Reporte
     return Reporte.MOTIVOS
+
+
+@register.filter(is_safe=True, needs_autoescape=True)
+def enlazar(texto, autoescape=True):
+    """Convierte las direcciones web del texto en enlaces (se abren en otra pestaña). Escapa todo lo demás."""
+    from django.utils.html import urlize
+    html = urlize(texto or '', nofollow=False, autoescape=autoescape)
+    return mark_safe(html.replace('<a href=', '<a target="_blank" rel="noopener noreferrer nofollow" class="break-all font-bold underline underline-offset-2" href='))

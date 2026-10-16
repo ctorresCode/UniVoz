@@ -11,7 +11,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
 from django.db import transaction
-from django.db.models import Count, Exists, IntegerField, OuterRef, Q, Subquery, Value
+from django.db.models import Count, Exists, F, IntegerField, OuterRef, Q, Subquery, Value
 from django.db.models.functions import Coalesce
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -333,14 +333,26 @@ class VerTodasLasImagenesSubidasPorUsuario(LoginRequiredMixin, ListView):
             .exclude(imagen='').exclude(imagen__isnull=True).order_by('-id')
         )
 
+MENSAJES_POR_PAGINA = 50
+
+
+def amigos_para_chatear(usuario):
+    """Quienes se siguen mutuamente con `usuario`, con sus mensajes sin leer; el chat más reciente primero."""
+    ultimo = Mensaje.objects.filter(
+        Q(remitente=OuterRef('pk'), destinatario=usuario) | Q(remitente=usuario, destinatario=OuterRef('pk'))
+    ).order_by('-id').values('id')[:1]
+    return usuario.seguidos.filter(seguidos=usuario).annotate(
+        mensajes_sin_leer=Count('mensajes_enviados', filter=Q(mensajes_enviados__destinatario=usuario, mensajes_enviados__leido=False)),
+        ultimo_mensaje=Subquery(ultimo, output_field=IntegerField()),
+    ).order_by(F('ultimo_mensaje').desc(nulls_last=True), 'username')
+
+
 class BandejaMensajesView(LoginRequiredMixin, TemplateView):
     template_name = 'usuarios/mensajes.html'
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['amigos'] = self.request.user.seguidos.filter(seguidos=self.request.user).annotate(
-            mensajes_sin_leer=Count('mensajes_enviados', filter=Q(mensajes_enviados__destinatario=self.request.user, mensajes_enviados__leido=False))
-        )
+        context['amigos'] = amigos_para_chatear(self.request.user)
         return context
 
 
@@ -354,21 +366,41 @@ class ChatView(LoginRequiredMixin, TemplateView):
         if hay_bloqueo(self.request.user, otro_usuario):
             raise Http404
 
-        Mensaje.objects.filter(remitente=otro_usuario, destinatario=self.request.user, leido=False).update(leido=True)
+        leidos = Mensaje.objects.filter(remitente=otro_usuario, destinatario=self.request.user, leido=False).update(leido=True)
+        if leidos:
+            # Así a quien los envió se le pone el doble check de "leído" en vivo.
+            from foro.notificaciones import avisar_cambio_en_chat
+            avisar_cambio_en_chat(otro_usuario)
 
-        context['amigos'] = self.request.user.seguidos.filter(seguidos=self.request.user).annotate(
-            mensajes_sin_leer=Count('mensajes_enviados', filter=Q(mensajes_enviados__destinatario=self.request.user, mensajes_enviados__leido=False))
-        )
+        context['amigos'] = amigos_para_chatear(self.request.user)
         context['chat_activo'] = otro_usuario
+        context['puede_escribir'] = (
+            self.request.user.seguidos.filter(pk=otro_usuario.pk).exists()
+            and otro_usuario.seguidos.filter(pk=self.request.user.pk).exists()
+        )
         context['mis_stickers'] = self.request.user.stickers.filter(oculto=False)[:MAX_STICKERS]
         context['paquete_univoz'] = PAQUETE_UNIVOZ
 
-        mensajes_query = Mensaje.objects.filter(
+        conversacion = Mensaje.objects.filter(
             (Q(remitente=self.request.user, destinatario=otro_usuario)) |
             (Q(remitente=otro_usuario, destinatario=self.request.user))
-        ).select_related('remitente', 'sticker', 'mensaje_respondido', 'mensaje_respondido__remitente').order_by('-fecha_envio')[:50]
+        ).select_related('remitente', 'sticker', 'mensaje_respondido', 'mensaje_respondido__remitente')
 
-        context['mensajes'] = reversed(list(mensajes_query))
+        # ?antes=<id>: la página anterior (botón "Ver mensajes anteriores").
+        # ?desde=<id>: todo a partir de ese mensaje (refresco en vivo cuando ya se cargó historial).
+        antes, desde = a_int(self.request.GET.get('antes')), a_int(self.request.GET.get('desde'))
+        if desde:
+            lista = list(conversacion.filter(id__gte=desde).order_by('-id')[:500])
+            hay_mas = bool(lista) and conversacion.filter(id__lt=lista[-1].id).exists()
+        else:
+            if antes:
+                conversacion = conversacion.filter(id__lt=antes)
+            lista = list(conversacion.order_by('-id')[:MENSAJES_POR_PAGINA + 1])
+            hay_mas = len(lista) > MENSAJES_POR_PAGINA
+            lista = lista[:MENSAJES_POR_PAGINA]
+        context['hay_anteriores'] = hay_mas
+        context['primer_id'] = lista[-1].id if lista else None
+        context['mensajes'] = lista[::-1]
         return context
 
     def post(self, request, *args, **kwargs):
