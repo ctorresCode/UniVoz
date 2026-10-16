@@ -12,6 +12,7 @@ from collections import Counter
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.cache import cache
 from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -23,6 +24,7 @@ from django.views.decorators.http import require_POST
 
 from foro.alertas import MOTIVOS_GRAVES
 from foro.models import Hilo, Reporte, Respuesta
+from foro.notificaciones import CLAVE_CAMBIOS_MODERACION, avisar_cambio_en_moderacion
 from usuarios.models import UsuarioForo
 
 logger = logging.getLogger(__name__)
@@ -153,12 +155,17 @@ def historial():
 def moderacion(request):
     _solo_staff(request)
     pestana = 'historial' if request.GET.get('ver') == 'historial' else 'pendientes'
-    contexto = {'pestana': pestana, 'total_pendientes': total_casos_pendientes()}
+    contexto = {
+        'pestana': pestana, 'total_pendientes': total_casos_pendientes(),
+        'version': cache.get(CLAVE_CAMBIOS_MODERACION, 0),
+    }
     if pestana == 'historial':
         contexto['historial'] = historial()
     else:
         contexto['casos'] = casos_pendientes()
-    return render(request, 'foro/moderacion.html', contexto)
+    # ?parcial=1: solo la lista, para refrescarla en vivo sin recargar la página.
+    plantilla = 'foro/partials/moderacion_contenido.html' if request.GET.get('parcial') else 'foro/moderacion.html'
+    return render(request, plantilla, contexto)
 
 
 def _cerrar(reportes, estado, accion, moderador):
@@ -209,6 +216,7 @@ def moderar_reporte(request, pk):
             texto = f'@{usuario.username} quedó suspendido: no puede iniciar sesión y su contenido se ocultó.'
         else:
             raise Http404
+        transaction.on_commit(avisar_cambio_en_moderacion)  # el resto del equipo lo ve al momento
     logger.info('Moderación: %s hizo «%s» en el reporte %s', yo.username, accion, reporte.pk)
     messages.success(request, texto)
     return redirect('moderacion')

@@ -123,6 +123,8 @@ class ReporteAdmin(admin.ModelAdmin):
         return 'El contenido ya fue borrado (queda la copia de arriba).'
 
     def _cerrar(self, request, queryset, estado, accion):
+        from foro.notificaciones import avisar_cambio_en_moderacion
+        avisar_cambio_en_moderacion()
         return queryset.update(estado=estado, accion=accion, revisado_por=request.user, revisado_en=timezone.now())
 
     @admin.action(description='Marcar como resuelto')

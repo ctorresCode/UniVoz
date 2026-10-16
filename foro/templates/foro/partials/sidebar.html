@@ -62,7 +62,7 @@
                     <a href="{% url 'moderacion' %}" role="menuitem" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold hover:bg-papel">
                         {% icono 'escudo' 'h-4 w-4' %}
                         Moderación
-                        {% if pendientes %}<span class="ml-auto rounded-full border-2 border-tinta bg-coral px-1.5 text-xs text-white" aria-label="{{ pendientes }} reportes pendientes">{{ pendientes }}</span>{% endif %}
+                        <span id="badge-moderacion" class="ml-auto rounded-full border-2 border-tinta bg-coral px-1.5 text-xs text-white {% if not pendientes %}hidden{% endif %}" aria-label="Casos pendientes">{{ pendientes }}</span>
                     </a>
                     {% endif %}
                     {% if request.user.es_admin %}

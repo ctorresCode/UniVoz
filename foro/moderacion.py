@@ -35,7 +35,13 @@ def crear_reporte(request, tipo, reportado, contenido='', **objeto):
     except IntegrityError:
         return False  # ya lo había reportado
     avisar_reporte_grave(reporte)  # correo + push al equipo si es acoso, sexual, exponer o violencia
+    transaction.on_commit(_avisar_panel)  # el panel de moderación abierto lo muestra al momento
     return True
+
+
+def _avisar_panel():
+    from foro.notificaciones import avisar_cambio_en_moderacion
+    avisar_cambio_en_moderacion()
 
 
 def reportes_validos(**objeto):
@@ -54,6 +60,7 @@ def ocultar_si_llega_al_umbral(instancia, **objeto):
     total = reportes_validos(**objeto)
     if total >= settings.REPORTES_PARA_OCULTAR:
         type(instancia).objects.filter(pk=instancia.pk).update(activo=False)
+        transaction.on_commit(_avisar_panel)
         logger.warning('%s %s ocultado automáticamente tras %s reportes', type(instancia).__name__, instancia.pk, total)
         return True
     return False

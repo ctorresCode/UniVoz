@@ -460,6 +460,7 @@
             pintarBadge('badge-notif-mobile', null, estado.notificaciones);
             pintarBadge('badge-mensajes-desktop', 'badge-mensajes-desktop-count', estado.mensajes);
             pintarBadge('badge-mensajes-mobile', null, estado.mensajes);
+            if ('moderacion_pendientes' in estado) pintarBadge('badge-moderacion', 'badge-moderacion', estado.moderacion_pendientes);
 
             document.dispatchEvent(new CustomEvent('univoz:estado', { detail: estado }));
           } catch (e) {

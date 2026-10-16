@@ -53,6 +53,29 @@ def contadores_usuario(usuario):
         'ultimo_mensaje_id': max(fila.get('_ultimo_recibido', 0), fila.get('_ultimo_enviado', 0)),
         # Sube cuando se edita o elimina un mensaje de sus chats: el chat abierto se refresca.
         'cambios_chat': cache.get(clave_cambios_chat(usuario.pk), 0),
+    } | contadores_moderacion(usuario)
+
+
+CLAVE_CAMBIOS_MODERACION = 'moderacion-cambios'
+
+
+def avisar_cambio_en_moderacion():
+    """Llegó un reporte o el equipo cerró un caso: el panel de moderación abierto se refresca."""
+    if not cache.add(CLAVE_CAMBIOS_MODERACION, 1, 30 * 24 * 3600):
+        try:
+            cache.incr(CLAVE_CAMBIOS_MODERACION)
+        except ValueError:
+            cache.set(CLAVE_CAMBIOS_MODERACION, 1, 30 * 24 * 3600)
+
+
+def contadores_moderacion(usuario):
+    """Solo para staff y admin (los estudiantes ni se enteran de que existen los reportes)."""
+    if not getattr(usuario, 'puede_moderar', False):
+        return {}
+    from foro.panel_moderacion import total_casos_pendientes
+    return {
+        'moderacion': cache.get(CLAVE_CAMBIOS_MODERACION, 0),
+        'moderacion_pendientes': total_casos_pendientes(),
     }
 
 

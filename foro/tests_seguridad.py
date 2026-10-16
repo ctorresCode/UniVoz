@@ -477,6 +477,38 @@ class PanelModeracionTest(TestCase):
         contra_staff.refresh_from_db()
         self.assertEqual(contra_staff.estado, 'pendiente')
 
+    def test_en_vivo_solo_para_el_equipo(self):
+        estado = reverse('estado_tiempo_real')
+        self.client.force_login(self.ana)
+        self.assertNotIn('moderacion', self.client.get(estado).json())  # un estudiante ni se entera
+        self.client.force_login(self.mod)
+        antes = self.client.get(estado).json()
+        self.assertEqual(antes['moderacion_pendientes'], 2)
+        # Un estudiante reporta otro hilo: el contador del equipo cambia sin recargar nada.
+        self.client.force_login(self.bea)
+        otro = Hilo.objects.exclude(pk=self.hilo.pk).get()
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(reverse('reportar_hilo', args=[otro.public_id]), {'motivo': 'spam'}, **AJAX)
+        self.client.force_login(self.mod)
+        despues = self.client.get(estado).json()
+        self.assertNotEqual(despues['moderacion'], antes['moderacion'])
+        self.assertEqual(despues['moderacion_pendientes'], 3)
+        # Y cuando alguien del equipo cierra un caso, también.
+        with self.captureOnCommitCallbacks(execute=True):
+            self.accion('resolver')
+        final = self.client.get(estado).json()
+        self.assertNotEqual(final['moderacion'], despues['moderacion'])
+        self.assertEqual(final['moderacion_pendientes'], 2)
+
+    def test_lista_parcial_para_refrescar(self):
+        self.client.force_login(self.mod)
+        parcial = self.client.get(self.url + '?parcial=1').content.decode()
+        self.assertTrue(parcial.strip().startswith('<div id="moderacion-contenido"'))
+        self.assertIn('hilo feo', parcial)
+        self.assertNotIn('<html', parcial)
+        self.client.force_login(self.ana)
+        self.assertEqual(self.client.get(self.url + '?parcial=1').status_code, 404)
+
     def test_caso_ya_revisado_no_se_repite(self):
         self.client.force_login(self.mod)
         self.accion('resolver')
