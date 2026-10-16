@@ -831,7 +831,7 @@ class LimpiarHuerfanosTest(BaseForoTest):
 
 
 class TiempoRealTest(BaseForoTest):
-    """/vivo/ sustituye a Supabase Realtime: mismos eventos, solo ids públicos."""
+    """/vivo/: eventos en tiempo real con solo ids públicos."""
 
     def eventos(self, desde):
         return self.client.get(reverse('vivo'), {'desde': desde}).json()['eventos']

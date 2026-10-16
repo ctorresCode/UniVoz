@@ -422,7 +422,7 @@ def notificaciones(request):
 @require_GET
 def estado_tiempo_real(request):
     """
-    Contadores privados para refrescar badges y el chat sin exponer datos a Supabase.
+    Contadores privados para refrescar badges y el chat del usuario (nunca pasan por /vivo/, que es público).
     La web lo consulta periódicamente (ver base.html) en lugar de escuchar tablas privadas.
     """
     return JsonResponse(contadores_usuario(request.user))

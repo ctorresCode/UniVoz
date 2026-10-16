@@ -63,9 +63,9 @@
     const sugerenciaActualId = container ? Number(container.dataset.sugerenciaId) : 0;
     
     if (!sugerenciaActualId) return;
-    const supabaseClient = window.getSupabase();
+    const vivo = window.getVivo();
 
-    supabaseClient
+    vivo
         .channel('respuestas-sug-vivo')
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'foro_respuestasugerencia' }, async function(payload) {
             let nueva = payload.new;
@@ -94,7 +94,7 @@
         })
         .subscribe();
 
-    supabaseClient
+    vivo
         .channel('likes-sug-vivo-detalle')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'foro_sugerencia_likes' }, function(payload) {
             let data = payload.eventType === 'INSERT' ? payload.new : payload.old;

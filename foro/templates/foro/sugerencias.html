@@ -41,9 +41,9 @@
     window.sugerenciasRealtimeInit = true;
 
     const miUsuarioId = Number("{{ request.user.id|default:'0' }}");
-    const supabaseClient = window.getSupabase();
+    const vivo = window.getVivo();
 
-    supabaseClient
+    vivo
         .channel('sugerencias-vivo')
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'foro_sugerencia' }, async function(payload) {
             let nueva = payload.new;
@@ -64,7 +64,7 @@
         })
         .subscribe();
 
-    supabaseClient
+    vivo
         .channel('likes-sug-vivo')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'foro_sugerencia_likes' }, function(payload) {
             let data = payload.eventType === 'INSERT' ? payload.new : payload.old;

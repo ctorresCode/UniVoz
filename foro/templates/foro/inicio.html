@@ -423,9 +423,9 @@ document.addEventListener('DOMContentLoaded', () => {
 <script>
 document.addEventListener('DOMContentLoaded', () => {
     const miUsuarioId = Number("{{ request.user.id }}");
-    const supabaseClient = window.getSupabase();
+    const vivo = window.getVivo();
 
-    supabaseClient
+    vivo
         .channel('likes-en-vivo')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'foro_hilo_likes' }, function(payload) {
             let data = payload.eventType === 'INSERT' ? payload.new : payload.old;
@@ -447,7 +447,7 @@ document.addEventListener('DOMContentLoaded', () => {
         })
         .subscribe();
 
-    supabaseClient
+    vivo
         .channel('hilos-en-vivo')
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'foro_hilo' }, async function(payload) {
             let nuevoHilo = payload.new;
@@ -469,7 +469,7 @@ document.addEventListener('DOMContentLoaded', () => {
         })
         .subscribe();
 
-    supabaseClient
+    vivo
         .channel('respuestas-en-vivo-feed')
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'foro_respuesta' }, function(payload) {
             let hiloId = payload.new.hilo_id;

@@ -1,11 +1,10 @@
 """
-Tiempo real propio (sustituye a Supabase Realtime).
+Tiempo real propio.
 
 Cuando se crea un hilo, un comentario, un like... se anota un evento con SOLO los ids públicos
-(igual que exponía Supabase: nunca contenido ni datos privados). Las páginas consultan
-/vivo/?desde=<n> cada pocos segundos y reciben los eventos nuevos con el mismo formato que
-daba Supabase ({eventType, table, new, old}), así el JavaScript de cada página no cambia
-(ver window.getSupabase en usuarios/templates/base.html).
+(nunca contenido ni datos privados). Las páginas consultan /vivo/?desde=<n> cada pocos segundos
+y reciben los eventos nuevos con el formato {eventType, table, new, old}
+(ver window.getVivo en usuarios/templates/base.html).
 
   * Los eventos se guardan en Redis (los últimos MAX_EVENTOS); sin Redis (desarrollo/tests),
     en memoria del proceso.
@@ -31,7 +30,7 @@ MAX_EVENTOS = 500
 CLAVE_LISTA = 'univoz:vivo:eventos'
 CLAVE_SEQ = 'univoz:vivo:seq'
 
-# tabla -> columnas públicas (las mismas que la migración 0021 dejaba leer a Supabase)
+# tabla -> columnas públicas que se envían en cada evento
 COLUMNAS = {
     'foro_hilo': ('id', 'autor_id', 'activo'),
     'foro_respuesta': ('id', 'hilo_id', 'autor_id', 'respuesta_padre_id', 'activo'),

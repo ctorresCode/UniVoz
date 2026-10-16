@@ -81,12 +81,12 @@
         logoutUrl: "{% url 'logout' %}",
       };
 
-      // Tiempo real del foro (hilos nuevos, comentarios, likes...). Mantiene la misma interfaz que
-      // tenía el cliente de Supabase — getSupabase().channel(n).on('postgres_changes', {event, table}, fn).subscribe()
-      // — pero los eventos vienen de nuestro servidor (/vivo/, ver foro/vivo.py), que solo da ids públicos.
+      // Tiempo real del foro (hilos nuevos, comentarios, likes...):
+      // getVivo().channel(n).on('postgres_changes', {event, table}, fn).subscribe()
+      // Los eventos vienen de nuestro servidor (/vivo/, ver foro/vivo.py), que solo da ids públicos.
       // Consulta cada pocos segundos mientras la pestaña está visible.
-      window.getSupabase = function () {
-        if (window._supabaseClient) return window._supabaseClient;
+      window.getVivo = function () {
+        if (window._clienteVivo) return window._clienteVivo;
         const oyentes = [];
         const INTERVALO = 4000;
         let desde = null;
@@ -142,7 +142,7 @@
           }, 300);
         } });
 
-        window._supabaseClient = {
+        window._clienteVivo = {
           channel: function () {
             const canal = {
               on: function (_tipo, filtro, fn) {
@@ -154,7 +154,7 @@
             return canal;
           },
         };
-        return window._supabaseClient;
+        return window._clienteVivo;
       };
     </script>
     {% endif %}
@@ -424,7 +424,7 @@
     {% if request.user.is_authenticated %}
     <script>
       // Estado privado (notificaciones, mensajes) consultado a Django con la sesión del usuario.
-      // Sustituye a escuchar tablas privadas por Supabase, que exponía todos los mensajes a todos.
+      // Nunca se emiten por /vivo/: allí todo es público.
       // Una página puede acelerar el intervalo con window.UNIVOZ_INTERVALO_ESTADO (ms) y escuchar
       // el evento 'univoz:estado' en document.
       (function () {
