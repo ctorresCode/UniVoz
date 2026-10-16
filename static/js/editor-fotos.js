@@ -257,8 +257,8 @@
     });
 
     (dentroDe || document.body).appendChild(raiz);
-    var overflowAnterior = document.body.style.overflow;
-    if (!dentroDe) document.body.style.overflow = 'hidden';
+    var overflowAnterior = document.documentElement.style.overflow;
+    if (!dentroDe) document.documentElement.style.overflow = 'hidden';
     var tarjeta = $('[data-tarjeta]');
     requestAnimationFrame(function () { tarjeta.style.opacity = '1'; tarjeta.style.transform = 'none'; });
     // El recuadro de recorte se coloca con medidas en pantalla: se recoloca al terminar la animación.
@@ -648,7 +648,7 @@
     function cerrar(resultado) {
       window.removeEventListener('resize', alRedimensionar);
       document.removeEventListener('keydown', alTeclear);
-      if (!dentroDe) document.body.style.overflow = overflowAnterior;
+      if (!dentroDe) document.documentElement.style.overflow = overflowAnterior;
       raiz.remove();
       resolver(resultado);
     }

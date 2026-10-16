@@ -164,7 +164,9 @@
             panel.classList.remove('translate-x-full');
             bg.classList.remove('hidden');
             setTimeout(() => bg.classList.remove('opacity-0'), 10);
-            document.body.style.overflow = 'hidden';
+            // Se bloquea el scroll en <html>, no en <body>: base.html le pone overflow-y a <html> y entonces
+            // overflow:hidden en <body> lo volvía un contenedor aparte y la barra de arriba (sticky) se perdía.
+            document.documentElement.style.overflow = 'hidden';
 
             ['badge-notif-desktop', 'badge-notif-mobile'].forEach(function (id) {
                 const badge = document.getElementById(id);
@@ -176,7 +178,7 @@
             panel.classList.add('translate-x-full');
             bg.classList.add('opacity-0');
             setTimeout(() => bg.classList.add('hidden'), 150);
-            document.body.style.overflow = '';
+            document.documentElement.style.overflow = '';
         }
     }
 

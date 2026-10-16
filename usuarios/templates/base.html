@@ -383,12 +383,12 @@
         function abrirVisorGlobal(src) {
             document.getElementById('img-visor-global').src = src;
             document.getElementById('visor-global').style.display = 'flex';
-            document.body.style.overflow = 'hidden';
+            document.documentElement.style.overflow = 'hidden';
         }
 
         function cerrarVisorGlobal() {
             document.getElementById('visor-global').style.display = 'none';
-            document.body.style.overflow = '';
+            document.documentElement.style.overflow = '';
             document.getElementById('img-visor-global').src = '';
         }
 
