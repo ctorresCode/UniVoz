@@ -215,6 +215,14 @@ class ChatMejorasTest(BaseUsuariosTest):
             a.seguidos.add(b)
         self.client.force_login(self.ana)
 
+    def test_al_abrir_un_chat_se_pinta_ya_abajo(self):
+        html = self.client.get(reverse('chat_usuario', args=['bob'])).content.decode()
+        self.assertIn('<link rel="expect" href="#chat-listo" blocking="render">', html)
+        self.assertLess(html.index('id="chat-listo"'), html.index('function scrollToBottom'))  # baja antes del resto
+        self.assertNotIn('scroll-smooth', html.split('id="chat-container"')[1][:120])
+        self.assertNotIn('{#', html)  # ningún comentario de plantilla sin cerrar a la vista
+        self.assertNotIn('chat-listo', self.client.get(reverse('bandeja_mensajes')).content.decode())
+
     def test_enlaces_se_pueden_tocar_y_el_html_no(self):
         Mensaje.objects.create(remitente=self.bob, destinatario=self.ana, contenido='mira https://univoz.com.do <b>x</b>')
         html = self.client.get(reverse('chat_usuario', args=['bob'])).content.decode()
