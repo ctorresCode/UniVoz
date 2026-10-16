@@ -10,6 +10,7 @@ from usuarios.views import (
     codigo_recuperacion,
     recuperar_con_codigo,
     seguridad,
+    eliminar_cuenta_view,
     logout_view,
     nueva_password, 
     seguir_usuario,
@@ -61,6 +62,7 @@ urlpatterns = [
 
     #seguridad de la cuenta
     path('cuenta/seguridad/', seguridad, name='seguridad'),
+    path('cuenta/eliminar/', eliminar_cuenta_view, name='eliminar_cuenta'),
     path('cuenta/codigo-recuperacion/', codigo_recuperacion, name='codigo_recuperacion'),
 
     #terminos de privacidad y condiciones

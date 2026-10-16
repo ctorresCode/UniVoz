@@ -85,6 +85,18 @@
             </div>
         </form>
     </section>
+
+    {# ---------- Eliminar cuenta ---------- #}
+    <section class="uv-card mt-6 border-coral p-5 sm:p-7">
+        <div class="flex items-center gap-3">
+            <span class="uv-icono-sticker uv-icono-sticker-sm bg-coral-claro">{% icono 'papelera' %}</span>
+            <h2 class="uv-titulo text-xl">Eliminar mi cuenta</h2>
+        </div>
+        <p class="mt-3 text-sm font-semibold text-tinta-suave">Borra para siempre tu cuenta y todo lo que has publicado y enviado en UniVoz.</p>
+        <div class="mt-4 flex justify-end">
+            <a href="{% url 'eliminar_cuenta' %}" class="uv-btn uv-btn-coral">Eliminar mi cuenta</a>
+        </div>
+    </section>
 </div>
 
 <script>

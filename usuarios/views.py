@@ -695,6 +695,31 @@ def codigo_recuperacion(request):
 
 @login_required
 @never_cache
+def eliminar_cuenta_view(request):
+    """Borra la cuenta y sus datos tras confirmar con la contraseña (ver usuarios/borrado.py)."""
+    from usuarios.borrado import eliminar_cuenta
+    error = None
+    if request.method == 'POST':
+        if is_ratelimited(request, group='eliminar_cuenta', key='user', rate='10/h', method='POST', increment=True):
+            error = 'Demasiados intentos. Espera unos minutos.'
+        elif request.user.is_superuser:
+            error = 'Las cuentas de administración no se pueden eliminar desde aquí.'
+        elif not request.user.check_password(request.POST.get('password') or ''):
+            error = 'La contraseña no es correcta.'
+        elif request.POST.get('confirmar') != 'on':
+            error = 'Marca la casilla para confirmar que entiendes que no se puede deshacer.'
+        else:
+            usuario = request.user
+            logger.info('Cuenta eliminada por su dueño: %s (id %s)', usuario.username, usuario.pk)
+            logout(request)
+            eliminar_cuenta(usuario)
+            messages.success(request, 'Tu cuenta y tus datos se eliminaron. ¡Gracias por haber sido parte de UniVoz!')
+            return redirect('inicio')
+    return render(request, 'usuarios/eliminar_cuenta.html', {'error': error, 'url_seguridad': reverse('seguridad')})
+
+
+@login_required
+@never_cache
 def seguridad(request):
     """Cambiar contraseña, código de recuperación y estado del correo."""
     form = PasswordChangeForm(request.user, request.POST or None)

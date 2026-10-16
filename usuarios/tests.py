@@ -559,3 +559,83 @@ class RegistrosTest(TestCase):
         self.assertEqual(logger.level, logging.ERROR)
         self.assertTrue(any(isinstance(h, logging.StreamHandler) for h in logger.handlers))
         self.assertFalse(logger.propagate)
+
+
+class EliminarCuentaTest(BaseUsuariosTest):
+    def setUp(self):
+        super().setUp()
+        from foro.models import Hilo, Notificacion, Reporte, Respuesta, RespuestaSugerencia, Sugerencia
+        self.url = reverse('eliminar_cuenta')
+        self.eve = UsuarioForo.objects.create_user('eve', password='Xk9!mPq2zL')
+        self.ana.seguidos.add(self.bob)
+        self.bob.seguidos.add(self.ana)
+        # Contenido de ana (la que se va) y de bob (que debe quedarse intacto).
+        self.hilo_ana = Hilo.objects.create(titulo='t', contenido='de ana', autor=self.ana, imagen=imagen_png())
+        self.hilo_bob = Hilo.objects.create(titulo='t', contenido='de bob', autor=self.bob)
+        self.hilo_bob.likes.add(self.ana, self.eve)
+        Hilo.objects.filter(pk=self.hilo_bob.pk).update(likes_count=2)
+        Respuesta.objects.create(hilo=self.hilo_bob, autor=self.ana, contenido='comentario de ana')
+        self.resp_bob = Respuesta.objects.create(hilo=self.hilo_bob, autor=self.bob, contenido='comentario de bob')
+        idea = Sugerencia.objects.create(usuario=self.bob, contenido='idea de bob')
+        Sugerencia.objects.create(usuario=self.ana, contenido='idea de ana')
+        RespuestaSugerencia.objects.create(sugerencia=idea, autor=self.ana, contenido='opinión de ana')
+        Mensaje.objects.create(remitente=self.ana, destinatario=self.bob, contenido='hola')
+        Mensaje.objects.create(remitente=self.bob, destinatario=self.ana, contenido='klk')
+        # "ana te siguió" (solo ella) desaparece; "ana y eve dieron like" se queda con eve.
+        Notificacion.objects.create(destinatario=self.bob, tipo='seguidor').actores.add(self.ana)
+        Notificacion.objects.create(destinatario=self.bob, tipo='like', hilo=self.hilo_bob).actores.add(self.ana, self.eve)
+        Reporte.objects.create(tipo='hilo', reportante=self.bob, reportado=self.ana, hilo=self.hilo_ana, contenido_copia='de ana')
+        Reporte.objects.create(tipo='comentario', reportante=self.ana, reportado=self.bob, respuesta=self.resp_bob)
+
+    def eliminar(self, **datos):
+        self.client.force_login(self.ana)
+        return self.client.post(self.url, {'password': 'Xk9!mPq2zL', 'confirmar': 'on', **datos})
+
+    def test_borra_la_cuenta_y_todo_su_contenido(self):
+        from foro.models import Hilo, Notificacion, Reporte, Respuesta, RespuestaSugerencia, Sugerencia
+        foto = self.hilo_ana.imagen.name
+        self.assertTrue(self.hilo_ana.imagen.storage.exists(foto))
+        with self.captureOnCommitCallbacks(execute=True):
+            respuesta = self.eliminar()
+        self.assertRedirects(respuesta, reverse('inicio'))
+        self.assertFalse(UsuarioForo.objects.filter(username='ana').exists())
+        self.assertNotIn('_auth_user_id', self.client.session)
+        self.assertEqual(list(Hilo.objects.values_list('contenido', flat=True)), ['de bob'])
+        self.assertEqual(list(Respuesta.objects.values_list('contenido', flat=True)), ['comentario de bob'])
+        self.assertEqual(list(Sugerencia.objects.values_list('contenido', flat=True)), ['idea de bob'])
+        self.assertFalse(RespuestaSugerencia.objects.exists())
+        self.assertFalse(Mensaje.objects.exists())
+        self.assertFalse(self.hilo_ana.imagen.storage.exists(foto))
+        # Los likes de ana se descuentan del contador guardado.
+        self.hilo_bob.refresh_from_db()
+        self.assertEqual(self.hilo_bob.likes_count, 1)
+        self.assertFalse(Notificacion.objects.filter(tipo='seguidor').exists())
+        self.assertEqual(list(Notificacion.objects.get(tipo='like').actores.values_list('username', flat=True)), ['eve'])
+        # Se conserva solo el reporte contra ella, anotado; el que ella hizo se va.
+        reporte = Reporte.objects.get()
+        self.assertIsNone(reporte.reportado)
+        self.assertTrue(reporte.contenido_copia.startswith('[Cuenta eliminada: @ana] de ana'))
+        self.assertTrue(UsuarioForo.objects.filter(username='bob').exists())
+
+    def test_contrasena_incorrecta_no_borra(self):
+        respuesta = self.eliminar(password='otra')
+        self.assertContains(respuesta, 'La contraseña no es correcta.')
+        self.assertTrue(UsuarioForo.objects.filter(username='ana').exists())
+
+    def test_sin_confirmar_no_borra(self):
+        respuesta = self.eliminar(confirmar='')
+        self.assertContains(respuesta, 'Marca la casilla')
+        self.assertTrue(UsuarioForo.objects.filter(username='ana').exists())
+
+    def test_superusuario_no_se_borra_desde_aqui(self):
+        UsuarioForo.objects.filter(pk=self.ana.pk).update(is_superuser=True)
+        respuesta = self.eliminar()
+        self.assertContains(respuesta, 'cuentas de administración')
+        self.assertTrue(UsuarioForo.objects.filter(username='ana').exists())
+
+    def test_pagina_y_enlace_desde_seguridad(self):
+        self.assertRedirects(self.client.get(self.url), f"{reverse('login')}?next={self.url}", fetch_redirect_response=False)
+        self.client.force_login(self.ana)
+        self.assertContains(self.client.get(self.url), 'Eliminar mi cuenta para siempre')
+        self.assertContains(self.client.get(reverse('seguridad')), f'href="{self.url}"')
+        self.assertContains(self.client.get(reverse('privacidad')), 'eliminar tu cuenta tú mismo')
