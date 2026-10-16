@@ -5,7 +5,7 @@ from datetime import timedelta
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.cache import cache
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Count, Exists, F, OuterRef, Q
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -702,9 +702,17 @@ def votar_encuesta(request, public_id):
     if getattr(request, 'limited', False):
         return error_peticion(request, 'Estás votando muy rápido. Espera un momento.', '/', status=429)
     if not encuesta.abierta:
-        return error_peticion(request, 'Esta encuesta ya cerró.', '/', status=400)
+        # Cerró mientras la página estaba abierta: se muestra el resultado final y se avisa.
+        respuesta = render(request, 'foro/partials/encuesta.html', {'hilo': hilo})
+        respuesta['HX-Trigger'] = json.dumps({'mostrarError': 'Esta encuesta ya cerró.'})
+        return respuesta
     opcion = get_object_or_404(OpcionEncuesta, pk=a_int(request.POST.get('opcion')), encuesta=encuesta)
-    VotoEncuesta.objects.update_or_create(encuesta=encuesta, usuario=request.user, defaults={'opcion': opcion})
+    try:
+        with transaction.atomic():
+            VotoEncuesta.objects.update_or_create(encuesta=encuesta, usuario=request.user, defaults={'opcion': opcion})
+    except IntegrityError:
+        # Doble toque: otra petición creó el voto a la vez. Se queda el último.
+        VotoEncuesta.objects.filter(encuesta=encuesta, usuario=request.user).update(opcion=opcion)
     hilo = hilos.get(pk=hilo.pk)  # con los votos ya contados
     return render(request, 'foro/partials/encuesta.html', {'hilo': hilo})
 

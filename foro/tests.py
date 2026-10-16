@@ -962,7 +962,11 @@ class EncuestasTest(BaseForoTest):
         self.assertEqual(self.client.post(url, {'opcion': otra.pk}, HTTP_HX_REQUEST='true').status_code, 404)
         Encuesta.objects.filter(hilo=h1).update(cierra=timezone.now() - timedelta(minutes=1))
         r = self.client.post(url, {'opcion': h1.encuesta.opciones.first().pk}, HTTP_HX_REQUEST='true')
-        self.assertEqual(r.status_code, 400)
+        self.assertEqual(r.status_code, 200)  # devuelve el resultado final para reemplazar los botones
+        self.assertContains(r, 'Encuesta cerrada')
+        self.assertIn('ya cerr', r['HX-Trigger'])
+        from foro.models import VotoEncuesta
+        self.assertFalse(VotoEncuesta.objects.exists())
         self.assertContains(self.client.get(reverse('detalle_hilo', args=[h1.public_id])), 'Encuesta cerrada')
 
     def test_no_se_vota_en_hilos_de_bloqueados_ni_sin_sesion(self):

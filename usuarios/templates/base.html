@@ -459,5 +459,19 @@
       })();
     </script>
     {% endif %}
+    <script>
+      // Hilos, comentarios… que llegan "en vivo" se insertan con insertAdjacentHTML y htmx no los conoce:
+      // sin esto, sus botones (like, votar en una encuesta…) no hacían nada hasta recargar la página.
+      document.addEventListener('DOMContentLoaded', function () {
+        if (!window.htmx) return;
+        new MutationObserver(function (cambios) {
+          cambios.forEach(function (cambio) {
+            cambio.addedNodes.forEach(function (nodo) {
+              if (nodo.nodeType === 1 && (nodo.matches('[hx-get],[hx-post]') || nodo.querySelector('[hx-get],[hx-post]'))) htmx.process(nodo);
+            });
+          });
+        }).observe(document.body, { childList: true, subtree: true });
+      });
+    </script>
   </body>
 </html>

@@ -6,7 +6,7 @@
     {% for o in enc.opciones %}
         {% if enc.mostrar_resultados %}
             {% if enc.abierta %}<button type="button" hx-post="{% url 'votar_encuesta' hilo.public_id %}" hx-vals='{"opcion": "{{ o.id }}"}'
-                hx-target="#encuesta-{{ hilo.id }}" hx-swap="outerHTML" title="{% if o.mia %}Tu voto{% else %}Cambiar mi voto a esta opción{% endif %}"
+                hx-target="#encuesta-{{ hilo.id }}" hx-swap="outerHTML" hx-disabled-elt="#encuesta-{{ hilo.id }} button" title="{% if o.mia %}Tu voto{% else %}Cambiar mi voto a esta opción{% endif %}"
                 class="relative block w-full cursor-pointer overflow-hidden rounded-2xl border-2 text-left {% if o.mia %}border-azul{% else %}border-tinta/25 hover:border-tinta{% endif %} bg-superficie">
             {% else %}<div class="relative overflow-hidden rounded-2xl border-2 {% if o.gana %}border-tinta{% else %}border-tinta/25{% endif %} bg-superficie">{% endif %}
                 <span class="absolute inset-y-0 left-0 {% if o.mia %}bg-azul-claro{% elif o.gana %}bg-sol-claro{% else %}bg-papel-2{% endif %} transition-[width] duration-500" style="width: {{ o.pct }}%"></span>
@@ -20,7 +20,7 @@
             {% if enc.abierta %}</button>{% else %}</div>{% endif %}
         {% else %}
             <button type="button" hx-post="{% url 'votar_encuesta' hilo.public_id %}" hx-vals='{"opcion": "{{ o.id }}"}'
-                    hx-target="#encuesta-{{ hilo.id }}" hx-swap="outerHTML"
+                    hx-target="#encuesta-{{ hilo.id }}" hx-swap="outerHTML" hx-disabled-elt="#encuesta-{{ hilo.id }} button"
                     class="w-full cursor-pointer rounded-2xl border-2 border-azul bg-superficie px-3.5 py-2.5 text-center text-[15px] font-extrabold text-azul transition-colors hover:bg-azul-claro">
                 {{ o.texto }}
             </button>
