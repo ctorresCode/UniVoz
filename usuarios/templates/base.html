@@ -24,9 +24,17 @@
     <meta name="twitter:card" content="summary_large_image" />
     {% endwith %}
     {% block head_extra %}{% endblock %}
+    {% comment %}
+      Al pasar de una página a otra, el navegador pintaba la nueva a trozos: primero el fondo vacío,
+      luego la barra, luego el contenido (o el chat desde el primer mensaje). Así espera a tener la
+      página entera (hasta #uv-pagina-lista) y pasa directo de la anterior a la nueva. Chrome, Edge
+      y Android lo respetan; los demás navegadores lo ignoran y se comportan como antes.
+    {% endcomment %}
+    <link rel="expect" href="#uv-pagina-lista" blocking="render">
 
     {% if MEDIA_ORIGIN %}<link rel="preconnect" href="{{ MEDIA_ORIGIN }}" />{% endif %}
     <link rel="preload" href="{% static 'fonts/plus-jakarta-sans-latin.woff2' %}" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="{% static 'fonts/bricolage-grotesque-latin.woff2' %}" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="{% static 'css/fuentes.css' %}" />
     <link rel="stylesheet" href="{% static 'css/output.css' %}" />
 
@@ -183,6 +191,8 @@
 {% endif %}
 
     {%block content%} {%endblock%}
+    {# Hasta aquí espera el navegador para pintar (ver <link rel="expect"> en el head). #}
+    <span id="uv-pagina-lista" hidden></span>
 
     {% include 'pwa_extras.html' %}
     <div id="toasts" aria-live="polite" style="position:fixed; left:50%; bottom:88px; transform:translateX(-50%); z-index:100000; display:flex; flex-direction:column; gap:8px; width:max-content; max-width:92vw; pointer-events:none;"></div>

@@ -5,8 +5,6 @@
 {# En el móvil, con una conversación abierta, la página no se desplaza: solo los mensajes. #}
 {% block body_class %}uv-fondo antialiased uv-pagina-mensajes{% if chat_activo %} uv-chat-abierto{% endif %}{% endblock %}
 
-{% block head_extra %}{% if chat_activo %}<link rel="expect" href="#chat-listo" blocking="render">{% endif %}{% endblock %}
-
 {% block dock %}{% if not chat_activo %}{% include 'foro/partials/dock.html' %}{% endif %}{% endblock %}
 
 {% block app %}
@@ -277,9 +275,7 @@
                 </div>
             </form>
             {% if chat_activo %}
-            {% comment %}Marca hasta la que el navegador espera para pintar (ver head_extra) y, en el mismo instante, el chat
-            baja al último mensaje: así nunca se ve media página ni la conversación desde el principio.{% endcomment %}
-            <span id="chat-listo" hidden></span>
+            {# El chat baja al último mensaje antes de que el navegador pinte la página (ver base.html). #}
             <script>(function () { var c = document.getElementById('chat-container'); if (c) c.scrollTop = c.scrollHeight; })();</script>
             {% endif %}
         {% else %}
