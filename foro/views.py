@@ -92,15 +92,23 @@ def leer_encuesta(request, archivos_subidos):
         return None, None
     if archivos_subidos:
         return None, 'Una encuesta no puede llevar fotos.'
-    opciones = [t.strip() for t in request.POST.getlist('opcion') if t and t.strip()]
+    opciones, error = validar_opciones_encuesta(request.POST.getlist('opcion'))
+    if error:
+        return None, error
+    dias = a_int(request.POST.get('duracion'))
+    return (opciones, dias if dias in Encuesta.DURACIONES else 1), None
+
+
+def validar_opciones_encuesta(textos):
+    """(opciones limpias, None) o (None, error): de 2 a 4, de hasta 80 caracteres y sin repetir."""
+    opciones = [t.strip() for t in textos if t and t.strip()]
     if not Encuesta.MIN_OPCIONES <= len(opciones) <= Encuesta.MAX_OPCIONES:
         return None, f'La encuesta necesita entre {Encuesta.MIN_OPCIONES} y {Encuesta.MAX_OPCIONES} opciones.'
     if any(len(t) > Encuesta.MAX_TEXTO_OPCION for t in opciones):
         return None, f'Cada opción puede tener como máximo {Encuesta.MAX_TEXTO_OPCION} caracteres.'
     if len({t.lower() for t in opciones}) != len(opciones):
         return None, 'Las opciones de la encuesta no pueden repetirse.'
-    dias = a_int(request.POST.get('duracion'))
-    return (opciones, dias if dias in Encuesta.DURACIONES else 1), None
+    return opciones, None
 
 
 class InicioView(LoginRequiredMixin, TemplateView):
@@ -603,12 +611,70 @@ class EditarHilos(HiloPropioMixin, UpdateView):
     fields = ['contenido', 'imagen', 'imagen2', 'imagen3', 'imagen4']
     template_name = 'foro/editar_hilo.html'
 
+    def encuesta(self):
+        encuesta = Encuesta.objects.filter(hilo=self.object).first()
+        if encuesta:
+            encuesta.lista = list(encuesta.opciones.annotate(n_votos=Count('votos')).order_by('orden'))
+            encuesta.total = sum(o.n_votos for o in encuesta.lista)
+            encuesta.dias = round((encuesta.cierra - self.object.fecha_creacion).total_seconds() / 86400)
+        return encuesta
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['encuesta'] = self.encuesta()
+        context['duraciones'] = Encuesta.DURACIONES.items()
+        context['opciones_enviadas'] = self.request.POST.getlist('opcion') if self.request.method == 'POST' else None
+        return context
+
+    def guardar_encuesta(self, form, encuesta):
+        """
+        Cambios en la encuesta. Sin votos: opciones, duración o quitarla. Con votos las opciones
+        no cambian (alterarían los resultados): solo la duración o cerrarla ya.
+        """
+        post = self.request.POST
+        if post.get('quitar_encuesta') == '1':
+            if encuesta.total:
+                form.add_error(None, 'La encuesta ya tiene votos: no se puede quitar, solo cerrar.')
+                return False
+            encuesta.delete()
+            return True
+        if not encuesta.total:
+            opciones, error = validar_opciones_encuesta(post.getlist('opcion'))
+            if error:
+                form.add_error(None, error)
+                return False
+            if opciones != [o.texto for o in encuesta.lista]:
+                encuesta.opciones.all().delete()
+                OpcionEncuesta.objects.bulk_create(
+                    OpcionEncuesta(encuesta=encuesta, texto=t, orden=i) for i, t in enumerate(opciones)
+                )
+        if post.get('cerrar_encuesta') == '1':
+            encuesta.cierra = timezone.now()
+        else:
+            dias = a_int(post.get('duracion'))
+            if dias in Encuesta.DURACIONES:
+                encuesta.cierra = self.object.fecha_creacion + timedelta(days=dias)
+        encuesta.save(update_fields=['cierra'])
+        return True
+
     def form_valid(self, form):
         contenido, error = limpiar_texto(form.cleaned_data.get('contenido'), MAX_HILO)
         if error:
             form.add_error('contenido', error)
             return self.form_invalid(form)
         form.instance.contenido = contenido
+
+        encuesta = self.encuesta()
+        if encuesta:
+            # Una encuesta no lleva fotos: se ignora cualquier archivo que llegue en la petición.
+            originales = Hilo.objects.filter(pk=self.object.pk).values(*CAMPOS_IMAGEN_HILO).first()
+            for campo in CAMPOS_IMAGEN_HILO:
+                setattr(form.instance, campo, originales[campo] or None)
+            with transaction.atomic():
+                if self.guardar_encuesta(form, encuesta):
+                    return super().form_valid(form)
+                transaction.set_rollback(True)
+            return self.form_invalid(form)  # fuera de la transacción deshecha: aquí ya se puede consultar
 
         for campo in CAMPOS_IMAGEN_HILO:
             archivo = self.request.FILES.get(campo)

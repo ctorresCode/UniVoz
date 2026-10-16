@@ -1,0 +1,7 @@
+{# Una opción editable de la encuesta (editar publicación). Parámetros: texto, n #}
+<div class="flex items-center gap-2" data-opcion>
+    <input type="text" name="opcion" value="{{ texto }}" maxlength="80" required autocomplete="off" placeholder="Opción {{ n }}" aria-label="Opción {{ n }}" class="uv-input py-2.5 text-sm">
+    <button type="button" data-quitar-opcion class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-tinta-suave hover:bg-coral-claro hover:text-coral" aria-label="Quitar esta opción" title="Quitar esta opción">
+        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18L18 6M6 6l12 12"/></svg>
+    </button>
+</div>

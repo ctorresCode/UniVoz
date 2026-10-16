@@ -7,34 +7,103 @@
 
     <form method="POST" enctype="multipart/form-data" class="uv-card flex flex-col gap-6 p-5 sm:p-7">
         {% csrf_token %}
+        {% for error in form.non_field_errors %}
+            <p class="rounded-2xl border-2 border-coral bg-coral-claro px-4 py-3 text-sm font-bold" role="alert">{{ error }}</p>
+        {% endfor %}
+
         <div>
-            <label for="{{ form.contenido.id_for_label }}" class="mb-2 block text-sm font-extrabold">Contenido</label>
-            <textarea name="contenido" id="{{ form.contenido.id_for_label }}" rows="5" maxlength="500" required class="uv-input resize-none leading-relaxed">{{ form.contenido.value|default_if_none:'' }}</textarea>
+            <label for="{{ form.contenido.id_for_label }}" class="mb-2 block text-sm font-extrabold">{% if encuesta %}Pregunta{% else %}Contenido{% endif %}</label>
+            <textarea name="contenido" id="{{ form.contenido.id_for_label }}" rows="{% if encuesta %}3{% else %}5{% endif %}" maxlength="500" required class="uv-input resize-none leading-relaxed">{{ form.contenido.value|default_if_none:'' }}</textarea>
             {% for error in form.contenido.errors %}<p class="mt-1.5 text-xs font-bold text-coral">{{ error }}</p>{% endfor %}
         </div>
 
-        <div>
-            <p class="mb-2 text-sm font-extrabold">Imágenes</p>
-            <div class="grid gap-3 sm:grid-cols-2">
-                {% for campo in form %}
-                    {% if 'imagen' in campo.name %}
-                        <div class="rounded-2xl border-2 border-tinta bg-papel p-3">
-                            <p class="text-[11px] font-extrabold uppercase tracking-wider text-tinta-suave">Imagen {{ forloop.counter|add:"-1" }}</p>
-                            {% if campo.value %}
-                                <img src="{{ campo.value.url }}" alt="" class="mt-2 h-28 w-full rounded-xl border-2 border-tinta object-cover">
-                                <label class="mt-2 flex cursor-pointer items-center gap-2 text-xs font-bold text-coral">
-                                    <input type="checkbox" name="{{ campo.name }}-clear" id="{{ campo.name }}-clear_id" class="rounded border-2 border-tinta text-coral focus:ring-coral">
-                                    Quitar esta imagen
-                                </label>
-                            {% endif %}
-                            <input type="file" name="{{ campo.name }}" accept="image/*" data-comprimir="1600"
-                                   class="mt-2 w-full text-xs font-semibold file:mr-3 file:cursor-pointer file:rounded-full file:border-2 file:border-tinta file:bg-superficie file:px-3 file:py-1.5 file:font-extrabold">
-                            {% for error in campo.errors %}<p class="mt-1 text-xs font-bold text-coral">{{ error }}</p>{% endfor %}
-                        </div>
+        {% if encuesta %}
+            {# ---------- Encuesta ---------- #}
+            <div id="editar-encuesta">
+                <p class="mb-2 text-sm font-extrabold">Encuesta</p>
+                {% if encuesta.total %}
+                    <p class="mb-3 rounded-2xl border-2 border-dashed border-tinta/30 bg-papel px-4 py-3 text-sm font-semibold text-tinta-suave">
+                        Ya tiene <strong class="text-tinta">{{ encuesta.total }} voto{{ encuesta.total|pluralize }}</strong>, así que las opciones no se pueden cambiar
+                        (alteraría los resultados). Puedes cambiar la duración o cerrarla.
+                    </p>
+                    <ul class="flex flex-col gap-2">
+                        {% for o in encuesta.lista %}
+                            <li class="flex items-center justify-between gap-3 rounded-2xl border-2 border-tinta/25 bg-superficie px-3.5 py-2.5 text-[15px] font-bold">
+                                <span class="break-words">{{ o.texto }}</span>
+                                <span class="flex-shrink-0 text-sm text-tinta-suave">{{ o.n_votos }} voto{{ o.n_votos|pluralize }}</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <div id="opciones-edicion" class="flex flex-col gap-2">
+                        {% if opciones_enviadas %}
+                            {% for texto in opciones_enviadas %}
+                                {% include 'foro/partials/opcion_edicion.html' with texto=texto n=forloop.counter %}
+                            {% endfor %}
+                        {% else %}
+                            {% for o in encuesta.lista %}
+                                {% include 'foro/partials/opcion_edicion.html' with texto=o.texto n=forloop.counter %}
+                            {% endfor %}
+                        {% endif %}
+                    </div>
+                    <button type="button" id="anadir-opcion-edicion" class="mt-2 rounded-full px-2 py-1 text-sm font-extrabold text-azul hover:bg-azul-claro">+ Añadir opción</button>
+                {% endif %}
+
+                <div class="mt-4 flex flex-wrap items-center gap-3">
+                    <label for="duracion-edicion" class="text-sm font-extrabold">Duración</label>
+                    <select name="duracion" id="duracion-edicion" class="uv-input w-auto py-2 pl-3 pr-9 text-sm">
+                        {% for dias, nombre in duraciones %}
+                            <option value="{{ dias }}" {% if dias == encuesta.dias %}selected{% endif %}>{{ nombre }}</option>
+                        {% endfor %}
+                    </select>
+                    <span class="text-xs font-semibold text-tinta-suave">desde que se publicó · {% if encuesta.abierta %}cierra el {{ encuesta.cierra|date:"j \d\e F, g:i A" }}{% else %}ya cerró{% endif %}</span>
+                </div>
+
+                <div class="mt-4 flex flex-col gap-2">
+                    {% if encuesta.abierta %}
+                        <label class="flex cursor-pointer items-center gap-2 text-sm font-bold">
+                            <input type="checkbox" name="cerrar_encuesta" value="1" class="rounded border-2 border-tinta text-azul focus:ring-azul">
+                            Cerrar la encuesta ahora (ya nadie podrá votar)
+                        </label>
                     {% endif %}
-                {% endfor %}
+                    {% if not encuesta.total %}
+                        <label class="flex cursor-pointer items-center gap-2 text-sm font-bold text-coral">
+                            <input type="checkbox" name="quitar_encuesta" value="1" id="quitar-encuesta-edicion" class="rounded border-2 border-tinta text-coral focus:ring-coral">
+                            Quitar la encuesta (quedará como una publicación normal)
+                        </label>
+                    {% endif %}
+                </div>
             </div>
-        </div>
+        {% else %}
+            {# ---------- Imágenes ---------- #}
+            <div>
+                <p class="mb-2 text-sm font-extrabold">Imágenes</p>
+                <div class="grid gap-3 sm:grid-cols-2">
+                    {% for campo in form %}
+                        {% if 'imagen' in campo.name %}
+                            <div class="rounded-2xl border-2 border-tinta bg-papel p-3">
+                                <p class="text-[11px] font-extrabold uppercase tracking-wider text-tinta-suave">Imagen {{ forloop.counter|add:"-1" }}</p>
+                                {% if campo.value %}
+                                    <img src="{{ campo.value.url }}" alt="" class="mt-2 h-28 w-full rounded-xl border-2 border-tinta object-cover">
+                                    <label class="mt-2 flex cursor-pointer items-center gap-2 text-xs font-bold text-coral">
+                                        <input type="checkbox" name="{{ campo.name }}-clear" id="{{ campo.name }}-clear_id" class="rounded border-2 border-tinta text-coral focus:ring-coral">
+                                        Quitar esta imagen
+                                    </label>
+                                {% endif %}
+                                <div class="mt-2 flex min-w-0 items-center gap-3">
+                                    <label class="uv-btn uv-btn-sm flex-shrink-0 cursor-pointer">
+                                        <input type="file" name="{{ campo.name }}" accept="image/*" data-comprimir="1600" data-nombre-archivo class="sr-only">
+                                        {% if campo.value %}Cambiar foto{% else %}Elegir foto{% endif %}
+                                    </label>
+                                    <span class="min-w-0 truncate text-xs font-semibold text-tinta-suave" data-nombre-elegido>Ninguna elegida</span>
+                                </div>
+                                {% for error in campo.errors %}<p class="mt-1 text-xs font-bold text-coral">{{ error }}</p>{% endfor %}
+                            </div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
 
         <div class="flex justify-end gap-3 border-t-2 border-dashed border-tinta/20 pt-5">
             <a href="javascript:history.back()" class="uv-btn">Cancelar</a>
@@ -42,4 +111,52 @@
         </div>
     </form>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    // Botones de foto en español: muestran el nombre de la foto elegida.
+    document.querySelectorAll('[data-nombre-archivo]').forEach(function (campo) {
+        campo.addEventListener('change', function () {
+            const caja = campo.closest('div').querySelector('[data-nombre-elegido]');
+            if (caja) caja.textContent = campo.files.length ? campo.files[0].name : 'Ninguna elegida';
+        });
+    });
+
+    // Opciones de la encuesta (solo si aún no tiene votos): añadir / quitar, de 2 a 4.
+    const lista = document.getElementById('opciones-edicion');
+    if (!lista) return;
+    const anadir = document.getElementById('anadir-opcion-edicion');
+    const quitarEncuesta = document.getElementById('quitar-encuesta-edicion');
+    const MIN = 2, MAX = 4;
+    function renumerar() {
+        const filas = lista.querySelectorAll('[data-opcion]');
+        filas.forEach(function (fila, i) {
+            const campo = fila.querySelector('input');
+            campo.placeholder = 'Opción ' + (i + 1);
+            campo.setAttribute('aria-label', 'Opción ' + (i + 1));
+            fila.querySelector('[data-quitar-opcion]').classList.toggle('invisible', filas.length <= MIN);
+        });
+        anadir.classList.toggle('hidden', filas.length >= MAX);
+    }
+    anadir.addEventListener('click', function () {
+        const nueva = lista.querySelector('[data-opcion]').cloneNode(true);
+        nueva.querySelector('input').value = '';
+        lista.appendChild(nueva);
+        renumerar();
+        nueva.querySelector('input').focus();
+    });
+    lista.addEventListener('click', function (e) {
+        const boton = e.target.closest('[data-quitar-opcion]');
+        if (!boton || lista.querySelectorAll('[data-opcion]').length <= MIN) return;
+        boton.closest('[data-opcion]').remove();
+        renumerar();
+    });
+    // Al quitar la encuesta, sus opciones dejan de ser obligatorias.
+    if (quitarEncuesta) quitarEncuesta.addEventListener('change', function () {
+        lista.querySelectorAll('input').forEach(function (c) { c.required = !quitarEncuesta.checked; });
+        lista.parentElement.querySelectorAll('#opciones-edicion, #anadir-opcion-edicion').forEach(function (el) { el.classList.toggle('opacity-40', quitarEncuesta.checked); });
+    });
+    renumerar();
+});
+</script>
 {% endblock %}

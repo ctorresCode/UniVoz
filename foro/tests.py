@@ -983,3 +983,75 @@ class EncuestasTest(BaseForoTest):
         self.client.get(reverse('inicio'))
         with self.assertNumQueries(4):  # sesión/usuario + hilos + opciones de todas las encuestas (+ avisos)
             self.client.get(reverse('inicio'))
+
+
+class EditarEncuestaTest(BaseForoTest):
+    def setUp(self):
+        super().setUp()
+        self.client.post(reverse('inicio'), {'contenido': '¿Mejor sitio?', 'encuesta': '1', 'opcion': ['Biblioteca', 'Cafetería'], 'duracion': '1'},
+                         HTTP_HX_REQUEST='true')
+        from foro.models import Hilo
+        self.hilo = Hilo.objects.get()
+        self.url = reverse('editar_hilo', args=[self.hilo.public_id])
+
+    def editar(self, **datos):
+        return self.client.post(self.url, {'contenido': datos.pop('contenido', '¿Mejor sitio para estudiar?'), **datos})
+
+    def test_la_pagina_muestra_la_encuesta_y_no_las_imagenes(self):
+        html = self.client.get(self.url).content.decode()
+        self.assertIn('value="Biblioteca"', html)
+        self.assertIn('Duración', html)
+        self.assertNotIn('Elegir foto', html)
+
+    def test_sin_votos_se_cambian_opciones_y_duracion(self):
+        r = self.editar(opcion=['Biblioteca central', 'Cafetería', 'En casa'], duracion='7')
+        self.assertEqual(r.status_code, 302)
+        self.hilo.refresh_from_db()
+        enc = self.hilo.encuesta
+        self.assertEqual([o.texto for o in enc.opciones.all()], ['Biblioteca central', 'Cafetería', 'En casa'])
+        self.assertAlmostEqual((enc.cierra - self.hilo.fecha_creacion).total_seconds(), 7 * 86400, delta=5)
+        self.assertEqual(self.hilo.contenido, '¿Mejor sitio para estudiar?')
+
+    def test_error_no_pierde_lo_escrito(self):
+        r = self.editar(opcion=['Igual', 'igual', 'Otra'], duracion='1')
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'no pueden repetirse')
+        self.assertContains(r, 'value="Otra"')
+        self.assertEqual([o.texto for o in self.hilo.encuesta.opciones.all()], ['Biblioteca', 'Cafetería'])
+
+    def test_con_votos_las_opciones_no_cambian_pero_si_la_duracion(self):
+        from foro.models import VotoEncuesta
+        opcion = self.hilo.encuesta.opciones.first()
+        VotoEncuesta.objects.create(encuesta=self.hilo.encuesta, opcion=opcion, usuario=self.bob)
+        self.assertContains(self.client.get(self.url), 'no se pueden cambiar')
+        self.editar(opcion=['Trampa', 'Cambiada'], duracion='3')
+        self.hilo.refresh_from_db()
+        self.assertEqual([o.texto for o in self.hilo.encuesta.opciones.all()], ['Biblioteca', 'Cafetería'])
+        self.assertEqual(VotoEncuesta.objects.get().opcion, opcion)
+        self.assertAlmostEqual((self.hilo.encuesta.cierra - self.hilo.fecha_creacion).total_seconds(), 3 * 86400, delta=5)
+        r = self.editar(quitar_encuesta='1', duracion='3')
+        self.assertContains(r, 'no se puede quitar')
+
+    def test_cerrar_ya(self):
+        self.editar(opcion=['Biblioteca', 'Cafetería'], duracion='1', cerrar_encuesta='1')
+        self.hilo.refresh_from_db()
+        self.assertFalse(self.hilo.encuesta.abierta)
+
+    def test_quitar_la_encuesta_sin_votos(self):
+        from foro.models import Encuesta
+        self.editar(quitar_encuesta='1')
+        self.assertFalse(Encuesta.objects.exists())
+        self.assertContains(self.client.get(self.url), 'Elegir foto')  # ahora es una publicación normal
+
+    def test_no_se_cuelan_fotos_en_una_encuesta(self):
+        import io as _io
+        from PIL import Image
+        buffer = _io.BytesIO(); Image.new('RGB', (20, 20), 'red').save(buffer, 'PNG')
+        foto = SimpleUploadedFile('a.png', buffer.getvalue(), content_type='image/png')
+        self.editar(opcion=['Biblioteca', 'Cafetería'], duracion='1', imagen=foto)
+        self.hilo.refresh_from_db()
+        self.assertFalse(self.hilo.imagen)
+
+    def test_otro_usuario_no_edita(self):
+        self.como(self.bob)
+        self.assertEqual(self.client.get(self.url).status_code, 404)
