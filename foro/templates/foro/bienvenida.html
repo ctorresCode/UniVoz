@@ -58,16 +58,16 @@
     <main>
         {# ---------- Portada ---------- #}
         <section class="mx-auto mt-10 grid max-w-6xl items-center gap-12 lg:mt-16 lg:grid-cols-[minmax(0,1fr)_420px]">
-            <div class="uv-entrada">
+            <div class="uv-entrada text-center lg:text-left">
                 <span class="uv-chip uv-uni-0 px-3 py-1.5 text-[11px]">Hecho en RD · Gratis</span>
                 <h1 class="uv-titulo mt-4 text-[2.6rem] sm:text-6xl">La red social de los <span class="uv-subrayado">universitarios dominicanos</span></h1>
-                <p class="mt-5 max-w-xl text-lg font-semibold text-tinta-suave">
+                <p class="mx-auto mt-5 max-w-xl text-lg font-semibold text-tinta-suave lg:mx-0">
                     <strong class="text-tinta">UniVoz</strong> es el tablón de tu campus: entérate de lo que pasa en tu universidad y en todo el país,
                     chatea con tus compañeros y ayuda a decidir qué viene después.
                 </p>
-                <div class="mt-7 flex flex-wrap items-center gap-3">
-                    <a href="{% url 'registro' %}" class="uv-btn uv-btn-azul px-6 py-3 text-base">Crear cuenta gratis</a>
-                    <a href="{% url 'login' %}" class="uv-btn px-6 py-3 text-base">Ya tengo cuenta</a>
+                <div class="mt-7 flex flex-col items-center gap-3 sm:flex-row sm:justify-center lg:justify-start">
+                    <a href="{% url 'registro' %}" class="uv-btn uv-btn-azul w-full max-w-xs px-6 py-3 text-base sm:w-auto">Crear cuenta gratis</a>
+                    <a href="{% url 'login' %}" class="uv-btn w-full max-w-xs px-6 py-3 text-base sm:w-auto">Ya tengo cuenta</a>
                 </div>
                 <p class="mt-4 text-sm font-bold text-tinta-suave">Toma un minuto. No pedimos tu cédula ni tu carnet.</p>
             </div>
@@ -98,7 +98,7 @@
                 <div class="uv-tel w-[170px] -rotate-3 sm:w-[210px]"><img src="{% static 'img/bienvenida-chat.webp' %}" alt="" width="585" height="1266" loading="lazy" decoding="async"></div>
                 <div class="uv-tel mt-10 w-[170px] rotate-3 sm:w-[210px]"><img src="{% static 'img/bienvenida-editor.webp' %}" alt="" width="585" height="1266" loading="lazy" decoding="async"></div>
             </div>
-            <div>
+            <div class="text-center md:text-left">
                 <h2 id="chat-y-fotos" class="uv-titulo text-3xl sm:text-4xl">Chatea con stickers <span class="uv-subrayado">bien dominicanos</span></h2>
                 <p class="mt-4 text-lg font-semibold text-tinta-suave">
                     Escríbele a quien te sigue de vuelta, manda fotos, responde mensajes y crea tus propios stickers.
