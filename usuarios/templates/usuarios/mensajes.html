@@ -322,8 +322,11 @@
         scrollToBottom();
 
         if (!window.chatHtmxListenerAdded) {
+            // Solo lo que cambia DENTRO del chat: antes cualquier carga de htmx en la página (por ejemplo,
+            // abrir las notificaciones) mandaba el chat al último mensaje aunque estuvieras leyendo arriba.
             document.body.addEventListener('htmx:afterSettle', function(evt) {
-                scrollToBottom();
+                var chat = document.getElementById('chat-container');
+                if (chat && evt.detail && evt.detail.target && chat.contains(evt.detail.target)) scrollToBottom();
             });
             window.chatHtmxListenerAdded = true;
         }
