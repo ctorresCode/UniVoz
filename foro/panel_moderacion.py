@@ -38,13 +38,22 @@ def _solo_staff(request):
         raise Http404
 
 
+CAMPO_POR_TIPO = {
+    Reporte.TIPO_HILO: 'hilo_id', Reporte.TIPO_COMENTARIO: 'respuesta_id',
+    Reporte.TIPO_MENSAJE: 'mensaje_id', Reporte.TIPO_USUARIO: 'reportado_id',
+}
+
+
 def _clave(reporte):
     """Qué se reportó: los reportes con la misma clave son un mismo caso."""
-    campo = {
-        Reporte.TIPO_HILO: 'hilo_id', Reporte.TIPO_COMENTARIO: 'respuesta_id',
-        Reporte.TIPO_MENSAJE: 'mensaje_id', Reporte.TIPO_USUARIO: 'reportado_id',
-    }[reporte.tipo]
+    campo = CAMPO_POR_TIPO[reporte.tipo]
     return reporte.tipo, campo[:-3], getattr(reporte, campo)
+
+
+def _clave_de_caso(reporte):
+    """Como _clave, pero si el contenido ya se borró cada reporte es su propio caso."""
+    clave = _clave(reporte)
+    return clave if clave[2] is not None else ('suelto', 'pk', reporte.pk)
 
 
 def _reportes_del_caso(reporte):
@@ -87,10 +96,13 @@ def _oculto(reporte):
 
 def total_casos_pendientes():
     """Cuántos casos (no reportes) faltan por revisar: varios reportes de lo mismo cuentan uno."""
-    return (
-        Reporte.objects.filter(estado=Reporte.PENDIENTE)
-        .values_list('tipo', 'hilo', 'respuesta', 'mensaje', 'reportado').distinct().count()
-    )
+    # Misma agrupación que casos_pendientes(), para que el número coincida con las tarjetas.
+    campos = ('pk', 'tipo', *CAMPO_POR_TIPO.values())
+    claves = set()
+    for fila in Reporte.objects.filter(estado=Reporte.PENDIENTE).values(*campos)[:MAX_PENDIENTES]:
+        valor = fila[CAMPO_POR_TIPO[fila['tipo']]]
+        claves.add((fila['tipo'], valor) if valor is not None else ('suelto', fila['pk']))
+    return len(claves)
 
 
 def casos_pendientes():
@@ -101,8 +113,7 @@ def casos_pendientes():
     )
     casos = {}
     for r in reportes:
-        clave = _clave(r) if _clave(r)[2] is not None else ('suelto', 'pk', r.pk)
-        casos.setdefault(clave, []).append(r)
+        casos.setdefault(_clave_de_caso(r), []).append(r)
 
     recibidos = Counter(
         Reporte.objects.filter(reportado_id__in={r[0].reportado_id for r in casos.values()} - {None})
@@ -186,11 +197,12 @@ def moderar_reporte(request, pk):
     with transaction.atomic():
         caso = _reportes_del_caso(reporte)
         if accion == 'descartar':
-            # No incumple las reglas: si se ocultó solo por acumular reportes, vuelve a verse.
+            # No incumple las reglas: si se ocultó solo por acumular reportes, vuelve a verse
+            # (salvo que su autor esté suspendido: entonces sigue oculto).
             if reporte.hilo_id:
-                Hilo.objects.filter(pk=reporte.hilo_id).update(activo=True)
+                Hilo.objects.filter(pk=reporte.hilo_id, autor__is_active=True).update(activo=True)
             if reporte.respuesta_id:
-                Respuesta.objects.filter(pk=reporte.respuesta_id).update(activo=True)
+                Respuesta.objects.filter(pk=reporte.respuesta_id, autor__is_active=True).update(activo=True)
             _cerrar(caso, Reporte.DESCARTADO, 'descartar', yo)
             texto = 'Caso descartado. Si el contenido estaba oculto, ya se ve de nuevo.'
         elif accion == 'resolver':

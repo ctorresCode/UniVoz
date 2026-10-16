@@ -509,6 +509,25 @@ class PanelModeracionTest(TestCase):
         self.client.force_login(self.ana)
         self.assertEqual(self.client.get(self.url + '?parcial=1').status_code, 404)
 
+    def test_el_contador_coincide_con_las_tarjetas_si_el_contenido_ya_se_borro(self):
+        from foro.models import Reporte
+        for i in range(2):
+            h = Hilo.objects.create(titulo='t', contenido=f'borrado {i}', autor=self.malo)
+            Reporte.objects.create(tipo='hilo', motivo='spam', reportante=self.ana, reportado=self.malo, hilo=h, contenido_copia=h.contenido)
+            h.delete()  # el autor lo borró: el reporte queda con la copia
+        self.client.force_login(self.mod)
+        respuesta = self.client.get(self.url)
+        self.assertEqual(len(respuesta.context['casos']), 4)
+        self.assertEqual(respuesta.context['total_pendientes'], 4)
+
+    def test_descartar_no_devuelve_contenido_de_una_cuenta_suspendida(self):
+        UsuarioForo.objects.filter(pk=self.malo.pk).update(is_active=False)
+        Hilo.objects.filter(pk=self.hilo.pk).update(activo=False)
+        self.client.force_login(self.mod)
+        self.accion('descartar')
+        self.hilo.refresh_from_db()
+        self.assertFalse(self.hilo.activo)
+
     def test_caso_ya_revisado_no_se_repite(self):
         self.client.force_login(self.mod)
         self.accion('resolver')
