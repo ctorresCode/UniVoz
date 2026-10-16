@@ -14,6 +14,7 @@
             <header class="flex flex-wrap items-center gap-2">
                 {% if caso.grave %}<span class="uv-chip bg-coral text-white">Grave</span>{% endif %}
                 <span class="uv-chip">{{ r.get_tipo_display }}</span>
+                {% if caso.automatico %}<span class="uv-chip bg-sol-claro">Filtro automático</span>{% endif %}
                 {% if caso.oculto %}<span class="uv-chip bg-papel">Oculto ahora</span>{% endif %}
                 <span class="ml-auto text-xs font-semibold text-tinta-suave">{{ r.fecha|timesince }} · {{ caso.total }} reporte{{ caso.total|pluralize }}</span>
             </header>

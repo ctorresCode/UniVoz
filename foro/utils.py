@@ -7,6 +7,8 @@ from django.core.files.base import ContentFile
 from django.utils.http import url_has_allowed_host_and_scheme
 from PIL import Image, ImageOps, UnidentifiedImageError
 
+from foro import filtro_imagenes
+
 logger = logging.getLogger(__name__)
 
 MAX_TITULO = 200
@@ -93,6 +95,7 @@ def limpiar_imagen(archivo, max_lado=MAX_LADO):
     img = ImageOps.exif_transpose(original)
     if max(img.size) > max_lado:
         img.thumbnail((max_lado, max_lado), Image.Resampling.LANCZOS)
+    decision, probabilidades = filtro_imagenes.revisar_imagen(img)  # ya decodificada: no cuesta otra lectura
     for clave in ('exif', 'xmp', 'XML:com.adobe.xmp', 'comment'):
         img.info.pop(clave, None)
 
@@ -109,7 +112,9 @@ def limpiar_imagen(archivo, max_lado=MAX_LADO):
     buffer = BytesIO()
     img.save(buffer, format=formato, **opciones)
     nombre = f'{uuid.uuid4().hex}.{FORMATOS_PERMITIDOS[formato]}'
-    return ContentFile(buffer.getvalue(), name=nombre)
+    limpio = ContentFile(buffer.getvalue(), name=nombre)
+    limpio.filtro, limpio.probabilidades = decision, probabilidades
+    return limpio
 
 def procesar_imagenes(archivos, max_mb=5, max_lado=MAX_LADO):
     """
@@ -122,10 +127,13 @@ def procesar_imagenes(archivos, max_mb=5, max_lado=MAX_LADO):
         if error:
             return None, error
         try:
-            limpios.append(limpiar_imagen(archivo, max_lado=max_lado))
+            limpio = limpiar_imagen(archivo, max_lado=max_lado)
         except Exception:
             logger.exception('No se pudo procesar una imagen subida')
             return None, 'No se pudo procesar la imagen. Prueba con otra.'
+        if limpio.filtro == filtro_imagenes.BLOQUEAR:
+            return None, filtro_imagenes.MENSAJE_BLOQUEO
+        limpios.append(limpio)
     return limpios, None
 
 

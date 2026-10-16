@@ -36,6 +36,7 @@ from foro.limites import (
 from foro.models import Hilo, Reporte
 from foro.moderacion import crear_reporte
 from foro.push import avisar
+from foro import filtro_imagenes
 from foro.utils import MAX_LADO, MAX_LADO_AVATAR, MAX_MENSAJE, a_int, asignar_imagenes_en_paralelo, limpiar_texto, procesar_imagenes
 from usuarios.forms import (
     CodigoEmailForm,
@@ -223,6 +224,7 @@ def actualizar_avatar(request):
 
     request.user.avatar = limpios[0]
     request.user.save(update_fields=['avatar'])
+    filtro_imagenes.pedir_revision(limpios, request.user, descripcion='[Foto de perfil nueva]')
     return JsonResponse({'status': 'success'})
 
 
@@ -241,7 +243,15 @@ class EditarPerfilView(LoginRequiredMixin, UpdateView):
             return redirect(request.path)
         return super().post(request, *args, **kwargs)
 
+    def form_invalid(self, form):
+        # El formulario deja la foto rechazada "puesta" en el perfil (sin guardar) y la página
+        # intentaba mostrarla rota: se vuelve a enseñar la que de verdad tiene guardada.
+        guardado = UsuarioForo.objects.only('avatar', 'banner').get(pk=self.request.user.pk)
+        form.instance.avatar, form.instance.banner = guardado.avatar, guardado.banner
+        return super().form_invalid(form)
+
     def form_valid(self, form):
+        self.fotos_nuevas = []
         for campo in ('avatar', 'banner'):
             archivo = self.request.FILES.get(campo)
             if archivo:
@@ -251,6 +261,7 @@ class EditarPerfilView(LoginRequiredMixin, UpdateView):
                     form.add_error(campo, error)
                     return self.form_invalid(form)
                 setattr(form.instance, campo, limpios[0])
+                self.fotos_nuevas.append(limpios[0])
 
         nuevo_email = form.cleaned_data.get('email')
         pedir_confirmacion = False
@@ -264,6 +275,7 @@ class EditarPerfilView(LoginRequiredMixin, UpdateView):
                 pedir_confirmacion = True
 
         respuesta = super().form_valid(form)
+        filtro_imagenes.pedir_revision(self.fotos_nuevas, self.object, descripcion='[Foto de perfil o portada nueva]')
 
         if pedir_confirmacion:
             usuario = self.object

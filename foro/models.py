@@ -370,8 +370,9 @@ class Reporte(models.Model):
     tipo = models.CharField(max_length=12, choices=TIPOS)
     motivo = models.CharField(max_length=15, choices=MOTIVOS, default='otro')
     detalle = models.CharField(max_length=500, blank=True, default='')
+    # Vacío = reporte automático del filtro de imágenes (foro/filtro_imagenes.py).
     reportante = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='reportes_enviados'
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, null=True, blank=True, related_name='reportes_enviados'
     )
     # Autor del contenido (o el propio usuario reportado): sirve para ver reincidentes.
     reportado = models.ForeignKey(

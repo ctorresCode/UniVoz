@@ -74,6 +74,8 @@ def _imagenes(reporte):
             elif reporte.mensaje.sticker_univoz:
                 urls.append(static(f'stickers/{reporte.mensaje.sticker_univoz}.webp'))
             return urls
+        if reporte.tipo == Reporte.TIPO_USUARIO and reporte.reportado:
+            return [f.url for f in (reporte.reportado.avatar, reporte.reportado.banner) if f]
     except Exception:  # un archivo que ya no está no debe romper el panel
         logger.exception('No se pudieron leer las imágenes del reporte %s', reporte.pk)
     return []
@@ -130,6 +132,7 @@ def casos_pendientes():
             'total': len(grupo),
             'motivos': motivos.most_common(),
             'grave': any(r.motivo in MOTIVOS_GRAVES for r in grupo),
+            'automatico': any(r.reportante_id is None for r in grupo),
             'detalles': list(dict.fromkeys(r.detalle for r in grupo if r.detalle))[:5],
             'imagenes': _imagenes(ultimo),
             'enlace': _enlace(ultimo),

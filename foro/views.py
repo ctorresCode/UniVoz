@@ -36,6 +36,7 @@ from foro.models import (
     Universidad,
     VotoEncuesta,
 )
+from foro import filtro_imagenes
 from foro.moderacion import crear_reporte, ocultar_si_llega_al_umbral
 from foro.notificaciones import contadores_usuario, notificar, retirar_notificacion
 from foro.utils import (
@@ -220,6 +221,7 @@ class InicioView(LoginRequiredMixin, TemplateView):
             )
 
         consumir_cuota(request, 'hilos')
+        filtro_imagenes.pedir_revision(imagenes or [], request.user, hilo=nuevo_hilo)
 
         if es_htmx(request):
             nuevo_hilo.conteo_respuestas = 0
@@ -676,6 +678,7 @@ class EditarHilos(HiloPropioMixin, UpdateView):
                 transaction.set_rollback(True)
             return self.form_invalid(form)  # fuera de la transacción deshecha: aquí ya se puede consultar
 
+        nuevas = []
         for campo in CAMPOS_IMAGEN_HILO:
             archivo = self.request.FILES.get(campo)
             if archivo:
@@ -684,7 +687,10 @@ class EditarHilos(HiloPropioMixin, UpdateView):
                     form.add_error(campo, error)
                     return self.form_invalid(form)
                 setattr(form.instance, campo, limpios[0])
-        return super().form_valid(form)
+                nuevas.append(limpios[0])
+        respuesta = super().form_valid(form)
+        filtro_imagenes.pedir_revision(nuevas, self.request.user, hilo=self.object)
+        return respuesta
 
 
 class EliminarHilos(HiloPropioMixin, DeleteView):

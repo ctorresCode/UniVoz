@@ -11,6 +11,7 @@ from io import BytesIO
 from django.core.files.base import ContentFile
 from PIL import Image, ImageOps
 
+from foro import filtro_imagenes
 from foro.utils import validar_imagen
 
 PAQUETE_UNIVOZ = [
@@ -47,6 +48,8 @@ def procesar_sticker(archivo):
         archivo.seek(0)
         img = ImageOps.exif_transpose(Image.open(archivo)).convert('RGBA')
         img.thumbnail((LADO_STICKER, LADO_STICKER), Image.Resampling.LANCZOS)
+        if filtro_imagenes.revisar_imagen(img)[0] == filtro_imagenes.BLOQUEAR:
+            return None, filtro_imagenes.MENSAJE_BLOQUEO
         lienzo = Image.new('RGBA', (LADO_STICKER, LADO_STICKER), (0, 0, 0, 0))
         lienzo.paste(img, ((LADO_STICKER - img.width) // 2, (LADO_STICKER - img.height) // 2), img)
         buffer = BytesIO()
