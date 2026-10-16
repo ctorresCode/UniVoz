@@ -58,9 +58,40 @@ MSG_COMENTANDO_RAPIDO = "Estás comentando muy rápido. Espera un momento."
 MSG_MUCHOS_REPORTES = "Has enviado muchos reportes. Intenta más tarde."
 
 
+FUNCIONES_BIENVENIDA = [
+    ('nota', 'bg-sol-claro', 'Hilos de tu campus y del país', 'Publica lo que pasa en tu universidad, con fotos, y filtra el tablón por campus.'),
+    ('mensaje', 'bg-azul-claro', 'Chat con tus compañeros', 'Escríbele a quien te sigue de vuelta: fotos, respuestas y stickers.'),
+    ('corazon', 'bg-coral-claro', 'Comenta y reacciona', 'Dale like, responde comentarios y únete a la conversación.'),
+    ('alerta', 'bg-menta-claro', 'Entérate al instante', 'Notificaciones cuando te comentan, te dan like o te escriben.'),
+    ('idea', 'bg-lila-claro', 'Buzón de ideas', 'Propón mejoras para UniVoz y vota las de los demás.'),
+    ('escudo_check', 'bg-cielo-claro', 'Tu cuenta, segura', 'Sin cédula ni carnet. Puedes bloquear y reportar a quien te moleste.'),
+]
+PREGUNTAS_BIENVENIDA = [
+    ('¿Qué es UniVoz?', 'Una red social hecha por estudiantes dominicanos para estudiantes: publicas hilos de tu campus y de todo el país, chateas con quien te sigue de vuelta y propones ideas para mejorarla.'),
+    ('¿Es gratis?', 'Sí. Solo necesitas un nombre de usuario, una contraseña y elegir tu universidad.'),
+    ('¿Quién puede unirse?', 'Cualquier estudiante universitario de República Dominicana mayor de 18 años, de cualquier universidad del país.'),
+    ('¿Cómo la instalo en mi celular?', 'Entra a univoz.com.do desde el navegador de tu celular y elige «Instalar app» o «Agregar a pantalla principal». Así recibes notificaciones como en cualquier app.'),
+]
+
+
+def bienvenida(request):
+    """Portada pública (sin sesión): qué es UniVoz. Es también lo que indexa Google."""
+    return render(request, 'foro/bienvenida.html', {
+        'funciones': FUNCIONES_BIENVENIDA,
+        'preguntas': PREGUNTAS_BIENVENIDA,
+        'universidades': Universidad.cacheadas(),
+    })
+
+
 class InicioView(LoginRequiredMixin, TemplateView):
     template_name = 'foro/inicio.html'
     items_por_pagina = 15
+
+    def dispatch(self, request, *args, **kwargs):
+        # Sin sesión, univoz.com.do muestra la portada pública en vez de mandar al login.
+        if not request.user.is_authenticated and request.method in ('GET', 'HEAD'):
+            return bienvenida(request)
+        return super().dispatch(request, *args, **kwargs)
 
     def get(self, request, *args, **kwargs):
         busqueda = request.GET.get('q', '').strip()[:50]

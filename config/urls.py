@@ -24,11 +24,24 @@ Disallow: /cuenta/
 Disallow: /push/
 Disallow: /estado/
 Disallow: /vivo/
+
+Sitemap: https://{host}/sitemap.xml
 """
+PAGINAS_PUBLICAS = ['/', '/registro/', '/login/', '/terminos/', '/privacidad/']
 
 
 def robots(request):
-    return HttpResponse(ROBOTS, content_type='text/plain')
+    return HttpResponse(ROBOTS.format(host=request.get_host()), content_type='text/plain')
+
+
+def sitemap(request):
+    """Las páginas públicas, para que Google las encuentre (la portada primero)."""
+    urls = ''.join(
+        f'<url><loc>https://{request.get_host()}{ruta}</loc><priority>{"1.0" if ruta == "/" else "0.6"}</priority></url>'
+        for ruta in PAGINAS_PUBLICAS
+    )
+    xml = f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>'
+    return HttpResponse(xml, content_type='application/xml')
 
 
 def favicon(request):
@@ -39,6 +52,7 @@ def favicon(request):
 urlpatterns = [
     path('salud/', salud),
     path('robots.txt', robots),
+    path('sitemap.xml', sitemap),
     path('favicon.ico', favicon),
     path('manifest.webmanifest', pwa.manifest, name='manifest'),
     path('sw.js', pwa.service_worker, name='service_worker'),

@@ -299,3 +299,8 @@ html[data-tema="oscuro"] {
 @media (pointer: coarse) {
   #chat-container [data-msj] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 }
+
+/* Portada pública: captura de la app dentro de un "teléfono" */
+.uv-tel { position: relative; overflow: hidden; border: 10px solid var(--color-noche); border-radius: 40px; background: var(--color-noche);
+  box-shadow: 10px 10px 0 var(--color-sombra); }
+.uv-tel img { display: block; width: 100%; height: auto; border-radius: 30px; }

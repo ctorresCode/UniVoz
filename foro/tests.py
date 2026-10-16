@@ -46,7 +46,7 @@ class BaseForoTest(TestCase):
 class AccesoTest(BaseForoTest):
     def test_paginas_privadas_redirigen_a_login(self):
         self.client.logout()
-        for nombre in ['inicio', 'explorar', 'notificaciones', 'sugerencias', 'estado_tiempo_real']:
+        for nombre in ['explorar', 'notificaciones', 'sugerencias', 'estado_tiempo_real']:
             respuesta = self.client.get(reverse(nombre))
             self.assertEqual(respuesta.status_code, 302, nombre)
             self.assertIn('/login/', respuesta['Location'])

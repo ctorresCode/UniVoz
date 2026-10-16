@@ -168,7 +168,8 @@ class ContrasenasYCuentasTest(BaseSeguridad):
         UsuarioForo.objects.filter(pk=self.victima.pk).update(is_active=False)
         c = Client()
         c.post(reverse('login'), {'username': 'victima', 'password': 'Clave-Segura-123'})
-        self.assertEqual(c.get(reverse('inicio')).status_code, 302)
+        self.assertNotIn('_auth_user_id', c.session)
+        self.assertTemplateUsed(c.get(reverse('inicio')), 'foro/bienvenida.html')  # portada pública, no el tablón
 
     def test_recuperacion_no_revela_si_el_usuario_existe(self):
         self.client.logout()

@@ -72,7 +72,8 @@ class RegistroLoginTest(BaseUsuariosTest):
         self.assertEqual(self.client.get(reverse('logout')).status_code, 405)
         self.assertEqual(self.client.get(reverse('inicio')).status_code, 200)  # sigue dentro
         self.client.post(reverse('logout'))
-        self.assertEqual(self.client.get(reverse('inicio')).status_code, 302)
+        self.assertTemplateUsed(self.client.get(reverse('inicio')), 'foro/bienvenida.html')  # ya fuera: portada pública
+        self.assertEqual(self.client.get(reverse('explorar')).status_code, 302)
 
 
 class IpClienteTest(TestCase):

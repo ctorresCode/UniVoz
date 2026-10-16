@@ -245,3 +245,29 @@ class CompartirYBuscadoresTest(TestCase):
         favicon = self.client.get('/favicon.ico')
         self.assertEqual(favicon.status_code, 301)
         self.assertIn('favicon-32', favicon['Location'])
+
+
+
+class PortadaPublicaTest(TestCase):
+    def test_sin_sesion_la_raiz_muestra_la_portada(self):
+        respuesta = self.client.get('/')
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertTemplateUsed(respuesta, 'foro/bienvenida.html')
+        self.assertContains(respuesta, '<title>UniVoz · La red social de los universitarios dominicanos</title>', html=False)
+        self.assertContains(respuesta, '"@type": "WebSite"')
+        self.assertContains(respuesta, 'rel="canonical" href="https://testserver/"')
+        self.assertContains(respuesta, 'href="/registro/"')
+
+    def test_con_sesion_la_raiz_es_el_tablon(self):
+        usuario = UsuarioForo.objects.create_user('ana', password='x')
+        self.client.force_login(usuario)
+        self.assertTemplateUsed(self.client.get('/'), 'foro/inicio.html')
+
+    def test_publicar_sin_sesion_sigue_pidiendo_login(self):
+        self.assertEqual(self.client.post('/', {'contenido': 'hola'}).status_code, 302)
+
+    def test_sitemap_y_robots(self):
+        sitemap = self.client.get('/sitemap.xml')
+        self.assertEqual(sitemap['Content-Type'], 'application/xml')
+        self.assertIn('<loc>https://testserver/</loc>', sitemap.content.decode())
+        self.assertIn('Sitemap: https://testserver/sitemap.xml', self.client.get('/robots.txt').content.decode())
