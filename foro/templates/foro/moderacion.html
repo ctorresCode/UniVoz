@@ -82,7 +82,8 @@
         {% endwith %}
         {% empty %}
         <section class="uv-card p-8 text-center">
-            <p class="uv-titulo text-xl">Todo al día 🎉</p>
+            <div class="flex justify-center"><span class="uv-icono-sticker bg-menta-claro">{% icono 'escudo_check' %}</span></div>
+            <p class="uv-titulo mt-3 text-xl">Todo al día</p>
             <p class="mt-2 text-sm font-semibold text-tinta-suave">No hay reportes pendientes.</p>
         </section>
         {% endfor %}

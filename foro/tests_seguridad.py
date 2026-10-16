@@ -384,6 +384,17 @@ class PanelAdminSoloParaAdminTest(TestCase):
         self.assertNotIn('name="rol"', pagina)
         pagina = self.client.get(reverse('admin:usuarios_usuarioforo_change', args=[self.staff.pk])).content.decode()
         self.assertIn('name="rol"', pagina)
+        self.assertIn('value="staff"', pagina)
+        self.assertNotIn('value="admin"', pagina)  # admin solo hay uno: no se puede nombrar otro
+
+    def test_no_se_puede_nombrar_otro_admin(self):
+        self.client.force_login(self.admin)
+        url = reverse('admin:usuarios_usuarioforo_change', args=[self.estudiante.pk])
+        self.client.post(url, {'username': 'est', 'rol': 'admin', 'is_active': 'on',
+                               'date_joined_0': '2026-01-01', 'date_joined_1': '00:00:00'})
+        self.estudiante.refresh_from_db()
+        self.assertEqual(self.estudiante.rol, 'estudiante')
+        self.assertFalse(self.estudiante.is_staff or self.estudiante.is_superuser)
 
 
 class PanelModeracionTest(TestCase):

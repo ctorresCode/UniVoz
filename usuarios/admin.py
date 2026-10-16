@@ -31,6 +31,12 @@ class UsuarioForoAdmin(UserAdmin):
             return self.readonly_fields + ('rol', 'is_active')
         return self.readonly_fields
 
+    def formfield_for_choice_field(self, db_field, request, **kwargs):
+        # Admin solo hay uno (el dueño): desde el panel no se puede nombrar a nadie más.
+        if db_field.name == 'rol':
+            kwargs['choices'] = [(v, t) for v, t in UsuarioForo.ROLES if v != UsuarioForo.ROL_ADMIN]
+        return super().formfield_for_choice_field(db_field, request, **kwargs)
+
     def _cambiar_rol(self, request, queryset, rol):
         cambiados = 0
         for usuario in queryset.exclude(pk=request.user.pk).exclude(rol=UsuarioForo.ROL_ADMIN):
