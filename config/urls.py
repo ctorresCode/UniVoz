@@ -21,6 +21,7 @@ def salud(request):
 ROBOTS = """User-agent: *
 Disallow: /mensajes/
 Disallow: /cuenta/
+Disallow: /moderacion/
 Disallow: /push/
 Disallow: /estado/
 Disallow: /vivo/

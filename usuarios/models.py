@@ -2,7 +2,7 @@ from datetime import timedelta
 import secrets
 from django.conf import settings
 from django.contrib.auth.hashers import check_password, make_password
-from django.contrib.auth.models import AbstractUser
+from django.contrib.auth.models import AbstractUser, UserManager
 from django.db import models
 from django.utils import timezone
 
@@ -43,7 +43,21 @@ class Universidad(models.Model):
             cache.set('universidades_list', universidades, 86400)
         return universidades
 
+class UsuarioForoManager(UserManager):
+    def create_superuser(self, username, email=None, password=None, **extra_fields):
+        extra_fields.setdefault('rol', UsuarioForo.ROL_ADMIN)
+        return super().create_superuser(username, email, password, **extra_fields)
+
+
 class UsuarioForo(AbstractUser):
+    # Roles: todo el que se registra es estudiante. Solo el admin entra al panel de administración
+    # (para los demás esa dirección da 404) y decide quién es staff. El staff modera los reportes
+    # desde /moderacion/ dentro de UniVoz. is_staff/is_superuser se derivan del rol al guardar.
+    ROL_ESTUDIANTE = 'estudiante'
+    ROL_STAFF = 'staff'
+    ROL_ADMIN = 'admin'
+    ROLES = [(ROL_ESTUDIANTE, 'Estudiante'), (ROL_STAFF, 'Staff'), (ROL_ADMIN, 'Admin')]
+
     universidad = models.ForeignKey(Universidad, on_delete=models.SET_NULL, null=True)
     avatar = models.ImageField(upload_to='avatars/', null=True, blank=True)
     seguidos = models.ManyToManyField('self', symmetrical=False, related_name='seguidores', blank=True)
@@ -66,13 +80,30 @@ class UsuarioForo(AbstractUser):
     email_codigo_expira = models.DateTimeField(blank=True, null=True)
     email_codigo_intentos = models.PositiveSmallIntegerField(default=0)
 
+    rol = models.CharField(max_length=12, choices=ROLES, default=ROL_ESTUDIANTE, db_index=True)
+
+    objects = UsuarioForoManager()
+
     def __str__(self):
         return self.username
 
     def save(self, *args, **kwargs):
         # create_user()/createsuperuser guardan '' si no se da email, lo que choca con unique=True.
         self.email = normalizar_email(self.email)
+        # El rol manda: nadie es staff/superusuario de Django si no es admin.
+        self.is_staff = self.is_superuser = self.rol == self.ROL_ADMIN
+        campos = kwargs.get('update_fields')
+        if campos is not None and 'rol' in campos:
+            kwargs['update_fields'] = set(campos) | {'is_staff', 'is_superuser'}
         super().save(*args, **kwargs)
+
+    @property
+    def es_admin(self):
+        return self.is_active and self.rol == self.ROL_ADMIN
+
+    @property
+    def puede_moderar(self):
+        return self.is_active and self.rol in (self.ROL_STAFF, self.ROL_ADMIN)
 
     def generar_codigo_recuperacion(self):
         """Genera un código nuevo, guarda solo su hash y devuelve el texto plano (mostrar una sola vez)."""

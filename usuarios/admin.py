@@ -1,16 +1,56 @@
-from django.contrib import admin
+from django.contrib import admin, messages
 from django.contrib.auth.admin import UserAdmin
+from django.contrib.auth.models import Group
 from usuarios.models import Mensaje, Universidad, UsuarioForo
+
+# Los permisos van por rol (UsuarioForo.rol), no por grupos de Django.
+admin.site.unregister(Group)
+
 
 @admin.register(UsuarioForo)
 class UsuarioForoAdmin(UserAdmin):
-    list_display = ('username', 'universidad', 'date_joined', 'is_active', 'is_staff')
-    list_filter = ('is_active', 'is_staff', 'universidad')
-    actions = ['suspender', 'reactivar']
+    """El rol (estudiante / staff / admin) lo decide aquí el admin; los permisos de Django no se usan."""
+    list_display = ('username', 'rol', 'universidad', 'date_joined', 'is_active')
+    list_filter = ('rol', 'is_active', 'universidad')
+    actions = ['hacer_staff', 'hacer_estudiante', 'suspender', 'reactivar']
+    fieldsets = (
+        (None, {'fields': ('username', 'password')}),
+        ('Perfil', {'fields': ('email', 'universidad', 'descripcion')}),
+        ('Rol y acceso', {
+            'fields': ('rol', 'is_active'),
+            'description': 'Estudiante: usuario normal. Staff: además modera los reportes en /moderacion/. '
+                           'Admin: además entra a este panel y decide los roles.',
+        }),
+        ('Fechas', {'fields': ('last_login', 'date_joined')}),
+    )
+    readonly_fields = ('last_login', 'date_joined')
+
+    def get_readonly_fields(self, request, obj=None):
+        # Que el admin no se quite el rol (ni se suspenda) a sí mismo por error y se quede fuera.
+        if obj is not None and obj.pk == request.user.pk:
+            return self.readonly_fields + ('rol', 'is_active')
+        return self.readonly_fields
+
+    def _cambiar_rol(self, request, queryset, rol):
+        cambiados = 0
+        for usuario in queryset.exclude(pk=request.user.pk).exclude(rol=UsuarioForo.ROL_ADMIN):
+            usuario.rol = rol
+            usuario.save(update_fields=['rol'])
+            cambiados += 1
+        self.message_user(request, f'{cambiados} usuario(s) ahora son {dict(UsuarioForo.ROLES)[rol]}. '
+                                   'Los admins no se cambian desde esta acción.', messages.SUCCESS)
+
+    @admin.action(description='Hacer staff (moderador)')
+    def hacer_staff(self, request, queryset):
+        self._cambiar_rol(request, queryset, UsuarioForo.ROL_STAFF)
+
+    @admin.action(description='Quitar staff (volver a estudiante)')
+    def hacer_estudiante(self, request, queryset):
+        self._cambiar_rol(request, queryset, UsuarioForo.ROL_ESTUDIANTE)
 
     @admin.action(description='Suspender (no podrá iniciar sesión)')
     def suspender(self, request, queryset):
-        queryset.filter(is_superuser=False).update(is_active=False)
+        queryset.exclude(rol=UsuarioForo.ROL_ADMIN).update(is_active=False)
 
     @admin.action(description='Reactivar')
     def reactivar(self, request, queryset):

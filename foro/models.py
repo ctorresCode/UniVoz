@@ -359,6 +359,14 @@ class Reporte(models.Model):
     DESCARTADO = 'descartado'
     ESTADOS = [(PENDIENTE, 'Pendiente'), (RESUELTO, 'Resuelto'), (DESCARTADO, 'Descartado')]
 
+    # Qué se hizo al revisarlo (queda registrado junto a quién lo hizo).
+    ACCIONES = [
+        ('descartar', 'Descartado: no incumple las reglas'),
+        ('resolver', 'Marcado como resuelto'),
+        ('ocultar', 'Contenido ocultado'),
+        ('suspender', 'Cuenta suspendida'),
+    ]
+
     tipo = models.CharField(max_length=12, choices=TIPOS)
     motivo = models.CharField(max_length=15, choices=MOTIVOS, default='otro')
     detalle = models.CharField(max_length=500, blank=True, default='')
@@ -376,6 +384,10 @@ class Reporte(models.Model):
     estado = models.CharField(max_length=12, choices=ESTADOS, default=PENDIENTE, db_index=True)
     fecha = models.DateTimeField(auto_now_add=True, db_index=True)
     revisado_en = models.DateTimeField(null=True, blank=True)
+    revisado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='reportes_revisados'
+    )
+    accion = models.CharField(max_length=12, choices=ACCIONES, blank=True, default='')
 
     class Meta:
         ordering = ['-fecha']

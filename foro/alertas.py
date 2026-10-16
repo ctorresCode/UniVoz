@@ -1,6 +1,6 @@
 """
 Avisos de moderación: correo a CORREOS_MODERACION (soporte.univoz@gmail.com) y notificación
-push a los usuarios del equipo (is_staff activos).
+push al equipo (usuarios con rol staff o admin activos).
 
   * Reporte GRAVE (acoso, contenido sexual, exponer a alguien, violencia): correo + notificación
     push al instante. Si el mismo contenido recibe varios reportes seguidos, se avisa una vez cada
@@ -27,7 +27,7 @@ ESPERA_MISMO_CONTENIDO = 600
 
 def equipo_de_moderacion():
     from usuarios.models import UsuarioForo
-    return list(UsuarioForo.objects.filter(is_staff=True, is_active=True))
+    return list(UsuarioForo.objects.filter(rol__in=[UsuarioForo.ROL_STAFF, UsuarioForo.ROL_ADMIN], is_active=True))
 
 
 def correos_de_moderacion():
@@ -62,7 +62,7 @@ def avisar_reporte_grave(reporte):
     def lanzar():
         from foro.push import avisar
         equipo = equipo_de_moderacion()  # reciben el push
-        enlace = url_del_sitio(reverse('admin:foro_reporte_change', args=[reporte.pk]))
+        enlace = url_del_sitio(reverse('moderacion') + f'#caso-{reporte.pk}')
         motivo = reporte.get_motivo_display()
         reportado = reporte.reportado.username if reporte.reportado else '(desconocido)'
         texto = Truncator(reporte.contenido_copia or '').chars(300) or '(sin texto)'
@@ -83,7 +83,7 @@ def avisar_reporte_grave(reporte):
             ).start()
         for persona in equipo:
             avisar(persona, '⚠️ Reporte grave', f'{motivo} · {reportado}',
-                   reverse('admin:foro_reporte_change', args=[reporte.pk]),
+                   reverse('moderacion') + f'#caso-{reporte.pk}',
                    clave_antispam=f'reporte-grave:{reporte.pk}')
 
     transaction.on_commit(lanzar)

@@ -66,16 +66,16 @@ def _enlace_admin(obj, texto=None):
 @admin.register(Reporte)
 class ReporteAdmin(admin.ModelAdmin):
     """Todos los reportes (hilos, comentarios, mensajes y usuarios) en un solo sitio."""
-    list_display = ('fecha', 'estado', 'tipo', 'motivo', 'usuario_reportado', 'veces_reportado', 'resumen', 'reportante')
+    list_display = ('fecha', 'estado', 'tipo', 'motivo', 'usuario_reportado', 'veces_reportado', 'resumen', 'reportante', 'revisado_por')
     list_display_links = ('fecha',)
     list_filter = ('estado', 'tipo', 'motivo', 'fecha')
     search_fields = ('reportado__username', 'reportante__username', 'contenido_copia', 'detalle')
     readonly_fields = (
         'fecha', 'tipo', 'motivo', 'detalle', 'reportante', 'usuario_reportado', 'veces_reportado',
-        'contenido', 'enlace_contenido', 'revisado_en',
+        'contenido', 'enlace_contenido', 'revisado_por', 'accion', 'revisado_en',
     )
-    fields = readonly_fields[:-1] + ('estado', 'revisado_en')
-    list_select_related = ('reportado', 'reportante')
+    fields = readonly_fields[:-3] + ('estado', 'revisado_por', 'accion', 'revisado_en')
+    list_select_related = ('reportado', 'reportante', 'revisado_por')
     actions = ['marcar_resuelto', 'descartar', 'ocultar_contenido', 'suspender_cuenta']
     list_per_page = 50
 
@@ -122,22 +122,22 @@ class ReporteAdmin(admin.ModelAdmin):
             return _enlace_admin(obj.reportado, 'Usuario en el admin')
         return 'El contenido ya fue borrado (queda la copia de arriba).'
 
-    def _cerrar(self, queryset, estado):
-        return queryset.update(estado=estado, revisado_en=timezone.now())
+    def _cerrar(self, request, queryset, estado, accion):
+        return queryset.update(estado=estado, accion=accion, revisado_por=request.user, revisado_en=timezone.now())
 
     @admin.action(description='Marcar como resuelto')
     def marcar_resuelto(self, request, queryset):
-        self._cerrar(queryset, Reporte.RESUELTO)
+        self._cerrar(request, queryset, Reporte.RESUELTO, 'resolver')
 
     @admin.action(description='Descartar (no incumple las reglas)')
     def descartar(self, request, queryset):
-        self._cerrar(queryset, Reporte.DESCARTADO)
+        self._cerrar(request, queryset, Reporte.DESCARTADO, 'descartar')
 
     @admin.action(description='Ocultar el hilo o comentario reportado')
     def ocultar_contenido(self, request, queryset):
         Hilo.objects.filter(pk__in=queryset.exclude(hilo=None).values('hilo')).update(activo=False)
         Respuesta.objects.filter(pk__in=queryset.exclude(respuesta=None).values('respuesta')).update(activo=False)
-        self._cerrar(queryset, Reporte.RESUELTO)
+        self._cerrar(request, queryset, Reporte.RESUELTO, 'ocultar')
         self.message_user(request, 'Contenido ocultado. Los mensajes privados no se ocultan: suspende la cuenta si hace falta.')
 
     @admin.action(description='Suspender la cuenta reportada y ocultar todo su contenido')
@@ -147,7 +147,7 @@ class ReporteAdmin(admin.ModelAdmin):
         UsuarioForo.objects.filter(pk__in=ids).update(is_active=False)
         Hilo.objects.filter(autor_id__in=ids).update(activo=False)
         Respuesta.objects.filter(autor_id__in=ids).update(activo=False)
-        self._cerrar(Reporte.objects.filter(reportado_id__in=ids, estado=Reporte.PENDIENTE), Reporte.RESUELTO)
+        self._cerrar(request, Reporte.objects.filter(reportado_id__in=ids, estado=Reporte.PENDIENTE), Reporte.RESUELTO, 'suspender')
         self.message_user(request, f'{len(ids)} cuenta(s) suspendida(s). Ya no pueden iniciar sesión.', messages.WARNING)
 
 @admin.register(Notificacion)

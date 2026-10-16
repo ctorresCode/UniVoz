@@ -196,3 +196,10 @@ def datos_encuesta(context, hilo):
         'mostrar_resultados': bool(mi_voto) or not abierta or hilo.autor_id == usuario.pk,
         'tiempo': tiempo,
     }
+
+
+@register.simple_tag
+def reportes_pendientes():
+    """Para el aviso del menú del staff."""
+    from foro.panel_moderacion import total_casos_pendientes
+    return total_casos_pendientes()

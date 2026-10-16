@@ -5,7 +5,7 @@ consiguiera colar HTML. Las plantillas usan scripts y estilos en línea, por eso
 lo importante es que no se puede cargar ni enviar nada a otro dominio.
 """
 from django.conf import settings
-from django.http import HttpResponsePermanentRedirect
+from django.http import Http404, HttpResponsePermanentRedirect
 
 
 class DominioPrincipalMiddleware:
@@ -65,3 +65,19 @@ class PoliticaDeContenidoMiddleware:
             respuesta['Content-Security-Policy'] = self.politica
         respuesta.setdefault('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()')
         return respuesta
+
+
+class SoloAdminMiddleware:
+    """
+    El panel de administración (settings.ADMIN_URL) solo existe para quien tiene el rol admin
+    y ya inició sesión en UniVoz: para todos los demás (visitantes, estudiantes y staff) da 404,
+    igual que una página que no existe, incluido su formulario de inicio de sesión.
+    """
+    def __init__(self, get_response):
+        self.get_response = get_response
+        self.prefijo = f'/{settings.ADMIN_URL}'
+
+    def __call__(self, request):
+        if request.path.startswith(self.prefijo) and not getattr(request.user, 'es_admin', False):
+            raise Http404
+        return self.get_response(request)

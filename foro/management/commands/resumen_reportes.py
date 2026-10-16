@@ -1,5 +1,5 @@
 """
-Resumen diario de moderación por correo al equipo (usuarios is_staff activos con correo).
+Resumen diario de moderación por correo (CORREOS_MODERACION).
 
     python manage.py resumen_reportes
 
@@ -54,7 +54,7 @@ class Command(BaseCommand):
         for r in pendientes[:15]:
             texto = Truncator(r.contenido_copia or '').chars(90) or '(sin texto)'
             lineas.append(f'  · [{r.get_motivo_display()}] {r.get_tipo_display()} de {r.reportado or "?"}: {texto}')
-        lineas += ['', f"Revisarlos: {url_del_sitio(reverse('admin:foro_reporte_changelist'))}?estado__exact=pendiente"]
+        lineas += ['', f"Revisarlos: {url_del_sitio(reverse('moderacion'))}"]
 
         send_mail(
             f'UniVoz · {len(pendientes)} reportes pendientes' + (f' ({len(graves)} graves)' if graves else ''),
