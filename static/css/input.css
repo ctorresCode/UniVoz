@@ -230,6 +230,14 @@ html[data-tema="oscuro"] {
     body.uv-chat-abierto #pwa-banner { display: none !important; }
   }
 
+  /* Mensajes en tablet/computadora: la página no se desplaza; solo la lista de chats y la
+     conversación (antes sobraban 10 px de margen inferior y toda la página se movía). */
+  @media (min-width: 768px) {
+    /* !important: el <style> de base.html (overflow-y: scroll) y la utilidad md:pb-14 ganan si no */
+    html:has(body.uv-pagina-mensajes) { overflow: hidden !important; }
+    body.uv-pagina-mensajes #contenido-app { padding-bottom: 2.5rem !important; }
+  }
+
   /* ---------- Ventanas (dialog) ---------- */
   .uv-dialogo { color: var(--color-tinta); background: var(--color-papel); overflow: hidden; }
   .uv-dialogo::backdrop { background: rgb(15 27 61 / .55); }

@@ -3,7 +3,7 @@
 {% block title %} {% if chat_activo %}{{ chat_activo.username }} · {% endif %}Mensajes · UniVoz {% endblock %}
 
 {# En el móvil, con una conversación abierta, la página no se desplaza: solo los mensajes. #}
-{% block body_class %}uv-fondo antialiased{% if chat_activo %} uv-chat-abierto{% endif %}{% endblock %}
+{% block body_class %}uv-fondo antialiased uv-pagina-mensajes{% if chat_activo %} uv-chat-abierto{% endif %}{% endblock %}
 
 {% block dock %}{% if not chat_activo %}{% include 'foro/partials/dock.html' %}{% endif %}{% endblock %}
 
