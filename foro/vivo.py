@@ -2,9 +2,13 @@
 Tiempo real propio.
 
 Cuando se crea un hilo, un comentario, un like... se anota un evento con SOLO los ids públicos
-(nunca contenido ni datos privados). Las páginas consultan /vivo/?desde=<n> cada pocos segundos
-y reciben los eventos nuevos con el formato {eventType, table, new, old}
-(ver window.getVivo en usuarios/templates/base.html).
+(nunca contenido ni datos privados), con el formato {eventType, table, new, old, seq}
+(ver window.getVivo en usuarios/templates/base.html). Llega a las páginas de dos formas:
+
+  * Al instante por websocket (/ws/vivo/, foro/consumidores.py): cada evento se difunde al grupo
+    «vivo» de Django Channels (Redis en producción).
+  * Como respaldo, consultando /vivo/?desde=<n>: si el websocket no conecta (red que lo bloquea,
+    reinicio del servidor…) y, cada poco, para ponerse al día por si se perdió algo.
 
   * Los eventos se guardan en Redis (los últimos MAX_EVENTOS); sin Redis (desarrollo/tests),
     en memoria del proceso.
@@ -13,6 +17,7 @@ y reciben los eventos nuevos con el formato {eventType, table, new, old}
     Redis durante 1 s: miles de pestañas abiertas cuestan muy poco.
 """
 import json
+import logging
 import threading
 import time
 from collections import deque
@@ -25,6 +30,9 @@ from django.views.decorators.http import require_GET
 
 from foro.models import Hilo, Respuesta, RespuestaSugerencia, Sugerencia
 from foro.utils import a_int
+
+logger = logging.getLogger(__name__)
+GRUPO_WEBSOCKET = 'vivo'
 
 MAX_EVENTOS = 500
 CLAVE_LISTA = 'univoz:vivo:eventos'
@@ -64,15 +72,29 @@ def publicar(evento):
         if r is None:
             with _candado:
                 _memoria_seq[0] += 1
-                _memoria.appendleft({**evento, 'seq': _memoria_seq[0]})
-            return
-        seq = r.incr(CLAVE_SEQ)
-        tuberia = r.pipeline()
-        tuberia.lpush(CLAVE_LISTA, json.dumps({**evento, 'seq': seq}, separators=(',', ':')))
-        tuberia.ltrim(CLAVE_LISTA, 0, MAX_EVENTOS - 1)
-        tuberia.execute()
+                completo = {**evento, 'seq': _memoria_seq[0]}
+                _memoria.appendleft(completo)
+        else:
+            completo = {**evento, 'seq': r.incr(CLAVE_SEQ)}
+            tuberia = r.pipeline()
+            tuberia.lpush(CLAVE_LISTA, json.dumps(completo, separators=(',', ':')))
+            tuberia.ltrim(CLAVE_LISTA, 0, MAX_EVENTOS - 1)
+            tuberia.execute()
     except Exception:
-        pass
+        return
+    difundir(completo)
+
+
+def difundir(evento):
+    """Empuja el evento a todas las páginas conectadas por websocket (si falla, llegará por /vivo/)."""
+    try:
+        from asgiref.sync import async_to_sync
+        from channels.layers import get_channel_layer
+        capa = get_channel_layer()
+        if capa is not None:
+            async_to_sync(capa.group_send)(GRUPO_WEBSOCKET, {'type': 'vivo.evento', 'evento': evento})
+    except Exception:
+        logger.warning('No se pudo difundir un evento por websocket', exc_info=True)
 
 
 _cache_local = {'hasta': 0.0, 'eventos': [], 'ultimo': 0}

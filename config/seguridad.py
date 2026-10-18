@@ -37,13 +37,19 @@ def _politica():
         imagenes.append(f'https://{dominio_media}')
     if getattr(settings, 'R2_PRIVADO_BUCKET', '') and getattr(settings, 'AWS_S3_ENDPOINT_URL', ''):
         imagenes.append(settings.AWS_S3_ENDPOINT_URL)  # fotos del chat (enlaces firmados)
+    # Websockets (/ws/...): 'self' ya los cubre en Chrome y Firefox, pero algunas versiones de Safari
+    # exigen nombrar wss:// explícitamente.
+    conexiones = ["'self'"]
+    dominio = getattr(settings, 'DOMINIO_PRINCIPAL', '')
+    if dominio:
+        conexiones.append(f'wss://{dominio}')
     directivas = {
         'default-src': ["'self'"],
         'script-src': ["'self'", "'unsafe-inline'"],
         'style-src': ["'self'", "'unsafe-inline'"],
         'img-src': imagenes,
         'font-src': ["'self'"],
-        'connect-src': ["'self'"],
+        'connect-src': conexiones,
         'worker-src': ["'self'"],
         'manifest-src': ["'self'"],
         'object-src': ["'none'"],
