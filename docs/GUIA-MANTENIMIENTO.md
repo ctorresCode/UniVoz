@@ -15,10 +15,10 @@ No contiene contraseñas ni la dirección secreta del panel: esas viven solo en 
 | Fiabilidad | 🟡 Bien | Copias diarias de la base de datos, monitor de caídas, avisos de errores (Sentry). Un solo servidor: si se cae, se cae todo hasta que Heroku lo reinicia. |
 | Moderación | ✅ Bien | Reportes, ocultado automático tras 8 reportes de cuentas con al menos 3 días de antigüedad, staff con panel en vivo, historial de quién hizo qué, resumen diario por correo. |
 | Pruebas | ✅ Muy bien | 259 pruebas automáticas que se ejecutan antes de cada publicación: si alguna falla, no se publica. |
-| Costos | 🟡 Ojo | ~12 USD/mes, pagados con tu crédito de estudiante de Heroku. Cuando se acabe el crédito, lo pagas tú (ver sección 7). |
+| Costos | ✅ Cubierto hasta sep-2028 | ~12 USD/mes, pagados con tu crédito de estudiante de Heroku (13 USD/mes hasta septiembre de 2028). Después, ~12 USD/mes a tu tarjeta (ver sección 7). |
 
 **Riesgos principales:**
-1. **Dependes de tu crédito de estudiante** en Heroku. Averigua cuándo vence (sección 7).
+1. **Dependes de tu crédito de estudiante** en Heroku: vence en **septiembre de 2028** (sección 7).
 2. **Solo hay un admin (tú).** Si pierdes el acceso a tu cuenta o a tu correo, nadie puede administrar UniVoz. Ver sección 5.
 3. **Las fotos no tienen copia de seguridad.** La base de datos sí. Cloudflare R2 es muy fiable, pero si alguien borra el almacén, las fotos se pierden.
 4. **El correo sale de Gmail** (~500 correos al día como máximo). Sobra hoy; con miles de usuarios no.
@@ -53,7 +53,7 @@ No contiene contraseñas ni la dirección secreta del panel: esas viven solo en 
 | Fecha | Qué | Qué pasa si se olvida |
 |---|---|---|
 | **Octubre de 2027** | **Renovar el dominio univoz.com.do en NIC.DO** (se compró en oct-2026, por un año). Activa la renovación automática si existe. | **UniVoz deja de abrir.** Es lo más grave de esta lista. |
-| Cuando venza tu crédito de estudiante | Heroku empieza a cobrar ~12 USD/mes a tu tarjeta | Si no hay forma de pago, Heroku apaga la app |
+| **Septiembre de 2028** | Se acaba el crédito de estudiante: desde octubre de 2028 Heroku cobra ~12 USD/mes a tu tarjeta | Si la tarjeta vence o no tiene fondos, Heroku apaga la app |
 | Octubre de 2027 | Python 3.11 deja de recibir arreglos de seguridad: subir a 3.12 o 3.13 (tarea para Claude) | Nada inmediato, pero sin parches |
 | Abril de 2028 | Django 5.2 deja de recibir arreglos: subir a la siguiente versión LTS | Igual |
 
@@ -137,7 +137,11 @@ Además:
 - Base de datos Postgres essential-0: ~5 USD
 - Gratis: Heroku Scheduler, Cloudflare (DNS, fotos hasta 10 GB), Sentry, UptimeRobot, Gmail
 
-**Averigua cuándo vence el crédito:** Heroku → Account settings → Billing.
+**El crédito (visto el 17-oct-2026 en Heroku → Account settings → Billing):** 312 USD en total = 13 USD al mes
+durante 24 meses, de octubre de 2026 a septiembre de 2028. Lo que no se usa en un mes se pierde.
+- Mientras UniVoz cueste menos de 13 USD al mes, pagas 0.
+- Si un mes pasa de 13 USD (por ejemplo, al añadir Redis), Heroku cobra **solo la diferencia** a la tarjeta registrada.
+- Desde octubre de 2028 se cobra todo (~12 USD/mes con la configuración actual).
 
 **Cuándo crecer** (con varios cientos de personas conectadas a la vez, o si aparecen las señales de la sección 3):
 
