@@ -33,7 +33,7 @@ from foro.limites import (
     limite_reportes,
     limite_seguir,
 )
-from foro.models import Hilo, Reporte
+from foro.models import Hilo, Reporte, Sugerencia
 from foro.moderacion import crear_reporte
 from foro.push import avisar
 from foro import filtro_imagenes
@@ -181,6 +181,7 @@ class PerfilView(LoginRequiredMixin, DetailView):
         pagina = self.pagina_de_hilos()
         context.update(pagina)
         context['hilos_usuario'] = pagina['page_obj']  # la galería usa las fotos de esta primera tanda
+        context['sugerencias_usuario'] = Sugerencia.objects.filter(usuario=self.object).con_conteos(self.request.user)[:50]
         return context
 
 

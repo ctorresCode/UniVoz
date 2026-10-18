@@ -13,7 +13,8 @@
                 {% if sugerencia.usuario.avatar %}<img src="{{ sugerencia.usuario.avatar.url }}" alt="">{% else %}{{ sugerencia.usuario.username|default:"?"|inicial }}{% endif %}
             </span>
             <span>{% if sugerencia.usuario %}{{ sugerencia.usuario.username }}{% else %}Anónimo{% endif %}</span>
-            <span>· {{ sugerencia.created_at|hace }}</span>
+            <span>· {{ sugerencia.created_at|hace }}{% if sugerencia.editada %} · editada{% endif %}</span>
+            {% include 'foro/partials/menu_sugerencia.html' with destino=url_buzon %}
         </div>
         <p class="mt-4 whitespace-pre-line break-words text-2xl font-semibold leading-snug">{{ sugerencia.contenido }}</p>
         <div class="mt-6 flex items-center gap-3 border-t-2 border-dashed border-tinta/25 pt-4">

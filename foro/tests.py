@@ -180,7 +180,7 @@ class ConsultasTest(BaseForoTest):
     def test_presupuesto_de_consultas(self):
         """Cada consulta es un viaje de red a la BD: si alguien añade consultas, este test avisa."""
         self.crear_contenido(3)
-        presupuesto = {'/': 3, '/sugerencias/': 3, '/perfil/bob/': 4, '/explorar/': 2, reverse('estado_tiempo_real'): 2}
+        presupuesto = {'/': 3, '/sugerencias/': 3, '/perfil/bob/': 5, '/explorar/': 2, reverse('estado_tiempo_real'): 2}  # perfil: +1 por la pestaña de ideas
         for url in presupuesto:
             self.consultas(url)  # calienta cachés (sesión, universidades, avisos)
         for url, maximo in presupuesto.items():
@@ -1096,3 +1096,75 @@ class EncuestaEnVivoTest(BaseForoTest):
         bloquear(self.bob, self.ana)
         self.como(self.bob)
         self.assertEqual(self.client.get(reverse('ver_encuesta', args=[self.hilo.pk])).status_code, 404)
+
+
+class EditarEliminarSugerenciasTest(BaseForoTest):
+    def setUp(self):
+        super().setUp()
+        self.idea = Sugerencia.objects.create(usuario=self.ana, contenido='idea original')
+        RespuestaSugerencia.objects.create(sugerencia=self.idea, autor=self.bob, contenido='buen punto')
+        self.idea.likes.add(self.bob)
+
+    def test_el_autor_la_edita_y_queda_marcada(self):
+        url = reverse('editar_sugerencia', args=[self.idea.public_id])
+        self.assertContains(self.client.get(url), 'idea original')
+        r = self.client.post(url, {'contenido': 'idea mejorada'})
+        self.assertRedirects(r, reverse('sugerencias') + f'#sugerencia-{self.idea.id}', fetch_redirect_response=False)
+        self.idea.refresh_from_db()
+        self.assertEqual((self.idea.contenido, self.idea.editada), ('idea mejorada', True))
+        self.assertEqual(self.idea.likes.count(), 1)  # los votos se mantienen
+        self.assertContains(self.client.get(reverse('sugerencias')), '· editada')
+
+    def test_guardar_sin_cambios_no_la_marca(self):
+        self.client.post(reverse('editar_sugerencia', args=[self.idea.public_id]), {'contenido': 'idea original'})
+        self.idea.refresh_from_db()
+        self.assertFalse(self.idea.editada)
+
+    def test_vacia_no_se_guarda(self):
+        r = self.client.post(reverse('editar_sugerencia', args=[self.idea.public_id]), {'contenido': '   '})
+        self.assertContains(r, 'El texto de la idea no puede estar vacío')
+        self.idea.refresh_from_db()
+        self.assertEqual(self.idea.contenido, 'idea original')
+
+    def test_nadie_mas_puede_editarla_ni_borrarla(self):
+        self.como(self.bob)
+        self.assertEqual(self.client.get(reverse('editar_sugerencia', args=[self.idea.public_id])).status_code, 404)
+        self.assertEqual(self.client.post(reverse('editar_sugerencia', args=[self.idea.public_id]), {'contenido': 'x'}).status_code, 404)
+        self.assertEqual(self.client.post(reverse('eliminar_sugerencia', args=[self.idea.public_id])).status_code, 404)
+        self.idea.refresh_from_db()
+        self.assertEqual(self.idea.contenido, 'idea original')
+        # y no ve el menú de editar/borrar en la idea ajena
+        self.assertNotContains(self.client.get(reverse('detalle_sugerencia', args=[self.idea.public_id])), 'Opciones de la idea')
+
+    def test_el_autor_la_borra_con_sus_comentarios(self):
+        self.assertEqual(self.client.get(reverse('eliminar_sugerencia', args=[self.idea.public_id])).status_code, 405)
+        r = self.client.post(reverse('eliminar_sugerencia', args=[self.idea.public_id]), HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        self.assertEqual(r.json(), {'ok': True, 'mensaje': 'Idea eliminada.', 'destino': reverse('sugerencias')})
+        self.assertFalse(Sugerencia.objects.exists())
+        self.assertFalse(RespuestaSugerencia.objects.exists())
+
+    def test_las_rutas_like_dislike_siguen_funcionando(self):
+        self.como(self.bob)
+        self.client.post(reverse('interaccion_sugerencia', args=[self.idea.public_id, 'dislike']))
+        self.assertTrue(self.idea.dislikes.filter(pk=self.bob.pk).exists())
+
+    def test_historial_de_ideas_en_el_perfil(self):
+        Sugerencia.objects.create(usuario=self.bob, contenido='idea de bob')
+        mio = self.client.get(reverse('perfil_usuario', args=['ana'])).content.decode()
+        self.assertIn('id="content-ideas"', mio)
+        self.assertIn('idea original', mio)
+        self.assertNotIn('idea de bob', mio)
+        self.assertIn(reverse('editar_sugerencia', args=[self.idea.public_id]), mio)  # en las suyas, el menú
+        ajeno = self.client.get(reverse('perfil_usuario', args=['bob'])).content.decode()
+        self.assertIn('idea de bob', ajeno)
+        self.assertNotIn('Opciones de la idea', ajeno)  # en las de otro, sin menú
+
+    def test_borrarla_avisa_en_vivo(self):
+        from foro import vivo
+        vivo._cache_local['hasta'] = 0
+        desde = self.client.get(reverse('vivo')).json()['ultimo']
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(reverse('eliminar_sugerencia', args=[self.idea.public_id]))
+        vivo._cache_local['hasta'] = 0
+        eventos = self.client.get(reverse('vivo'), {'desde': desde}).json()['eventos']
+        self.assertIn(('DELETE', 'foro_sugerencia', self.idea.id), [(e['eventType'], e['table'], e['old'].get('id')) for e in eventos])

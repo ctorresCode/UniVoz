@@ -2,6 +2,7 @@ import json
 import logging
 from datetime import timedelta
 
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.cache import cache
@@ -13,6 +14,7 @@ from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 from django.views.generic import CreateView, DeleteView, DetailView, TemplateView, UpdateView
+from django_ratelimit.core import is_ratelimited
 
 from foro.limites import (
     consumir_cuota,
@@ -442,7 +444,7 @@ class SugerenciasCreateView(LoginRequiredMixin, CreateView):
         return super().post(request, *args, **kwargs)
 
     def form_valid(self, form):
-        contenido, error = limpiar_texto(form.cleaned_data['contenido'], MAX_SUGERENCIA, nombre='La sugerencia')
+        contenido, error = limpiar_texto(form.cleaned_data['contenido'], MAX_SUGERENCIA, nombre='El texto de la idea')
         if error:
             form.add_error('contenido', error)
             return self.form_invalid(form)
@@ -456,6 +458,42 @@ class SugerenciasCreateView(LoginRequiredMixin, CreateView):
         context = super().get_context_data(**kwargs)
         context['sugerencias'] = Sugerencia.objects.con_conteos(self.request.user)[:50]
         return context
+
+
+@login_required
+def editar_sugerencia(request, public_id):
+    """Solo el autor puede editar su idea (a los demás: 404). Queda marcada como «editada»."""
+    sugerencia = get_object_or_404(Sugerencia, public_id=public_id, usuario=request.user)
+    # Al terminar se vuelve al buzón, justo a la tarjeta de esta idea (no a la idea sola).
+    destino = reverse('sugerencias') + f'#sugerencia-{sugerencia.id}'
+    contenido, error = sugerencia.contenido, None
+    if request.method == 'POST':
+        if is_ratelimited(request, group='editar_sugerencia', key='user', rate='30/h', method='POST', increment=True):
+            return limite_excedido(request, 'Estás editando muy rápido. Espera un momento.', destino)
+        contenido, error = limpiar_texto(request.POST.get('contenido'), MAX_SUGERENCIA, nombre='El texto de la idea')
+        if not error:
+            if contenido != sugerencia.contenido:
+                sugerencia.contenido = contenido
+                sugerencia.editada = True
+                sugerencia.save(update_fields=['contenido', 'editada'])
+                messages.success(request, 'Idea actualizada.')
+            return redirect(destino)
+    return render(request, 'foro/editar_sugerencia.html', {
+        'sugerencia': sugerencia, 'contenido': contenido, 'error': error, 'max': MAX_SUGERENCIA, 'destino': destino,
+    })
+
+
+@login_required
+@require_POST
+def eliminar_sugerencia(request, public_id):
+    """Solo el autor puede borrar su idea; se van con ella sus comentarios, votos y notificaciones."""
+    sugerencia = get_object_or_404(Sugerencia, public_id=public_id, usuario=request.user)
+    sugerencia.delete()
+    destino = reverse('sugerencias')
+    if pide_json(request):
+        return JsonResponse({'ok': True, 'mensaje': 'Idea eliminada.', 'destino': destino})
+    messages.success(request, 'Idea eliminada.')
+    return redirect(destino)
 
 
 @login_required

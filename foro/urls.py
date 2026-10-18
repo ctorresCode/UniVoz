@@ -1,7 +1,7 @@
 from django.urls import path
 from foro.vivo import vivo
 from foro.panel_moderacion import moderacion, moderar_reporte
-from foro.views import estado_tiempo_real, EditarHilos, EliminarHilos, eliminar_respuesta, reportar_hilo, reportar_respuesta, InicioView, Like_respuesta, SugerenciasCreateView, boton_like, detalle_respuesta, detalle_respuesta_sugerencia, detalle_sugerencia, detalleHilo, explorar_usuarios, interaccion_sugerencia, like_respuesta_sugerencia, marcar_aviso_visto, notificaciones, obtener_tarjeta_hilo, obtener_tarjeta_respuesta, obtener_tarjeta_respuesta_sugerencia, obtener_tarjeta_sugerencia, votar_encuesta, ver_encuesta
+from foro.views import estado_tiempo_real, EditarHilos, EliminarHilos, eliminar_respuesta, reportar_hilo, reportar_respuesta, InicioView, Like_respuesta, SugerenciasCreateView, boton_like, detalle_respuesta, detalle_respuesta_sugerencia, detalle_sugerencia, detalleHilo, editar_sugerencia, eliminar_sugerencia, explorar_usuarios, interaccion_sugerencia, like_respuesta_sugerencia, marcar_aviso_visto, notificaciones, obtener_tarjeta_hilo, obtener_tarjeta_respuesta, obtener_tarjeta_respuesta_sugerencia, obtener_tarjeta_sugerencia, votar_encuesta, ver_encuesta
 
 urlpatterns = [
     path('', InicioView.as_view(), name='inicio'),
@@ -26,6 +26,9 @@ urlpatterns = [
     path('moderacion/reporte/<int:pk>/', moderar_reporte, name='moderar_reporte'),
     path('sugerencias/', SugerenciasCreateView.as_view(), name='sugerencias'),
     path('sugerencias/<uuid:public_id>/', detalle_sugerencia, name='detalle_sugerencia'),
+    # Antes que la ruta genérica <str:accion>/ (like/dislike), que si no se las quedaría.
+    path('sugerencias/<uuid:public_id>/editar/', editar_sugerencia, name='editar_sugerencia'),
+    path('sugerencias/<uuid:public_id>/eliminar/', eliminar_sugerencia, name='eliminar_sugerencia'),
     path('sugerencias/<uuid:public_id>/<str:accion>/', interaccion_sugerencia, name='interaccion_sugerencia'),
     path('respuesta-sugerencia/<int:respuesta_id>/like/', like_respuesta_sugerencia, name='like_respuesta_sugerencia'),
     path('respuesta-sugerencia/<int:pk>/detalle/', detalle_respuesta_sugerencia, name='detalle_respuesta_sugerencia'),

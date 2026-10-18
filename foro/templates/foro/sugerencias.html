@@ -36,6 +36,16 @@
 </div>
 
 <script>
+// Al volver de editar una idea (#sugerencia-<id>): se centra su tarjeta y se resalta un momento.
+document.addEventListener('DOMContentLoaded', function () {
+    const tarjeta = location.hash.startsWith('#sugerencia-') && document.getElementById(location.hash.slice(1));
+    if (!tarjeta) return;
+    tarjeta.scrollIntoView({ block: 'center' });
+    tarjeta.animate([{ boxShadow: '0 0 0 4px var(--color-azul)' }, { boxShadow: '0 0 0 4px transparent' }], { duration: 1800, easing: 'ease-out' });
+});
+</script>
+
+<script>
 (function() {
     if (window.sugerenciasRealtimeInit) return;
     window.sugerenciasRealtimeInit = true;
@@ -61,6 +71,11 @@
                     }
                 } catch(e) { console.error(e); }
             }, 500);
+        })
+        .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'foro_sugerencia' }, function(payload) {
+            // Su autor la borró: desaparece también para los demás, sin recargar.
+            const tarjeta = payload.old && document.getElementById('sugerencia-' + payload.old.id);
+            if (tarjeta) tarjeta.remove();
         })
         .subscribe();
 

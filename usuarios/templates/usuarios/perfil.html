@@ -112,6 +112,7 @@
     <div class="my-6 flex gap-2" role="tablist">
         <button type="button" id="tab-btn-posts" role="tab" onclick="switchTab('posts')" class="uv-pastilla activo">{% icono 'nota' 'h-4 w-4' %} Publicaciones</button>
         <button type="button" id="tab-btn-media" role="tab" onclick="switchTab('media')" class="uv-pastilla">{% icono 'imagen' 'h-4 w-4' %} Galería</button>
+        <button type="button" id="tab-btn-ideas" role="tab" onclick="switchTab('ideas')" class="uv-pastilla">{% icono 'idea' 'h-4 w-4' %} Ideas</button>
     </div>
 
     <div id="content-posts" class="flex flex-col gap-5">
@@ -144,17 +145,36 @@
             </div>
         {% endif %}
     </div>
+
+    {# Ideas que ha dejado en el buzón (las suyas propias se pueden editar o borrar desde el menú ⋯). #}
+    <div id="content-ideas" class="hidden">
+        {% if sugerencias_usuario %}
+            <div class="grid gap-6 sm:grid-cols-2">
+                {% for sugerencia in sugerencias_usuario %}
+                    {% include 'foro/partials/tarjeta_sugerencia.html' %}
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="rounded-[22px] border-2 border-dashed border-tinta/30 py-16 text-center">
+                <span class="uv-icono-sticker bg-sol-claro">{% icono 'idea' %}</span>
+                <p class="mt-2 font-extrabold">{% if perfil_usuario == request.user %}Todavía no has dejado ideas{% else %}Todavía no ha dejado ideas{% endif %}</p>
+                {% if perfil_usuario == request.user %}<a href="{% url 'sugerencias' %}" class="uv-btn uv-btn-sm mt-4">{% icono 'idea' 'h-4 w-4' %} Ir al buzón de ideas</a>{% endif %}
+            </div>
+        {% endif %}
+    </div>
 {% endif %}
 </div>
 
 <script>
     function switchTab(tab) {
-        const posts = tab === 'posts';
-        document.getElementById('content-posts').classList.toggle('hidden', !posts);
-        document.getElementById('content-media').classList.toggle('hidden', posts);
-        document.getElementById('tab-btn-posts').classList.toggle('activo', posts);
-        document.getElementById('tab-btn-media').classList.toggle('activo', !posts);
+        ['posts', 'media', 'ideas'].forEach(function (nombre) {
+            const contenido = document.getElementById('content-' + nombre);
+            const boton = document.getElementById('tab-btn-' + nombre);
+            if (contenido) contenido.classList.toggle('hidden', nombre !== tab);
+            if (boton) boton.classList.toggle('activo', nombre === tab);
+        });
     }
+    if (location.hash === '#ideas') switchTab('ideas');
     // Compatibilidad con enlaces antiguos
     window.openImageModal = function (url) { abrirVisorGlobal(url); };
 </script>

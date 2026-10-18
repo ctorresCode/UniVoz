@@ -1,0 +1,23 @@
+{% load univoz %}
+{# Menú ⋯ de una idea del buzón, solo para su autor. Parámetro opcional: destino (a dónde ir al borrarla); #}
+{# sin él se quita la tarjeta #sugerencia-<id> de la página. #}
+{% if request.user.id == sugerencia.usuario_id %}
+<div class="relative ml-auto flex-shrink-0">
+    <button type="button" class="btn-opciones -mr-1.5 flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl text-tinta/70 transition-colors hover:bg-tinta/10 hover:text-tinta" aria-label="Opciones de la idea">
+        <svg class="pointer-events-none h-[18px] w-[18px]" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10a2 2 0 114 0 2 2 0 01-4 0zm6 0a2 2 0 114 0 2 2 0 01-4 0zm6 0a2 2 0 114 0 2 2 0 01-4 0z"/></svg>
+    </button>
+    <div class="menu-opciones uv-card-sm absolute right-0 top-full z-[60] mt-1 hidden w-44 p-1.5 text-tinta">
+        <a href="{% url 'editar_sugerencia' sugerencia.public_id %}"
+           class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-bold hover:bg-papel">
+            {% icono 'lapiz' 'h-4 w-4' %} Editar
+        </a>
+        <button type="button"
+                data-accion="{% url 'eliminar_sugerencia' sugerencia.public_id %}"
+                data-confirmar="¿Eliminar esta idea? También se borrarán sus comentarios y votos."
+                {% if destino %}data-destino="{{ destino }}"{% else %}data-ocultar="#sugerencia-{{ sugerencia.id }}"{% endif %}
+                class="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-bold text-coral hover:bg-coral-claro">
+            {% icono 'papelera' 'h-4 w-4' %} Eliminar
+        </button>
+    </div>
+</div>
+{% endif %}

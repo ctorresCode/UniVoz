@@ -151,6 +151,7 @@ def _conectar(senal, receptor, sender, uid):
 _conectar(post_save, _al_crear('foro_hilo', lambda h: h.activo), Hilo, 'hilo_ins')
 _conectar(post_save, _al_crear('foro_respuesta', lambda r: r.activo), Respuesta, 'resp_ins')
 _conectar(post_delete, _al_borrar('foro_respuesta'), Respuesta, 'resp_del')
+_conectar(post_delete, _al_borrar('foro_sugerencia'), Sugerencia, 'sug_del')
 _conectar(post_save, _al_crear('foro_sugerencia'), Sugerencia, 'sug_ins')
 _conectar(post_save, _al_crear('foro_respuestasugerencia'), RespuestaSugerencia, 'respsug_ins')
 _conectar(m2m_changed, _al_cambiar_m2m('foro_hilo_likes', 'hilo_id'), Hilo.likes.through, 'hilo_likes')
