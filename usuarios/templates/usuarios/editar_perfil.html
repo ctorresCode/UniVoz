@@ -1,5 +1,5 @@
 {% extends 'foro/app_base.html' %}
-{% load univoz %}
+{% load static univoz %}
 {% block title %} Editar perfil · UniVoz {% endblock %}
 
 {% block app %}
@@ -83,49 +83,60 @@
     </form>
 </div>
 
+<script defer src="{% static 'js/editor-fotos.js' %}"></script>
 <script>
+// Al elegir la foto de perfil o la portada se abre el editor de encuadre (static/js/editor-fotos.js):
+// la persona elige qué parte se ve. Al enviar el formulario sube exactamente ese recorte.
 document.addEventListener('DOMContentLoaded', function () {
-    function activarVistaPrevia(inputId, contenedorId, altText) {
+    function mostrarPrevia(contenedor, archivo, altText) {
+        let img = contenedor.querySelector('img');
+        if (!img) {
+            img = document.createElement('img');
+            img.className = 'w-full h-full object-cover';
+            img.alt = altText;
+            contenedor.insertBefore(img, contenedor.firstChild);
+        }
+        if (img.dataset.urlPrevia) URL.revokeObjectURL(img.dataset.urlPrevia);
+        img.dataset.urlPrevia = URL.createObjectURL(archivo);
+        img.src = img.dataset.urlPrevia;
+        const placeholder = contenedor.querySelector('.avatar-placeholder');
+        if (placeholder) placeholder.style.display = 'none';
+    }
+
+    function activarEncuadre(inputId, contenedorId, modo, altText) {
         const input = document.getElementById(inputId);
         const contenedor = document.getElementById(contenedorId);
-        
         if (!input || !contenedor) return;
+        let ajustando = false;  // nunca dos ventanas de encuadre a la vez
 
-        input.addEventListener('change', function () {
-            const archivo = this.files && this.files[0];
-            
-            if (!archivo) return;
-
+        input.addEventListener('change', async function () {
+            const archivo = input.files && input.files[0];
+            if (!archivo || ajustando) return;
             if (!archivo.type.startsWith('image/')) {
-                alert('Por favor selecciona un archivo de imagen válido.');
-                this.value = '';
+                mostrarToast('Elige un archivo de imagen.', 'error');
+                input.value = '';
                 return;
             }
-
-            const lector = new FileReader();
-            lector.onload = function (e) {
-                let img = contenedor.querySelector('img'); 
-
-                if (!img) {
-                    img = document.createElement('img');
-                    img.className = 'w-full h-full object-cover'; 
-                    img.alt = altText;
-                    contenedor.insertBefore(img, contenedor.firstChild);
-                }
-
-                img.src = e.target.result;
-
-                const placeholder = contenedor.querySelector('.avatar-placeholder');
-                if (placeholder) {
-                    placeholder.style.display = 'none';
-                }
-            };
-            lector.readAsDataURL(archivo);
+            if (!window.EditorFotos || typeof DataTransfer === 'undefined') {  // navegador muy antiguo: sin encuadre
+                mostrarPrevia(contenedor, archivo, altText);
+                return;
+            }
+            ajustando = true;
+            let ajustada = null;
+            try { ajustada = await window.EditorFotos.abrir(archivo, { modo: modo }); } finally { ajustando = false; }
+            if (!ajustada) {  // canceló: se queda la foto que tenía
+                input.value = '';
+                return;
+            }
+            const dt = new DataTransfer();
+            dt.items.add(ajustada);
+            input.files = dt.files;
+            mostrarPrevia(contenedor, ajustada, altText);
         });
     }
 
-    activarVistaPrevia('id_banner', 'bannerContainer', 'Banner de perfil');
-    activarVistaPrevia('id_avatar', 'avatarContainer', 'Avatar de usuario');
+    activarEncuadre('id_banner', 'bannerContainer', 'portada', 'Banner de perfil');
+    activarEncuadre('id_avatar', 'avatarContainer', 'avatar', 'Avatar de usuario');
 });
 </script>
 {% endblock %}

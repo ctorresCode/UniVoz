@@ -3,6 +3,11 @@
  *
  *   const archivo = await EditorFotos.abrir(file, { modo: 'foto' });     // File editado o null si se cancela
  *   const sticker = await EditorFotos.abrir(file, { modo: 'sticker' });  // WebP/PNG cuadrado de 512 px
+ *   const avatar = await EditorFotos.abrir(file, { modo: 'avatar' });    // JPEG cuadrado (encuadre), máx. 512 px
+ *   const portada = await EditorFotos.abrir(file, { modo: 'portada' });  // JPEG 3:1 (encuadre), máx. 1600 px
+ *
+ * Los modos avatar y portada son solo de "encuadre": un recuadro con la forma final que se mueve
+ * y se agranda para elegir qué parte de la foto se ve (más el botón Girar). Nada de dibujos ni filtros.
  *
  * Con { dentroDe: elemento } se abre como ventana dentro de ese elemento (p. ej. el recuadro del
  * chat, que debe tener position: relative); sin él, ocupa toda la pantalla.
@@ -18,8 +23,13 @@
 (function () {
   'use strict';
 
-  var MAX_LADO = { foto: 1600, sticker: 1024 };
+  var MAX_LADO = { foto: 1600, sticker: 1024, avatar: 2048, portada: 2400 };
   var LADO_STICKER = 512;
+  // Encuadre de la foto de perfil y la portada: forma del recuadro, tamaño final y textos.
+  var ENCUADRE = {
+    avatar: { proporcion: 1, ancho: 512, titulo: 'Ajustar foto', radio: '30%' },
+    portada: { proporcion: 3, ancho: 1600, titulo: 'Ajustar portada', radio: '0' },
+  };
   var COLORES = ['#ffffff', '#0f1b3d', '#ffd23f', '#ff5a4e', '#1f5bff', '#20c88c', '#8f7cff', '#3cb4ff'];
   var FUENTE = '"Bricolage Grotesque", "Plus Jakarta Sans", sans-serif';
   var PRESETS = [
@@ -180,7 +190,7 @@
 
   function abrir(archivo, opciones) {
     opciones = opciones || {};
-    var modo = opciones.modo === 'sticker' ? 'sticker' : 'foto';
+    var modo = ['sticker', 'avatar', 'portada'].indexOf(opciones.modo) >= 0 ? opciones.modo : 'foto';
     return new Promise(function (resolver) {
       iniciar(archivo, modo, resolver, opciones.dentroDe || null).catch(function () {
         if (window.mostrarToast) mostrarToast('No se pudo abrir la imagen en el editor.', 'error');
@@ -195,14 +205,15 @@
     if (document.fonts && document.fonts.load) { try { await document.fonts.load('800 40px "Bricolage Grotesque"'); } catch (e) { /* se usa la de respaldo */ } }
     var ops = [];
     var filtro = { preset: 'original', brillo: 0, contraste: 0, saturacion: 0 };
-    var herramienta = modo === 'sticker' ? 'recortar' : 'dibujar';
+    var encuadre = ENCUADRE[modo] || null;
+    var herramienta = (modo === 'sticker' || encuadre) ? 'recortar' : 'dibujar';
     var color = modo === 'sticker' ? '#ffffff' : '#ffd23f';
     var grosor = 0.012;       // relativo al lado menor de la foto
     var grosorBorrador = 0.05;
     var textoSel = null;      // texto seleccionado para editar/mover
     var cajas = [];           // posiciones de los textos en la vista previa (para tocarlos)
     var recorte = null;       // {x, y, w, h} relativo, solo en la herramienta de recortar
-    var proporcion = modo === 'sticker' ? 1 : 0;  // 0 = libre
+    var proporcion = encuadre ? encuadre.proporcion : (modo === 'sticker' ? 1 : 0);  // 0 = libre
     var giro = 0;             // giro pendiente (0, 90, 180, 270) mientras se recorta
     var previa = null, previaFiltrada = null, vistaPlana = null;
 
@@ -210,10 +221,16 @@
       (dentroDe
         ? '<div class="absolute inset-0 z-40 flex select-none bg-noche/45 p-2 sm:p-3">' +
           '<div data-tarjeta class="flex min-h-0 w-full flex-col overflow-hidden rounded-2xl border-2 border-tinta bg-papel text-tinta shadow-[4px_4px_0_var(--color-sombra)]" role="dialog" aria-modal="true" aria-label="Editor de fotos" style="opacity:0;transform:scale(.97);transition:opacity .15s ease,transform .15s ease">'
+        : encuadre
+        // Foto de perfil y portada: ventana centrada (modal) sobre la página oscurecida, no a pantalla completa.
+        ? '<div class="fixed inset-0 z-[100000] flex select-none items-center justify-center bg-black/55 p-3 sm:p-6">' +
+          '<div data-tarjeta class="flex w-full flex-col overflow-hidden rounded-2xl border-2 border-tinta bg-papel text-tinta shadow-[4px_4px_0_var(--color-sombra)] ' +
+            (modo === 'avatar' ? 'h-[min(560px,86dvh)] max-w-md' : 'h-[min(460px,86dvh)] max-w-2xl') +
+          '" role="dialog" aria-modal="true" aria-label="' + encuadre.titulo + '" style="opacity:0;transform:scale(.97);transition:opacity .15s ease,transform .15s ease">'
         : '<div class="fixed inset-0 z-[100000] flex select-none bg-papel"><div data-tarjeta class="flex min-h-0 w-full flex-col text-tinta" role="dialog" aria-modal="true" aria-label="Editor de fotos">') +
         '<div class="flex items-center gap-2 px-3 py-3">' +
           '<button type="button" data-editor-accion="cancelar" class="rounded-full px-3 py-2 text-sm font-extrabold hover:bg-tinta/10">Cancelar</button>' +
-          '<span class="min-w-0 flex-1 truncate text-center text-sm font-extrabold">' + (modo === 'sticker' ? 'Sticker' : 'Editar foto') + '</span>' +
+          '<span class="min-w-0 flex-1 truncate text-center text-sm font-extrabold">' + (encuadre ? encuadre.titulo : modo === 'sticker' ? 'Sticker' : 'Editar foto') + '</span>' +
           '<button type="button" data-editor-accion="deshacer" class="rounded-full p-2 hover:bg-tinta/10 disabled:opacity-30" aria-label="Deshacer" title="Deshacer">' +
             '<svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg>' +
           '</button>' +
@@ -246,9 +263,16 @@
     var barra = $('[data-herramientas]');
     var btnDeshacer = $('[data-editor-accion="deshacer"]');
 
-    var herramientas = modo === 'sticker'
+    var herramientas = encuadre ? []
+      : modo === 'sticker'
       ? [['recortar', 'Recortar'], ['borrador', 'Borrador'], ['dibujar', 'Dibujar'], ['texto', 'Texto'], ['filtros', 'Filtros']]
       : [['recortar', 'Recortar'], ['dibujar', 'Dibujar'], ['texto', 'Texto'], ['filtros', 'Filtros']];
+    if (encuadre) {
+      // Solo encuadre: el recuadro tiene la forma final (la foto de perfil es un cuadrado redondeado)
+      // y no hay nada que deshacer.
+      cajaRecorte.style.borderRadius = encuadre.radio;
+      btnDeshacer.classList.add('invisible');
+    }
     herramientas.forEach(function (h) {
       barra.appendChild(el(
         '<button type="button" data-herramienta="' + h[0] + '" class="flex min-w-[64px] flex-col items-center gap-1 rounded-2xl px-2 py-2 text-[11px] font-extrabold text-tinta-suave">' +
@@ -268,7 +292,9 @@
 
     function medidas(ancho, alto) {
       // clientWidth/Height no cambian con la animación de entrada (transform), getBoundingClientRect sí.
-      var maxW = Math.max(50, escenario.clientWidth - 24), maxH = Math.max(50, escenario.clientHeight - 8);
+      // En el encuadre se deja aire alrededor para que las asas de las esquinas nunca queden cortadas.
+      var margen = encuadre ? 32 : 0;
+      var maxW = Math.max(50, escenario.clientWidth - 24 - margen), maxH = Math.max(50, escenario.clientHeight - 8 - margen);
       var escala = Math.min(maxW / ancho, maxH / alto);
       return { w: Math.floor(ancho * escala), h: Math.floor(alto * escala) };
     }
@@ -510,7 +536,13 @@
 
     function mostrarPanel() {
       var html = '';
-      if (herramienta === 'recortar') {
+      if (herramienta === 'recortar' && encuadre) {
+        html = '<p class="text-center text-xs font-bold text-tinta-suave">Mueve el recuadro y agrándalo desde las esquinas para elegir qué se ve.</p>' +
+          '<div class="mt-2 flex justify-center">' +
+          '<button type="button" data-girar class="flex items-center gap-1.5 rounded-full border-2 border-tinta/25 px-3 py-1.5 text-xs font-extrabold">' +
+            '<svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 12a9 9 0 11-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>Girar</button>' +
+          '</div>';
+      } else if (herramienta === 'recortar') {
         var opcionesProp = modo === 'sticker' ? [] : [[0, 'Libre'], [1, '1:1'], [4 / 3, '4:3'], [16 / 9, '16:9']];
         html = '<div class="flex flex-wrap items-center justify-center gap-2">' +
           '<button type="button" data-girar class="flex items-center gap-1.5 rounded-full border-2 border-tinta/25 px-3 py-1.5 text-xs font-extrabold">' +
@@ -657,6 +689,10 @@
       if (herramienta === 'recortar') aplicarRecorte();
       var plana = imagenPlana(base.width, base.height);
       var nombre = (archivo.name || 'foto').replace(/\.[^.]+$/, '');
+      if (encuadre && plana.width > encuadre.ancho) {
+        // Tamaño final: la foto de perfil a 512 px y la portada a 1600 px de ancho (nunca se agrandan).
+        plana = copiar(plana, encuadre.ancho, Math.round(encuadre.ancho / encuadre.proporcion));
+      }
       if (modo === 'sticker') {
         var s = lienzo(LADO_STICKER, LADO_STICKER);
         var escala = Math.min(LADO_STICKER / plana.width, LADO_STICKER / plana.height);
