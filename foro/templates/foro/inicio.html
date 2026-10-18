@@ -125,6 +125,13 @@
             </div>
         </form>
 
+        {# «↑ N hilos nuevos» / «↑ Volver arriba» (ver el script de hilos en vivo, más abajo) #}
+        <button type="button" id="pastilla-arriba"
+                class="uv-btn uv-btn-azul hidden fixed left-1/2 top-[5.25rem] z-30 -translate-x-1/2 gap-1.5 rounded-full px-4 py-2 text-sm shadow-[3px_3px_0_var(--color-sombra)] sm:top-24">
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19V5m-6 6l6-6 6 6"/></svg>
+            <span id="pastilla-arriba-texto">Volver arriba</span>
+        </button>
+
         <div id="lista-hilos" class="flex flex-col gap-5">
             {% if page_obj %}
                 {% include 'foro/partials/hilos_lista.html' %}
@@ -421,6 +428,58 @@ document.addEventListener('DOMContentLoaded', () => {
 </script>
 
 <script>
+// Hilos nuevos en vivo, como en las redes habituales: si estás arriba del todo entran directo; si
+// estás leyendo más abajo no se mete nada (en Safari el contenido saltaría) y aparece la pastilla
+// «↑ N hilos nuevos»; al tocarla sube y entran. Sin hilos nuevos, tras bajar bastante, «↑ Volver arriba».
+const hilosNuevos = (() => {
+    const ARRIBA = 80;  // px: hasta aquí se considera «arriba del todo»
+    const pendientes = new Map();  // id -> html, en orden de llegada
+    let pastilla, texto, programado = false;
+
+    function insertar(html) {
+        const lista = document.getElementById('lista-hilos');
+        if (!lista) return;
+        const vacio = lista.querySelector('.text-center.py-16');
+        if (vacio) vacio.remove();
+        lista.insertAdjacentHTML('afterbegin', html);
+    }
+    function soltarPendientes() {
+        pendientes.forEach(insertar);  // el más nuevo queda primero
+        pendientes.clear();
+    }
+    function actualizar() {
+        programado = false;
+        if (!pastilla) return;
+        const y = window.scrollY;
+        if (y <= ARRIBA) soltarPendientes();
+        const n = pendientes.size;
+        texto.textContent = n ? (n === 1 ? '1 hilo nuevo' : n + ' hilos nuevos') : 'Volver arriba';
+        pastilla.classList.toggle('hidden', !(n ? y > ARRIBA : y > window.innerHeight * 1.5));
+    }
+    function programar() {
+        if (!programado) { programado = true; requestAnimationFrame(actualizar); }
+    }
+    document.addEventListener('DOMContentLoaded', () => {
+        pastilla = document.getElementById('pastilla-arriba');
+        texto = document.getElementById('pastilla-arriba-texto');
+        if (!pastilla) return;
+        pastilla.addEventListener('click', () => {
+            const suave = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            window.scrollTo({ top: 0, behavior: suave ? 'smooth' : 'auto' });  // al llegar arriba entran los pendientes
+        });
+        window.addEventListener('scroll', programar, { passive: true });
+        programar();
+    });
+    return {
+        llego(id, html) {
+            if (document.getElementById('hilo-card-' + id) || pendientes.has(id)) return;
+            if (window.scrollY <= ARRIBA) insertar(html);
+            else pendientes.set(id, html);
+            programar();
+        },
+    };
+})();
+
 document.addEventListener('DOMContentLoaded', () => {
     const miUsuarioId = Number("{{ request.user.id }}");
     const vivo = window.getVivo();
@@ -456,15 +515,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 // Si el tablón está filtrado por universidad, el servidor solo devuelve hilos de esa universidad.
                 const uniActual = "{{ uni_actual|default:'' }}";
                 let response = await fetch(`/hilo/${nuevoHilo.id}/tarjeta/` + (uniActual ? `?uni=${uniActual}` : ''));
-                if (response.ok) {
-                    let htmlTarjeta = await response.text();
-                    let listaHilos = document.getElementById('lista-hilos');
-                    if (listaHilos) {
-                        let mensajeVacio = listaHilos.querySelector('.text-center.py-16');
-                        if (mensajeVacio) mensajeVacio.remove();
-                        listaHilos.insertAdjacentHTML('afterbegin', htmlTarjeta);
-                    }
-                }
+                if (response.ok) hilosNuevos.llego(nuevoHilo.id, await response.text());
             } catch (error) {}
         })
         .subscribe();
