@@ -56,6 +56,7 @@ from foro.utils import (
 )
 from usuarios.bloqueos import hay_bloqueo, ids_bloqueo
 from usuarios.models import UsuarioForo
+from usuarios import sugeridos
 
 logger = logging.getLogger(__name__)
 
@@ -383,6 +384,9 @@ def explorar_usuarios(request):
         ).exclude(id__in={request.user.id, *ids_bloqueo(request.user)})[:50]
 
     contexto = {'usuarios': usuarios, 'query': query}
+    # «Personas que quizás conozcas»: solo en Explorar (no en el buscador del lateral del tablón)
+    if not query and request.headers.get('HX-Target') != 'resultados-sidebar':
+        contexto['sugeridas'] = sugeridos.para(request.user, 8)
     if request.headers.get('HX-Request') and not request.headers.get('HX-Boosted'):
         return render(request, 'foro/partials/resultados_usuarios.html', contexto)
     return render(request, 'foro/explorar.html', contexto)

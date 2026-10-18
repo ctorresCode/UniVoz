@@ -23,6 +23,20 @@
         {% endfor %}
     </div>
     </div>
+{% elif sugeridas %}
+    {# «Personas que quizás conozcas» (usuarios/sugeridos.py): fila deslizable en el celular, cuadrícula en computadora #}
+    <section id="personas-sugeridas" class="group" aria-labelledby="titulo-sugeridas">
+        <h2 id="titulo-sugeridas" class="uv-titulo text-xl">Personas que quizás conozcas</h2>
+        <p class="text-sm font-semibold text-tinta-suave">Según tu universidad, a quién sigues y lo que te gusta.</p>
+        <div class="uv-scroll-oculto -mx-4 mt-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 pr-5 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 sm:pb-0 md:grid-cols-4">
+            {% for persona in sugeridas %}{% include 'foro/partials/tarjeta_persona.html' %}{% endfor %}
+        </div>
+        <div class="rounded-[22px] border-2 border-dashed border-tinta/30 px-6 py-10 text-center group-has-[article]:hidden">
+            <span class="uv-icono-sticker bg-cielo-claro">{% icono 'amigos' %}</span>
+            <p class="mt-2 font-extrabold">Ya viste todas las sugerencias</p>
+            <p class="text-sm font-semibold text-tinta-suave">Vuelve más tarde: aparecerán más a medida que sigas gente.</p>
+        </div>
+    </section>
 {% else %}
     <div class="py-10 text-center text-sm font-bold text-tinta-suave">Escribe arriba para empezar a buscar.</div>
 {% endif %}

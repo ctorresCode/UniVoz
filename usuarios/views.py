@@ -13,7 +13,7 @@ from django.core.mail import send_mail
 from django.db import transaction
 from django.db.models import Count, Exists, F, IntegerField, OuterRef, Q, Subquery, Value
 from django.db.models.functions import Coalesce
-from django.http import Http404, JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
@@ -48,7 +48,8 @@ from usuarios.forms import (
     VerificarCodigoResetForm,
 )
 from usuarios.bloqueos import bloquear, desbloquear, hay_bloqueo
-from usuarios.models import MINUTOS_PARA_EDITAR, Mensaje, Sticker, Universidad, UsuarioForo
+from usuarios.models import MINUTOS_PARA_EDITAR, Mensaje, PersonaDescartada, Sticker, Universidad, UsuarioForo
+from usuarios import sugeridos
 from usuarios.stickers import CLAVES_UNIVOZ, MAX_STICKERS, PAQUETE_UNIVOZ, procesar_sticker
 
 logger = logging.getLogger(__name__)
@@ -208,6 +209,29 @@ def seguir_usuario(request, username):
             else:
                 request.user.seguidos.add(usuario_a_seguir)
     return redirect(destino)
+
+@login_required
+@require_POST
+@limite_seguir
+def accion_persona_sugerida(request, username, accion):
+    """«Personas que quizás conozcas»: Seguir o quitar (X). Devuelve la tarjeta que entra en su lugar."""
+    if accion not in ('seguir', 'descartar'):
+        raise Http404
+    if getattr(request, 'limited', False):
+        return HttpResponse(status=429)
+    persona = get_object_or_404(UsuarioForo, username=username, is_active=True)
+    if persona != request.user and not hay_bloqueo(request.user, persona):
+        if accion == 'seguir':
+            request.user.seguidos.add(persona)
+            sugeridos.olvidar(request.user)  # cambian los amigos en común: se recalcula
+        else:
+            PersonaDescartada.objects.get_or_create(usuario=request.user, descartada=persona)
+    mostrados = UsuarioForo.objects.filter(username__in=request.POST.getlist('mostrados')[:30]).values_list('id', flat=True)
+    siguiente = sugeridos.para(request.user, 1, sin={persona.pk, *mostrados})
+    if not siguiente:
+        return HttpResponse('')
+    return render(request, 'foro/partials/tarjeta_persona.html', {'persona': siguiente[0]})
+
 
 @login_required
 @require_POST

@@ -293,3 +293,13 @@ class SuscripcionPush(models.Model):
 
     def __str__(self):
         return f'Push de {self.usuario}'
+
+
+class PersonaDescartada(models.Model):
+    """«Personas que quizás conozcas»: alguien que el usuario quitó con la X y no debe volver a salirle."""
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='personas_descartadas')
+    descartada = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='+')
+    fecha = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['usuario', 'descartada'], name='descarte_unico')]
