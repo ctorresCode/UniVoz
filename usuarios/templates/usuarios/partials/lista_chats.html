@@ -7,7 +7,7 @@
             <span class="uv-avatar h-12 w-12 text-lg">
                 {% if amigo.avatar %}<img loading="lazy" decoding="async" src="{{ amigo.avatar.url }}" alt="">{% else %}{{ amigo.username|inicial }}{% endif %}
             </span>
-            {% if amigo.en_linea %}<span class="uv-en-linea" title="En línea"><span class="sr-only">En línea</span></span>{% endif %}
+            <span class="uv-en-linea{% if not amigo.en_linea %} hidden{% endif %}" data-en-linea="{{ amigo.username }}" title="En línea"><span class="sr-only">En línea</span></span>
             {% if amigo.mensajes_sin_leer > 0 %}
                 <span class="uv-contador">{{ amigo.mensajes_sin_leer }}</span>
             {% endif %}

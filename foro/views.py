@@ -434,7 +434,10 @@ def estado_tiempo_real(request):
     La web lo consulta periódicamente (ver base.html) en lugar de escuchar tablas privadas.
     """
     from usuarios import presencia
-    presencia.marcar(request.user.pk)  # «en línea» también sin websocket (la página solo consulta si está a la vista)
+    # «En línea» también sin websocket (la página solo consulta si está a la vista). Lo detecte quien
+    # lo detecte primero (esta consulta o el websocket), los amigos lo ven al momento.
+    if presencia.marcar(request.user.pk):
+        presencia.avisar_que_volvio(request.user)
     return JsonResponse(contadores_usuario(request.user))
 
 

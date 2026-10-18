@@ -65,6 +65,7 @@ class PrivadoConsumer(AsyncWebsocketConsumer):
         for grupo in self.grupos:
             await self.channel_layer.group_add(grupo, self.channel_name)
         self.usuario_id, self.usuario_nombre = usuario.pk, usuario.username
+        self.mostrar_en_linea = getattr(usuario, 'mostrar_en_linea', True)
         self.permisos = {}         # usuario -> (id o None, válido hasta): ¿puedo decirle «escribiendo»?
         self.ultimo_escribiendo = {}
         await self.accept()
@@ -72,14 +73,23 @@ class PrivadoConsumer(AsyncWebsocketConsumer):
 
     async def disconnect(self, codigo):
         if getattr(self, 'usuario_id', None):
-            await self.latido()  # «Activo hace…» cuenta desde que cerró
+            await self.latido(avisar=False)  # «Activo hace…» cuenta desde que cerró
         await salir_de_grupos(self, getattr(self, 'grupos', ()))
 
-    async def latido(self):
+    async def latido(self, avisar=True):
         try:
+            anterior = await presencia.aultima(self.usuario_id)
             await presencia.amarcar(self.usuario_id)
+            # Volvió a estar en línea: sus amigos lo ven al momento (sin esperar a su próxima consulta).
+            if avisar and self.mostrar_en_linea and not presencia.texto(anterior)[0]:
+                for amigo_id in await self.amigos():
+                    await self.channel_layer.group_send(grupo_usuario(amigo_id), {'type': 'privado.presencia', 'de': self.usuario_nombre})
         except Exception:
             logger.warning('No se pudo anotar la presencia', exc_info=True)
+
+    @database_sync_to_async
+    def amigos(self):
+        return presencia.ids_amigos(self.usuario_id)
 
     async def receive(self, text_data=None, bytes_data=None):
         try:
@@ -121,6 +131,10 @@ class PrivadoConsumer(AsyncWebsocketConsumer):
 
     async def privado_aviso(self, mensaje):
         await self.send(text_data='estado')
+
+    async def privado_presencia(self, mensaje):
+        if self.mostrar_en_linea:  # quien oculta el suyo tampoco ve el de los demás
+            await self.send(text_data=json.dumps({'t': 'presencia', 'de': mensaje['de'], 'en_linea': True}))
 
     async def privado_escribiendo(self, mensaje):
         await self.send(text_data=json.dumps({'t': 'escribiendo', 'de': mensaje['de']}))

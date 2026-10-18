@@ -113,8 +113,18 @@ class PresenciaTest(TestCase):
         self.assertTrue(UsuarioForo.objects.get(pk=self.bob.pk).mostrar_en_linea)
 
     def test_puntito_en_la_lista_de_chats(self):
+        self.assertContains(self.client.get(reverse('bandeja_mensajes')), 'class="uv-en-linea hidden" data-en-linea="bob"')
         presencia.marcar(self.bob.pk)
-        self.assertContains(self.client.get(reverse('bandeja_mensajes')), 'uv-en-linea')
+        self.assertContains(self.client.get(reverse('bandeja_mensajes')), 'class="uv-en-linea" data-en-linea="bob"')
+
+    def test_estado_de_todos_los_amigos(self):
+        eva = UsuarioForo.objects.create_user('eva', password='x')  # no es amiga: no aparece
+        presencia.marcar(self.bob.pk)
+        presencia.marcar(eva.pk)
+        datos = self.client.get(reverse('presencia_amigos')).json()['amigos']
+        self.assertEqual(datos, {'bob': {'en_linea': True, 'texto': 'En línea'}})
+        cache.set(f'presencia:{self.bob.pk}', int(time.time()) - 50, 60)  # más de 45 s sin avisar
+        self.assertEqual(self.client.get(reverse('presencia_amigos')).json()['amigos']['bob']['texto'], 'Activo hace 1 min')
 
 
 class WebsocketChatTest(TransactionTestCase):
@@ -152,6 +162,7 @@ class WebsocketChatTest(TransactionTestCase):
 
         async def conversacion():
             ws_ana, ws_bob, ws_eva = [await self.abrir(claves[n]) for n in ('ana', 'bob', 'eva')]
+            aviso_bob = await self.recibe(ws_ana)  # bob se conectó después que ana: a ana le llega al momento
             en_linea = await sync_to_async(lambda: presencia.texto(cache.get(f'presencia:{ana.pk}'))[0])()
             await ws_ana.send_input({'type': 'websocket.receive', 'text': json.dumps({'t': 'escribiendo', 'a': 'bob'})})
             a_bob = await self.recibe(ws_bob)
@@ -162,10 +173,34 @@ class WebsocketChatTest(TransactionTestCase):
             sigue_vivo = await self.recibe(ws_ana)  # no revienta: simplemente no responde nada
             for ws in (ws_ana, ws_bob, ws_eva):
                 await ws.send_input({'type': 'websocket.disconnect', 'code': 1000})
-            return en_linea, a_bob, a_eva, sigue_vivo
+            return en_linea, a_bob, a_eva, sigue_vivo, aviso_bob
 
-        en_linea, a_bob, a_eva, sigue_vivo = async_to_sync(conversacion)()
+        en_linea, a_bob, a_eva, sigue_vivo, aviso_bob = async_to_sync(conversacion)()
+        self.assertEqual(json.loads(aviso_bob)['de'], 'bob')
         self.assertTrue(en_linea)  # conectarse ya cuenta como «en línea»
         self.assertEqual(json.loads(a_bob), {'t': 'escribiendo', 'de': 'ana'})
         self.assertIsNone(a_eva)  # a quien no es su amiga no le llega nada
         self.assertIsNone(sigue_vivo)
+
+    def test_al_conectarse_sus_amigos_lo_ven_al_momento(self):
+        cache.clear()
+        ana = UsuarioForo.objects.create_user('ana', password='x')
+        bob = UsuarioForo.objects.create_user('bob', password='x')
+        eva = UsuarioForo.objects.create_user('eva', password='x')
+        amigos(ana, bob)
+        claves = {u.username: self.sesion(u) for u in (ana, bob, eva)}
+
+        async def conversacion():
+            ws_bob, ws_eva = await self.abrir(claves['bob']), await self.abrir(claves['eva'])
+            ws_ana = await self.abrir(claves['ana'])          # ana se conecta
+            a_bob, a_eva = await self.recibe(ws_bob), await self.recibe(ws_eva)
+            ws_ana2 = await self.abrir(claves['ana'])         # otra pestaña de ana: ya estaba en línea
+            otra_vez = await self.recibe(ws_bob)
+            for ws in (ws_ana, ws_ana2, ws_bob, ws_eva):
+                await ws.send_input({'type': 'websocket.disconnect', 'code': 1000})
+            return a_bob, a_eva, otra_vez
+
+        a_bob, a_eva, otra_vez = async_to_sync(conversacion)()
+        self.assertEqual(json.loads(a_bob), {'t': 'presencia', 'de': 'ana', 'en_linea': True})
+        self.assertIsNone(a_eva)      # no es su amiga
+        self.assertIsNone(otra_vez)   # no se repite por cada pestaña

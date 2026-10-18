@@ -932,16 +932,36 @@ window.UNIVOZ_INTERVALO_ESTADO = 4000;
         visto = ahora;
     });
 
-    // «Activo hace…» se mantiene al día aunque no llegue nada (cada 30 s, con el chat a la vista).
-    if (chatUsuario) {
-        setInterval(async function () {
-            if (document.hidden) return;
-            try {
-                const res = await fetch('/mensajes/' + encodeURIComponent(chatUsuario) + '/nuevos/?solo=presencia', { cache: 'no-store' });
-                if (res.ok) pintarPresencia((await res.json()).presencia);
-            } catch (_) {}
-        }, 30000);
+    // ---------- en línea de todos los amigos (cabecera y puntitos de la lista) ----------
+    function pintarAmigo(nombre, p) {
+        document.querySelectorAll('#lista-amigos-sidebar [data-en-linea]').forEach(function (punto) {
+            if (punto.dataset.enLinea === nombre) punto.classList.toggle('hidden', !p.en_linea);
+        });
+        if (nombre === chatUsuario) pintarPresencia(p);
     }
+    async function actualizarPresencias() {
+        if (document.hidden) return;
+        try {
+            const res = await fetch('{% url "presencia_amigos" %}', { cache: 'no-store' });
+            if (!res.ok) return;
+            const amigos = (await res.json()).amigos || {};
+            document.querySelectorAll('#lista-amigos-sidebar [data-en-linea]').forEach(function (punto) {
+                const p = amigos[punto.dataset.enLinea];
+                punto.classList.toggle('hidden', !(p && p.en_linea));
+            });
+            if (chatUsuario) pintarPresencia(amigos[chatUsuario] || { en_linea: false, texto: '' });
+        } catch (_) {}
+    }
+    setInterval(actualizarPresencias, 15000);
+    document.addEventListener('visibilitychange', function () {
+        if (document.hidden) return;
+        actualizarPresencias();   // al volver a la ventana, al día al momento
+        if (chatUsuario) traerNuevos();
+    });
+    // Alguien se acaba de conectar: el servidor lo avisa por el websocket privado.
+    document.addEventListener('univoz:presencia', function (e) {
+        pintarAmigo(e.detail.de, { en_linea: true, texto: 'En línea' });
+    });
 })();
 </script>
 <script>

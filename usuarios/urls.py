@@ -12,6 +12,7 @@ from usuarios.views import (
     seguridad,
     preferencia_en_linea,
     chat_nuevos,
+    presencia_amigos,
     eliminar_cuenta_view,
     logout_view,
     nueva_password, 
@@ -57,6 +58,7 @@ urlpatterns = [
 
     #urls para el lanzamiento y recibimiento de mensajes
     path('mensajes/', BandejaMensajesView.as_view(), name='bandeja_mensajes'),
+    path('chat/presencia/', presencia_amigos, name='presencia_amigos'),
     path('mensajes/<str:username>/', ChatView.as_view(), name='chat_usuario'),
     path('mensajes/<str:username>/nuevos/', chat_nuevos, name='chat_nuevos'),
 

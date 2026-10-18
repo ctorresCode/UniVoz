@@ -556,6 +556,8 @@
             try { datos = JSON.parse(e.data); } catch (_) { return; }
             if (datos && datos.t === 'escribiendo') {
               document.dispatchEvent(new CustomEvent('univoz:escribiendo', { detail: { de: datos.de } }));
+            } else if (datos && datos.t === 'presencia') {
+              document.dispatchEvent(new CustomEvent('univoz:presencia', { detail: datos }));
             }
           };
           socket.onclose = function () {
@@ -566,11 +568,11 @@
           };
         }
 
-        // «En línea»: mientras la página está a la vista, avisa cada 30 s (ver usuarios/presencia.py).
+        // «En línea»: mientras la página está a la vista, avisa cada 20 s (ver usuarios/presencia.py).
         function enviar(datos) {
           if (socketAbierto) { try { socket.send(JSON.stringify(datos)); } catch (_) {} }
         }
-        setInterval(function () { if (!document.hidden) enviar({ t: 'latido' }); }, 30000);
+        setInterval(function () { if (!document.hidden) enviar({ t: 'latido' }); }, 20000);
 
         setInterval(function () {
           if (!socketAbierto || Date.now() - ultimaConsulta >= INTERVALO_CON_SOCKET) consultar();

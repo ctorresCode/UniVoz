@@ -453,6 +453,13 @@ def chat_nuevos(request, username):
 
 
 @login_required
+@require_GET
+def presencia_amigos(request):
+    """«En línea» / «Activo hace…» de todos tus amigos del chat (cabecera y lista de chats, cada 15 s)."""
+    return JsonResponse({'amigos': presencia.de_amigos(request.user, amigos_para_chatear(request.user))})
+
+
+@login_required
 @require_POST
 def preferencia_en_linea(request):
     request.user.mostrar_en_linea = request.POST.get('mostrar') == '1'
