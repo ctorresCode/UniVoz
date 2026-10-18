@@ -1168,3 +1168,16 @@ class EditarEliminarSugerenciasTest(BaseForoTest):
         vivo._cache_local['hasta'] = 0
         eventos = self.client.get(reverse('vivo'), {'desde': desde}).json()['eventos']
         self.assertIn(('DELETE', 'foro_sugerencia', self.idea.id), [(e['eventType'], e['table'], e['old'].get('id')) for e in eventos])
+
+
+class EnlacesAlCarnetEnIdeasTest(BaseForoTest):
+    def test_autor_y_comentaristas_llevan_a_su_carnet(self):
+        idea = Sugerencia.objects.create(usuario=self.bob, contenido='idea de bob')
+        RespuestaSugerencia.objects.create(sugerencia=idea, autor=self.ana, contenido='opino')
+        Sugerencia.objects.create(usuario=None, contenido='idea huerfana')  # cuenta eliminada: sin enlace
+        detalle = self.client.get(reverse('detalle_sugerencia', args=[idea.public_id])).content.decode()
+        self.assertIn(f'href="{reverse("perfil_usuario", args=["bob"])}"', detalle)
+        self.assertIn(f'href="{reverse("perfil_usuario", args=["ana"])}"', detalle)
+        buzon = self.client.get(reverse('sugerencias')).content.decode()
+        self.assertIn(f'href="{reverse("perfil_usuario", args=["bob"])}"', buzon)
+        self.assertIn('Anónimo', buzon)

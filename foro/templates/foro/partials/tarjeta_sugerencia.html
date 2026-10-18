@@ -5,10 +5,17 @@
     <p class="flex-1 whitespace-pre-line break-words text-[16.5px] font-semibold leading-relaxed">{{ sugerencia.contenido }}</p>
 
     <div class="mt-4 flex items-center gap-2 text-xs font-bold text-tinta/70">
-        <span class="uv-avatar h-6 w-6 text-[10px]">
-            {% if sugerencia.usuario.avatar %}<img src="{{ sugerencia.usuario.avatar.url }}" alt="" loading="lazy">{% else %}{{ sugerencia.usuario.username|default:"?"|inicial }}{% endif %}
-        </span>
-        <span class="truncate">{% if sugerencia.usuario %}{{ sugerencia.usuario.username }}{% else %}Anónimo{% endif %}</span>
+        {% if sugerencia.usuario %}
+            <a href="{% url 'perfil_usuario' sugerencia.usuario.username %}" class="flex min-w-0 items-center gap-2 hover:text-tinta" title="Ver el carnet de {{ sugerencia.usuario.username }}">
+                <span class="uv-avatar h-6 w-6 text-[10px]">
+                    {% if sugerencia.usuario.avatar %}<img src="{{ sugerencia.usuario.avatar.url }}" alt="" loading="lazy">{% else %}{{ sugerencia.usuario.username|inicial }}{% endif %}
+                </span>
+                <span class="truncate hover:underline">{{ sugerencia.usuario.username }}</span>
+            </a>
+        {% else %}
+            <span class="uv-avatar h-6 w-6 text-[10px]">?</span>
+            <span class="truncate">Anónimo</span>
+        {% endif %}
         <span class="flex-shrink-0">· {{ sugerencia.created_at|hace }}{% if sugerencia.editada %} · editada{% endif %}</span>
         {% include 'foro/partials/menu_sugerencia.html' %}
     </div>
