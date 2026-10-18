@@ -8,11 +8,24 @@ Websockets de UniVoz (Django Channels). Ver config/asgi.py.
     reporte si eres staff) y la página consulta /estado/. Por aquí no viaja ningún dato.
 """
 import json
+import logging
 
 from channels.generic.websocket import AsyncWebsocketConsumer
 
 from foro.notificaciones import GRUPO_MODERACION, grupo_usuario
 from foro.vivo import GRUPO_WEBSOCKET
+
+logger = logging.getLogger(__name__)
+
+
+async def salir_de_grupos(consumidor, grupos):
+    """Al cerrar la pestaña. Si Redis no responde en ese momento no pasa nada: el grupo olvida
+    los canales muertos solo (group_expiry), así que no hace falta reventar con un error."""
+    for grupo in grupos:
+        try:
+            await consumidor.channel_layer.group_discard(grupo, consumidor.channel_name)
+        except Exception:
+            logger.warning('No se pudo salir del grupo %s al desconectar', grupo, exc_info=True)
 
 
 class VivoConsumer(AsyncWebsocketConsumer):
@@ -23,7 +36,7 @@ class VivoConsumer(AsyncWebsocketConsumer):
         await self.accept()
 
     async def disconnect(self, codigo):
-        await self.channel_layer.group_discard(GRUPO_WEBSOCKET, self.channel_name)
+        await salir_de_grupos(self, [GRUPO_WEBSOCKET])
 
     async def receive(self, text_data=None, bytes_data=None):
         pass  # solo escucha
@@ -48,8 +61,7 @@ class PrivadoConsumer(AsyncWebsocketConsumer):
         await self.accept()
 
     async def disconnect(self, codigo):
-        for grupo in getattr(self, 'grupos', ()):
-            await self.channel_layer.group_discard(grupo, self.channel_name)
+        await salir_de_grupos(self, getattr(self, 'grupos', ()))
 
     async def receive(self, text_data=None, bytes_data=None):
         pass  # solo escucha

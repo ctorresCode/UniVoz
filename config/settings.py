@@ -251,7 +251,11 @@ else:
         # Tope de conexiones (el plan Mini de Heroku admite pocas): con el servidor asíncrono puede
         # haber muchas peticiones a la vez; con el pool «bloqueante» esperan turno en vez de fallar.
         redis_options['CONNECTION_POOL_CLASS'] = 'redis.BlockingConnectionPool'
-        redis_options['CONNECTION_POOL_KWARGS'] = {'max_connections': config('REDIS_MAX_CONEXIONES', default=10, cast=int), 'timeout': 5}
+        redis_options['CONNECTION_POOL_KWARGS'] = {
+            'max_connections': config('REDIS_MAX_CONEXIONES', default=10, cast=int), 'timeout': 5,
+            'health_check_interval': 30,  # Heroku cierra las conexiones inactivas a los 300 s
+            'socket_keepalive': True,
+        }
         if redis_url.startswith('rediss://'):
             redis_options['CONNECTION_POOL_KWARGS']['ssl_cert_reqs'] = None
 
@@ -274,9 +278,19 @@ else:
 # Sin Redis (desarrollo y tests), en la memoria del proceso.
 _redis_canales = '' if (DEBUG or TESTING) else config('REDIS_URL', default='').strip('"').strip("'")
 if _redis_canales:
+    _host_canales = {
+        'address': _redis_canales,
+        # Channels espera mensajes en tandas de 5 s (brpop_timeout); redis-py corta las lecturas a los 5 s
+        # por defecto: chocaban y cada websocket sin actividad se caía con TimeoutError. Margen de sobra.
+        'socket_timeout': 20,
+        'socket_keepalive': True,
+        'health_check_interval': 30,  # Heroku cierra las conexiones inactivas a los 300 s
+    }
+    if _redis_canales.startswith('rediss://'):
+        _host_canales['ssl_cert_reqs'] = None
     CHANNEL_LAYERS = {'default': {
         'BACKEND': 'channels_redis.core.RedisChannelLayer',
-        'CONFIG': {'hosts': [{'address': _redis_canales, 'ssl_cert_reqs': None} if _redis_canales.startswith('rediss://') else _redis_canales]},
+        'CONFIG': {'hosts': [_host_canales]},
     }}
 else:
     CHANNEL_LAYERS = {'default': {'BACKEND': 'channels.layers.InMemoryChannelLayer'}}
