@@ -116,6 +116,10 @@ Además:
 2. **Heroku → univoz → Activity:** ¿hubo una publicación justo antes? Entonces vuelve a la versión anterior:
    `heroku releases -a univoz` y luego `heroku releases:rollback vXX -a univoz` (la última que funcionaba).
 3. **Reinicia el servidor:** `heroku ps:restart -a univoz`.
+   - Si el problema empezó con el servidor asíncrono (websockets, oct-2026), se puede volver al servidor clásico
+     sin publicar nada: `heroku config:set GUNICORN_APP=config.wsgi GUNICORN_WORKER_CLASS=gthread -a univoz`
+     (para regresar: `heroku config:unset GUNICORN_APP GUNICORN_WORKER_CLASS -a univoz`). Los websockets dejan de
+     funcionar, pero el tiempo real sigue por la vía de siempre.
 4. Mira los registros: `heroku logs -a univoz --tail` y pásale a Claude lo que salga.
 
 ### Se borraron datos por error
@@ -132,22 +136,24 @@ Además:
 
 ## 7. Costos y cuándo crecer
 
-**Hoy (~12 USD/mes, con el crédito de estudiante):**
+**Hoy (~15 USD/mes, con el crédito de estudiante):**
 - Servidor web Basic: ~7 USD
 - Base de datos Postgres essential-0: ~5 USD
+- Redis (Heroku Key-Value Store Mini, desde el 18-oct-2026): ~3 USD — caché, sesiones, límites anti-spam,
+  tiempo real y websockets
 - Gratis: Heroku Scheduler, Cloudflare (DNS, fotos hasta 10 GB), Sentry, UptimeRobot, Gmail
 
 **El crédito (visto el 17-oct-2026 en Heroku → Account settings → Billing):** 312 USD en total = 13 USD al mes
 durante 24 meses, de octubre de 2026 a septiembre de 2028. Lo que no se usa en un mes se pierde.
 - Mientras UniVoz cueste menos de 13 USD al mes, pagas 0.
 - Si un mes pasa de 13 USD (por ejemplo, al añadir Redis), Heroku cobra **solo la diferencia** a la tarjeta registrada.
-- Desde octubre de 2028 se cobra todo (~12 USD/mes con la configuración actual).
+- Con Redis el total (~15 USD) pasa del crédito: Heroku cobra ~2 USD al mes a la tarjeta.
+- Desde octubre de 2028 se cobra todo (~15 USD/mes con la configuración actual).
 
 **Cuándo crecer** (con varios cientos de personas conectadas a la vez, o si aparecen las señales de la sección 3):
 
 | Paso | Costo aprox. | Qué da |
 |---|---|---|
-| Redis (Heroku Key-Value) | +3 USD/mes | Necesario antes de tener 2 servidores |
 | Segundo servidor web | +7 USD/mes | El doble de capacidad y no se cae todo si falla uno |
 | Postgres essential-1 | +4 USD/mes | 10 GB de base de datos |
 | Correo profesional | 0–15 USD/mes | Miles de correos al día |

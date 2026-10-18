@@ -111,6 +111,18 @@ else:
             conn_health_checks=True,
         )
     }
+    if 'postgresql' in DATABASES['default']['ENGINE']:
+        # Pool de conexiones (psycopg 3). Con el servidor asíncrono (ASGI) cada petición corre en un
+        # hilo nuevo: las conexiones persistentes (CONN_MAX_AGE) se quedarían abiertas hasta agotar
+        # el límite de Heroku Postgres (20). El pool las reutiliza y nunca pasa de BD_POOL_MAX.
+        DATABASES['default']['CONN_MAX_AGE'] = 0
+        DATABASES['default']['CONN_HEALTH_CHECKS'] = False
+        DATABASES['default'].setdefault('OPTIONS', {})['pool'] = {
+            'min_size': 2,
+            'max_size': config('BD_POOL_MAX', default=10, cast=int),  # deja sitio a release, Scheduler y consolas
+            'timeout': 10,                                            # espera máxima por una conexión libre
+            'max_idle': 300,                                          # (Django ya descarta las conexiones cortadas)
+        }
     # Sin cursores del lado del servidor en .iterator(): así funciona también detrás de un
     # pooler de conexiones en modo transacción (PgBouncer).
     DATABASES['default']['DISABLE_SERVER_SIDE_CURSORS'] = True
@@ -236,8 +248,12 @@ else:
             'CLIENT_CLASS': 'django_redis.client.DefaultClient',
             'IGNORE_EXCEPTIONS': True,
         }
+        # Tope de conexiones (el plan Mini de Heroku admite pocas): con el servidor asíncrono puede
+        # haber muchas peticiones a la vez; con el pool «bloqueante» esperan turno en vez de fallar.
+        redis_options['CONNECTION_POOL_CLASS'] = 'redis.BlockingConnectionPool'
+        redis_options['CONNECTION_POOL_KWARGS'] = {'max_connections': config('REDIS_MAX_CONEXIONES', default=10, cast=int), 'timeout': 5}
         if redis_url.startswith('rediss://'):
-            redis_options['CONNECTION_POOL_KWARGS'] = {'ssl_cert_reqs': None}
+            redis_options['CONNECTION_POOL_KWARGS']['ssl_cert_reqs'] = None
 
         CACHES = {
             'default': {
@@ -253,6 +269,17 @@ else:
                 'LOCATION': 'univoz-local-cache',
             }
         }
+
+# Websockets (Django Channels): Redis reparte cada evento entre los procesos del servidor.
+# Sin Redis (desarrollo y tests), en la memoria del proceso.
+_redis_canales = '' if (DEBUG or TESTING) else config('REDIS_URL', default='').strip('"').strip("'")
+if _redis_canales:
+    CHANNEL_LAYERS = {'default': {
+        'BACKEND': 'channels_redis.core.RedisChannelLayer',
+        'CONFIG': {'hosts': [{'address': _redis_canales, 'ssl_cert_reqs': None} if _redis_canales.startswith('rediss://') else _redis_canales]},
+    }}
+else:
+    CHANNEL_LAYERS = {'default': {'BACKEND': 'channels.layers.InMemoryChannelLayer'}}
 
 RATELIMIT_FAIL_OPEN = True
 
