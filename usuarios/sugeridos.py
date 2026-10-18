@@ -124,6 +124,9 @@ def calcular(usuario):
                         .annotate(n=Count('id')).order_by('-n').values_list('to_usuarioforo_id', flat=True)[:40])
         for uid in populares:
             puntos[uid] += 0
+        # y lo más reciente: así nadie se queda con la sección vacía (p. ej. sin universidad ni seguidores)
+        for uid in UsuarioForo.objects.filter(is_active=True).exclude(id__in=excluidos).order_by('-date_joined').values_list('id', flat=True)[:30]:
+            puntos[uid] += 0
 
     candidatas = set(puntos) - excluidos
     if not candidatas:

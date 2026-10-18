@@ -251,10 +251,14 @@ else:
         # Tope de conexiones (el plan Mini de Heroku admite pocas): con el servidor asíncrono puede
         # haber muchas peticiones a la vez; con el pool «bloqueante» esperan turno en vez de fallar.
         redis_options['CONNECTION_POOL_CLASS'] = 'redis.BlockingConnectionPool'
+        from redis.backoff import ExponentialBackoff
+        from redis.retry import Retry
         redis_options['CONNECTION_POOL_KWARGS'] = {
             'max_connections': config('REDIS_MAX_CONEXIONES', default=10, cast=int), 'timeout': 5,
             'health_check_interval': 30,  # Heroku cierra las conexiones inactivas a los 300 s
             'socket_keepalive': True,
+            # Si una conexión murió (Redis la cerró), reconecta y reintenta en vez de fallar.
+            'retry': Retry(ExponentialBackoff(cap=1, base=0.1), 2),
         }
         if redis_url.startswith('rediss://'):
             redis_options['CONNECTION_POOL_KWARGS']['ssl_cert_reqs'] = None
@@ -286,6 +290,11 @@ if _redis_canales:
         'socket_keepalive': True,
         'health_check_interval': 30,  # Heroku cierra las conexiones inactivas a los 300 s
     }
+    # Si una conexión murió (Redis la cerró), reconecta y reintenta: sin esto, redis-py no reintenta
+    # nunca y ese evento en vivo se perdía (la página lo recogía en su siguiente consulta).
+    from redis.asyncio.retry import Retry as _RetryAsync
+    from redis.backoff import ExponentialBackoff as _Espera
+    _host_canales['retry'] = _RetryAsync(_Espera(cap=1, base=0.1), 2)
     if _redis_canales.startswith('rediss://'):
         _host_canales['ssl_cert_reqs'] = None
     CHANNEL_LAYERS = {'default': {

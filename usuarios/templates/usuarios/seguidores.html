@@ -1,0 +1,74 @@
+{% extends 'foro/app_base.html' %}
+{% load univoz %}
+{% block title %} {% if tipo == 'seguidores' %}Seguidores{% else %}Seguidos{% endif %} de {{ perfil_usuario.username }} · UniVoz {% endblock %}
+
+{% block app %}
+<div class="mx-auto max-w-2xl">
+    {% url 'perfil_usuario' perfil_usuario.username as url_perfil %}
+    {% if perfil_usuario == request.user %}
+        {% include 'foro/partials/volver.html' with url=url_perfil texto="Mi carnet" titulo=perfil_usuario.username %}
+    {% else %}
+        {% include 'foro/partials/volver.html' with url=url_perfil texto="Carnet" titulo=perfil_usuario.username %}
+    {% endif %}
+
+    {# Pestañas Seguidores / Siguiendo #}
+    <nav class="grid grid-cols-2 gap-2.5" aria-label="Seguidores y seguidos">
+        <a href="{% url 'seguidores' perfil_usuario.username %}" {% if tipo == 'seguidores' %}aria-current="page"{% endif %}
+           class="rounded-2xl border-2 border-tinta px-3 py-3 text-center transition-colors {% if tipo == 'seguidores' %}bg-azul-claro shadow-[3px_3px_0_var(--color-sombra)]{% else %}bg-superficie hover:bg-papel{% endif %}">
+            <span class="uv-titulo block text-2xl">{{ num_seguidores }}</span>
+            <span class="text-[11px] font-extrabold uppercase tracking-wide text-tinta-suave">Seguidores</span>
+        </a>
+        <a href="{% url 'siguiendo' perfil_usuario.username %}" {% if tipo == 'siguiendo' %}aria-current="page"{% endif %}
+           class="rounded-2xl border-2 border-tinta px-3 py-3 text-center transition-colors {% if tipo == 'siguiendo' %}bg-menta-claro shadow-[3px_3px_0_var(--color-sombra)]{% else %}bg-superficie hover:bg-papel{% endif %}">
+            <span class="uv-titulo block text-2xl">{{ num_siguiendo }}</span>
+            <span class="text-[11px] font-extrabold uppercase tracking-wide text-tinta-suave">Siguiendo</span>
+        </a>
+    </nav>
+
+    <section class="uv-card mt-5 overflow-hidden">
+        {% if personas %}
+            <div class="relative border-b-2 border-tinta bg-superficie p-3" role="search">
+                <svg class="pointer-events-none absolute left-6 top-1/2 h-4 w-4 -translate-y-1/2 text-tinta-suave" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.2-5.2M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z"/></svg>
+                <label for="buscar-personas" class="sr-only">Buscar</label>
+                <input type="search" id="buscar-personas" placeholder="Buscar…" autocomplete="off" class="uv-input rounded-full py-2.5 pl-10 pr-4 text-sm">
+            </div>
+        {% endif %}
+        <div id="lista-personas" class="divide-y-2 divide-dashed divide-tinta/10">
+            {% include 'usuarios/partials/filas_seguidores.html' %}
+        </div>
+        <p id="personas-sin-resultados" class="hidden px-4 py-10 text-center text-sm font-bold text-tinta-suave">Nadie coincide con tu búsqueda.</p>
+        {% if not personas %}
+            <div class="px-6 py-12 text-center">
+                <span class="uv-icono-sticker bg-cielo-claro">{% icono 'amigos' %}</span>
+                {% if tipo == 'seguidores' %}
+                    <p class="mt-2 font-extrabold">{% if perfil_usuario == request.user %}Aún no te sigue nadie{% else %}Aún nadie sigue a {{ perfil_usuario.username }}{% endif %}</p>
+                    {% if perfil_usuario == request.user %}<p class="text-sm font-semibold text-tinta-suave">Publica en el tablón y sigue a gente de tu universidad: así te encuentran.</p>{% endif %}
+                {% else %}
+                    <p class="mt-2 font-extrabold">{% if perfil_usuario == request.user %}Aún no sigues a nadie{% else %}{{ perfil_usuario.username }} aún no sigue a nadie{% endif %}</p>
+                    {% if perfil_usuario == request.user %}<a href="{% url 'explorar' %}" class="uv-btn uv-btn-sm mt-4">Encontrar a tu gente</a>{% endif %}
+                {% endif %}
+            </div>
+        {% endif %}
+    </section>
+</div>
+
+<script>
+    // Buscar en la lista (sin recargar). Las que llegan con «Ver más» también se filtran.
+    (function () {
+        const caja = document.getElementById('buscar-personas');
+        if (!caja) return;
+        function filtrar() {
+            const texto = caja.value.trim().toLowerCase().replace(/^@/, '');
+            let visibles = 0;
+            document.querySelectorAll('#lista-personas [data-persona]').forEach(function (fila) {
+                const coincide = fila.dataset.persona.includes(texto);
+                fila.classList.toggle('hidden', !coincide);
+                if (coincide) visibles++;
+            });
+            document.getElementById('personas-sin-resultados').classList.toggle('hidden', visibles > 0);
+        }
+        caja.addEventListener('input', filtrar);
+        document.body.addEventListener('htmx:afterSwap', filtrar);
+    })();
+</script>
+{% endblock %}

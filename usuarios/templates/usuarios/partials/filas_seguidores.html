@@ -1,0 +1,28 @@
+{% load univoz %}
+{# Filas de usuarios/seguidores.html; «Ver más» trae las siguientes (paginación por cursor). #}
+{% for persona in personas %}
+    <div data-persona="{{ persona.username|lower }}" class="flex items-center gap-3 px-4 py-3">
+        <a href="{% url 'perfil_usuario' persona.username %}" class="flex min-w-0 flex-1 items-center gap-3">
+            <span class="uv-avatar h-12 w-12 flex-shrink-0 text-lg">
+                {% if persona.avatar %}<img loading="lazy" decoding="async" src="{{ persona.avatar.url }}" alt="">{% else %}{{ persona.username|inicial }}{% endif %}
+            </span>
+            <span class="min-w-0">
+                <span class="block truncate font-extrabold">{{ persona.username }}</span>
+                <span class="mt-0.5 flex min-w-0 items-center gap-1.5">
+                    {% if persona.es_nuevo %}<span class="uv-chip flex-shrink-0 bg-sol">Nuevo</span>{% endif %}
+                    {% if persona.universidad %}<span class="uv-chip flex-shrink-0 {{ persona.universidad|uni_color }}">{{ persona.universidad.nombre }}</span>{% endif %}
+                    {% if persona.me_sigue and persona != request.user %}<span class="truncate text-xs font-bold text-tinta-suave">Te sigue</span>{% endif %}
+                </span>
+            </span>
+        </a>
+        {% if persona != request.user %}
+            {% include 'usuarios/partials/boton_seguir.html' with lo_sigo=persona.lo_sigo me_sigue=persona.me_sigue %}
+        {% endif %}
+    </div>
+{% endfor %}
+{% if hay_mas %}
+    <div class="p-3 text-center">
+        <button type="button" hx-get="?antes={{ cursor }}" hx-target="closest div" hx-swap="outerHTML" hx-disabled-elt="this"
+                class="uv-btn uv-btn-sm">Ver más</button>
+    </div>
+{% endif %}

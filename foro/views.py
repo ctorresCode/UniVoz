@@ -396,7 +396,7 @@ def explorar_usuarios(request):
 def notificaciones(request):
     todas = list(
         Notificacion.objects.filter(destinatario=request.user)
-        .select_related('hilo', 'respuesta', 'sugerencia', 'respuesta_sugerencia')
+        .select_related('hilo', 'respuesta', 'sugerencia', 'respuesta_sugerencia', 'destinatario')
         .prefetch_related('actores')[:200]
     )
 

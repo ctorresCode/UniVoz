@@ -84,6 +84,7 @@
                     <p class="uv-titulo text-2xl sm:text-3xl">{{ perfil_usuario.num_hilos }}</p>
                     <p class="truncate text-[9.5px] font-extrabold uppercase text-tinta-suave max-[359px]:text-[8px] sm:text-[11px] sm:tracking-wide"><span class="sm:hidden">Hilos</span><span class="hidden sm:inline">Publicaciones</span></p>
                 </div>
+                {% if lo_bloquee %}
                 <div class="rounded-2xl border-2 border-tinta bg-azul-claro px-1.5 py-3 text-center sm:px-3">
                     <p class="uv-titulo text-2xl sm:text-3xl">{{ perfil_usuario.num_seguidores }}</p>
                     <p class="truncate text-[9.5px] font-extrabold uppercase text-tinta-suave max-[359px]:text-[8px] sm:text-[11px] sm:tracking-wide">Seguidores</p>
@@ -92,6 +93,17 @@
                     <p class="uv-titulo text-2xl sm:text-3xl">{{ perfil_usuario.num_seguidos }}</p>
                     <p class="truncate text-[9.5px] font-extrabold uppercase text-tinta-suave max-[359px]:text-[8px] sm:text-[11px] sm:tracking-wide">Siguiendo</p>
                 </div>
+                {% else %}
+                {# Tocar Seguidores / Siguiendo abre la lista de personas #}
+                <a href="{% url 'seguidores' perfil_usuario.username %}" class="block rounded-2xl border-2 border-tinta bg-azul-claro px-1.5 py-3 text-center transition-transform hover:-translate-y-0.5 hover:shadow-[3px_3px_0_var(--color-sombra)] sm:px-3">
+                    <p class="uv-titulo text-2xl sm:text-3xl">{{ perfil_usuario.num_seguidores }}</p>
+                    <p class="truncate text-[9.5px] font-extrabold uppercase text-tinta-suave max-[359px]:text-[8px] sm:text-[11px] sm:tracking-wide">Seguidores</p>
+                </a>
+                <a href="{% url 'siguiendo' perfil_usuario.username %}" class="block rounded-2xl border-2 border-tinta bg-menta-claro px-1.5 py-3 text-center transition-transform hover:-translate-y-0.5 hover:shadow-[3px_3px_0_var(--color-sombra)] sm:px-3">
+                    <p class="uv-titulo text-2xl sm:text-3xl">{{ perfil_usuario.num_seguidos }}</p>
+                    <p class="truncate text-[9.5px] font-extrabold uppercase text-tinta-suave max-[359px]:text-[8px] sm:text-[11px] sm:tracking-wide">Siguiendo</p>
+                </a>
+                {% endif %}
             </div>
 
             <div class="mt-5 flex items-center justify-between gap-4 border-t-2 border-dashed border-tinta/20 pt-4">

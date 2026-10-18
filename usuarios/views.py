@@ -1,4 +1,5 @@
 import logging
+from datetime import timedelta
 
 from django.conf import settings
 from django.contrib import messages
@@ -48,7 +49,7 @@ from usuarios.forms import (
     SolicitarResetPasswordForm,
     VerificarCodigoResetForm,
 )
-from usuarios.bloqueos import bloquear, desbloquear, hay_bloqueo
+from usuarios.bloqueos import bloquear, desbloquear, hay_bloqueo, ids_bloqueo
 from usuarios.models import MINUTOS_PARA_EDITAR, Mensaje, PersonaDescartada, Sticker, Universidad, UsuarioForo
 from usuarios import presencia, sugeridos
 from usuarios.stickers import CLAVES_UNIVOZ, MAX_STICKERS, PAQUETE_UNIVOZ, procesar_sticker
@@ -209,7 +210,69 @@ def seguir_usuario(request, username):
                 request.user.seguidos.remove(usuario_a_seguir)
             else:
                 request.user.seguidos.add(usuario_a_seguir)
+    if request.headers.get('HX-Request'):  # desde las listas de seguidores: solo el botón, ya cambiado
+        return render(request, 'usuarios/partials/boton_seguir.html', {
+            'persona': usuario_a_seguir,
+            'lo_sigo': request.user.seguidos.filter(id=usuario_a_seguir.id).exists(),
+            'me_sigue': usuario_a_seguir.seguidos.filter(id=request.user.id).exists(),
+        })
     return redirect(destino)
+
+
+PERSONAS_POR_PAGINA = 50
+
+
+@login_required
+def lista_seguimiento(request, username, tipo):
+    """
+    /perfil/<usuario>/seguidores/ y /siguiendo/: quién sigue a esta persona y a quién sigue (como en
+    Instagram), lo más reciente primero. Sin cuentas suspendidas ni bloqueos con quien mira.
+    """
+    perfil = get_object_or_404(UsuarioForo, username=username)
+    if hay_bloqueo(request.user, perfil) and not request.user.bloqueados.filter(pk=perfil.pk).exists():
+        raise Http404  # te bloqueó: su perfil no existe para ti (igual que PerfilView)
+    Seguimiento = UsuarioForo.seguidos.through
+    if tipo == 'seguidores':
+        filas = Seguimiento.objects.filter(to_usuarioforo=perfil)
+        campo = 'from_usuarioforo_id'
+    else:
+        filas = Seguimiento.objects.filter(from_usuarioforo=perfil)
+        campo = 'to_usuarioforo_id'
+    filas = filas.filter(**{campo.replace('_id', '') + '__is_active': True}).exclude(**{campo + '__in': ids_bloqueo(request.user)})
+    # El orden de la tabla de seguimientos es el de llegada: el id más alto, el seguimiento más reciente.
+    antes = a_int(request.GET.get('antes'))
+    if antes:
+        filas = filas.filter(id__lt=antes)
+    pagina = list(filas.order_by('-id').values_list('id', campo)[:PERSONAS_POR_PAGINA + 1])
+    hay_mas = len(pagina) > PERSONAS_POR_PAGINA
+    pagina = pagina[:PERSONAS_POR_PAGINA]
+    ids = [uid for _, uid in pagina]
+    por_id = UsuarioForo.objects.filter(id__in=ids).select_related('universidad').in_bulk()
+    sigo = set(Seguimiento.objects.filter(from_usuarioforo=request.user, to_usuarioforo_id__in=ids).values_list('to_usuarioforo_id', flat=True))
+    me_siguen = set(Seguimiento.objects.filter(to_usuarioforo=request.user, from_usuarioforo_id__in=ids).values_list('from_usuarioforo_id', flat=True))
+    nuevos = set()
+    if tipo == 'seguidores' and perfil == request.user:
+        # «Nuevo»: quienes aparecen en tus notificaciones de seguidores de los últimos 7 días.
+        from foro.models import Notificacion
+        nuevos = set(Notificacion.actores.through.objects.filter(
+            notificacion__destinatario=request.user, notificacion__tipo=Notificacion.TIPO_SEGUIDOR,
+            notificacion__ultima_actividad__gte=timezone.now() - timedelta(days=7),
+        ).values_list('usuarioforo_id', flat=True))
+    personas = []
+    for uid in ids:
+        if uid in por_id:
+            p = por_id[uid]
+            p.lo_sigo, p.me_sigue, p.es_nuevo = uid in sigo, uid in me_siguen, uid in nuevos
+            personas.append(p)
+    contexto = {'personas': personas, 'hay_mas': hay_mas, 'cursor': pagina[-1][0] if pagina else ''}
+    if request.headers.get('HX-Request') and antes:
+        return render(request, 'usuarios/partials/filas_seguidores.html', contexto)
+    contexto.update({
+        'perfil_usuario': perfil, 'tipo': tipo,
+        'num_seguidores': Seguimiento.objects.filter(to_usuarioforo=perfil, from_usuarioforo__is_active=True).count(),
+        'num_siguiendo': Seguimiento.objects.filter(from_usuarioforo=perfil, to_usuarioforo__is_active=True).count(),
+    })
+    return render(request, 'usuarios/seguidores.html', contexto)
 
 @login_required
 @require_POST

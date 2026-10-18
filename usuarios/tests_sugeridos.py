@@ -124,3 +124,9 @@ class ExplorarSugeridasTest(TestCase):
         self.assertFalse(self.yo.seguidos.filter(username='tres').exists())
         self.client.logout()
         self.assertEqual(self.client.post(reverse('accion_persona_sugerida', args=['uno', 'seguir'])).status_code, 302)
+
+    def test_sin_relacion_ni_actividad_igual_hay_sugerencias(self):
+        sola = UsuarioForo.objects.create_user('sola', password='x')  # sin universidad, sin seguir a nadie
+        callada = UsuarioForo.objects.create_user('callada', password='x')  # sin actividad ni seguidores
+        motivos = dict(nombres(sola))
+        self.assertEqual(motivos.get('callada'), 'Nuevo en UniVoz')

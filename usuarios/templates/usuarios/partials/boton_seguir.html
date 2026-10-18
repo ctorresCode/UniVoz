@@ -1,0 +1,17 @@
+{% load univoz %}
+{% comment %}
+Botón Seguir / Siguiendo de las listas de seguidores (usuarios/seguidores.html). Se cambia a sí mismo
+(htmx → seguir_usuario, que con HX-Request devuelve este mismo botón). Parámetros: persona, lo_sigo, me_sigue.
+{% endcomment %}
+<span class="flex-shrink-0">
+    {% if lo_sigo %}
+        <button type="button" hx-post="{% url 'seguir_usuario' persona.username %}" hx-target="closest span" hx-swap="outerHTML" hx-disabled-elt="this"
+                class="uv-btn uv-btn-sm group w-[6.75rem] justify-center px-2 sm:w-32 hover:bg-coral-claro hover:text-coral" aria-label="Dejar de seguir a {{ persona.username }}">
+            <span class="inline-flex items-center gap-1.5 group-hover:hidden">{% icono 'check' 'h-4 w-4' %} Siguiendo</span>
+            <span class="hidden group-hover:inline">Dejar de seguir</span>
+        </button>
+    {% else %}
+        <button type="button" hx-post="{% url 'seguir_usuario' persona.username %}" hx-target="closest span" hx-swap="outerHTML" hx-disabled-elt="this"
+                class="uv-btn uv-btn-azul uv-btn-sm w-[6.75rem] justify-center px-2 sm:w-32">{% if me_sigue %}Seguir también{% else %}+ Seguir{% endif %}</button>
+    {% endif %}
+</span>

@@ -211,7 +211,7 @@ class Notificacion(models.Model):
     def url(self, actor=None):
         """
         A dónde lleva la notificación: al comentario concreto si lo hay (para responder ahí mismo),
-        si no a la sugerencia, al hilo o al perfil de quien te siguió.
+        si no a la sugerencia, al hilo o al perfil de quien te siguió (si fueron varios, a tu lista de seguidores).
         """
         from django.urls import reverse
         if self.respuesta_id and self.respuesta.activo:
@@ -222,6 +222,9 @@ class Notificacion(models.Model):
             return reverse('detalle_sugerencia', kwargs={'public_id': self.sugerencia.public_id})
         if self.hilo_id:
             return reverse('detalle_hilo', kwargs={'public_id': self.hilo.public_id})
+        if self.tipo == self.TIPO_SEGUIDOR and len(self.actores.all()) > 1:
+            # «ana, bob y 5 más empezaron a seguirte» → la lista de tus seguidores (no solo el primero)
+            return reverse('seguidores', kwargs={'username': self.destinatario.username})
         actor = actor or self.primer_actor
         if actor is not None:
             return reverse('perfil_usuario', kwargs={'username': actor.username})
