@@ -66,6 +66,10 @@
                     </a>
                     {% endif %}
                     {% if request.user.es_admin %}
+                    <a href="{% url 'estadisticas' %}" role="menuitem" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold hover:bg-papel">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 20V10m6 10V4m6 16v-7m4 7H2"/></svg>
+                        Estadísticas
+                    </a>
                     <a href="{% url 'admin:index' %}" role="menuitem" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold hover:bg-papel">
                         {% icono 'candado' 'h-4 w-4' %}
                         Panel de administración

@@ -21,6 +21,7 @@ ROBOTS = """User-agent: *
 Disallow: /mensajes/
 Disallow: /cuenta/
 Disallow: /moderacion/
+Disallow: /estadisticas/
 Disallow: /push/
 Disallow: /estado/
 Disallow: /vivo/

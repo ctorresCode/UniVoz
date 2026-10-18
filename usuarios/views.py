@@ -76,6 +76,9 @@ class RegistroUsuarioView(CreateView):
 
     def form_valid(self, form):
         usuario = form.save()
+        # De dónde llegó (lo anotó foro/actividad.py al ver la portada), para las estadísticas.
+        usuario.origen = (self.request.COOKIES.get('uv_origen') or 'Directo')[:20]
+        usuario.save(update_fields=['origen'])
         # Entra directamente y recibe su código de recuperación (el correo es opcional, así que
         # sin este código no podría recuperar la cuenta si olvida la contraseña).
         login(self.request, usuario, backend='django.contrib.auth.backends.ModelBackend')

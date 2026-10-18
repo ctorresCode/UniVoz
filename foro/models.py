@@ -405,3 +405,23 @@ class Reporte(models.Model):
 
     def __str__(self):
         return f'{self.get_tipo_display()} de {self.reportado} ({self.get_motivo_display()})'
+
+
+class ActividadDiaria(models.Model):
+    """Un registro por persona y día en que entró a UniVoz (para activos diarios, semanales y retención)."""
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='actividad_diaria')
+    fecha = models.DateField(db_index=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['usuario', 'fecha'], name='actividad_unica_por_dia')]
+
+
+class ContadorDiario(models.Model):
+    """Contadores agregados por día (visitas de la portada, de dónde llegan, fotos bloqueadas…). Sin datos personales."""
+    fecha = models.DateField()
+    clave = models.CharField(max_length=60)
+    valor = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['fecha', 'clave'], name='contador_unico_por_dia')]
+        indexes = [models.Index(fields=['clave', 'fecha'])]

@@ -81,6 +81,8 @@ class UsuarioForo(AbstractUser):
     email_codigo_intentos = models.PositiveSmallIntegerField(default=0)
 
     rol = models.CharField(max_length=12, choices=ROLES, default=ROL_ESTUDIANTE, db_index=True)
+    # De dónde llegó al registrarse (Instagram, TikTok, Google, WhatsApp/directo…), para las estadísticas.
+    origen = models.CharField(max_length=20, blank=True, default='')
 
     objects = UsuarioForoManager()
 

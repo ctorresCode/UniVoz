@@ -132,6 +132,8 @@ def procesar_imagenes(archivos, max_mb=5, max_lado=MAX_LADO):
             logger.exception('No se pudo procesar una imagen subida')
             return None, 'No se pudo procesar la imagen. Prueba con otra.'
         if limpio.filtro == filtro_imagenes.BLOQUEAR:
+            from foro.actividad import sumar
+            sumar('fotos_bloqueadas')
             return None, filtro_imagenes.MENSAJE_BLOQUEO
         limpios.append(limpio)
     return limpios, None

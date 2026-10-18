@@ -1,0 +1,23 @@
+{# Barras verticales de una serie diaria (ver foro/estadisticas.py: serie_diaria). Parámetros: serie, titulo, nota #}
+<section class="uv-card p-4 sm:p-5">
+    <div class="flex items-baseline justify-between gap-3">
+        <h3 class="text-sm font-extrabold">{{ titulo }}</h3>
+        <p class="text-xs font-bold text-tinta-suave">Total: <span class="text-tinta">{{ serie.total }}</span></p>
+    </div>
+    {% if nota %}<p class="mt-0.5 text-[11px] font-semibold text-tinta-suave">{{ nota }}</p>{% endif %}
+    <div class="relative mt-4">
+        <span class="absolute -top-1 left-0 text-[10px] font-bold text-tinta-suave">{{ serie.maximo }}</span>
+        <div class="flex h-32 items-end gap-[2px] border-b-2 border-tinta/20 pl-6" role="img" aria-label="{{ titulo }}: {{ serie.total }} en total">
+            {% for b in serie.barras %}
+                <div class="group relative flex h-full flex-1 items-end">
+                    <div class="w-full rounded-t-[4px] {% if b.hoy %}bg-coral{% else %}bg-azul{% endif %} transition-opacity group-hover:opacity-80"
+                         style="height:{% if b.valor %}max({{ b.alto }}%, 3px){% else %}0{% endif %}"></div>
+                    <span class="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded-lg bg-tinta px-2 py-1 text-[11px] font-bold text-papel group-hover:block">{{ b.fecha }}: {{ b.valor }}</span>
+                </div>
+            {% endfor %}
+        </div>
+        <div class="mt-1 flex justify-between pl-6 text-[10px] font-bold text-tinta-suave">
+            {% for m in serie.marcas %}<span>{{ m }}</span>{% endfor %}
+        </div>
+    </div>
+</section>

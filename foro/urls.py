@@ -1,6 +1,7 @@
 from django.urls import path
 from foro.vivo import vivo
 from foro.panel_moderacion import moderacion, moderar_reporte
+from foro.estadisticas import estadisticas
 from foro.views import estado_tiempo_real, EditarHilos, EliminarHilos, eliminar_respuesta, reportar_hilo, reportar_respuesta, InicioView, Like_respuesta, SugerenciasCreateView, boton_like, detalle_respuesta, detalle_respuesta_sugerencia, detalle_sugerencia, detalleHilo, editar_sugerencia, eliminar_sugerencia, explorar_usuarios, interaccion_sugerencia, like_respuesta_sugerencia, marcar_aviso_visto, notificaciones, obtener_tarjeta_hilo, obtener_tarjeta_respuesta, obtener_tarjeta_respuesta_sugerencia, obtener_tarjeta_sugerencia, votar_encuesta, ver_encuesta
 
 urlpatterns = [
@@ -23,6 +24,7 @@ urlpatterns = [
     path('estado/', estado_tiempo_real, name='estado_tiempo_real'),
     path('vivo/', vivo, name='vivo'),
     path('moderacion/', moderacion, name='moderacion'),
+    path('estadisticas/', estadisticas, name='estadisticas'),
     path('moderacion/reporte/<int:pk>/', moderar_reporte, name='moderar_reporte'),
     path('sugerencias/', SugerenciasCreateView.as_view(), name='sugerencias'),
     path('sugerencias/<uuid:public_id>/', detalle_sugerencia, name='detalle_sugerencia'),
