@@ -86,6 +86,8 @@ def contadores_usuario(usuario):
         'ultimo_mensaje_id': max(fila.get('_ultimo_recibido', 0), fila.get('_ultimo_enviado', 0)),
         # Sube cuando se edita o elimina un mensaje de sus chats: el chat abierto se refresca.
         'cambios_chat': cache.get(clave_cambios_chat(usuario.pk), 0),
+        # Sube cuando el otro lee tus mensajes: solo se actualizan los checks (sin recargar el chat).
+        'leidos_chat': cache.get(clave_leidos_chat(usuario.pk), 0),
     } | contadores_moderacion(usuario)
 
 
@@ -115,6 +117,21 @@ def contadores_moderacion(usuario):
 
 def clave_cambios_chat(usuario_id):
     return f'chat-cambios:{usuario_id}'
+
+
+def clave_leidos_chat(usuario_id):
+    return f'chat-leidos:{usuario_id}'
+
+
+def avisar_lectura_en_chat(remitente):
+    """Leyeron los mensajes de `remitente`: a su chat abierto se le pone el doble check al momento."""
+    clave = clave_leidos_chat(remitente.pk)
+    if not cache.add(clave, 1, 7 * 24 * 3600):
+        try:
+            cache.incr(clave)
+        except ValueError:
+            cache.set(clave, 1, 7 * 24 * 3600)
+    avisar_en_vivo(grupo_usuario(remitente.pk))
 
 
 def avisar_cambio_en_chat(*usuarios):

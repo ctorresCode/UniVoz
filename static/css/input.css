@@ -35,6 +35,7 @@
   --color-coral-claro: #ffe2de;
   --color-menta: #20c88c;
   --color-menta-claro: #d3f6e8;
+  --color-menta-oscuro: #0b7a52; /* texto «En línea» (contraste AA sobre blanco) */
   --color-lila: #8f7cff;
   --color-lila-claro: #ebe7ff;
   --color-cielo: #3cb4ff;
@@ -69,6 +70,7 @@ html[data-tema="oscuro"] {
   --color-sol-claro: #3b3214;
   --color-coral-claro: #45201f;
   --color-menta-claro: #113a2e;
+  --color-menta-oscuro: #4fe0a8;
   --color-lila-claro: #2c2752;
   --color-cielo-claro: #12344b;
   --uv-puntos: rgb(236 230 216 / 0.07);
@@ -289,6 +291,8 @@ html[data-tema="oscuro"] {
   .uv-dock-item:hover { color: #fff; }
   .uv-dock-item[aria-current="page"] { background: rgb(255 255 255 / .14); color: var(--color-sol); }
   .uv-punto { position: absolute; top: .45rem; right: .45rem; width: .6rem; height: .6rem; border-radius: 999px; background: var(--color-coral); border: 2px solid var(--color-tinta); }
+  /* Puntito verde de «en línea» sobre el avatar (chat) */
+  .uv-en-linea { position: absolute; right: -.2rem; bottom: -.2rem; width: .95rem; height: .95rem; border-radius: 999px; background: var(--color-menta); border: 2px solid var(--color-tinta); box-shadow: 0 0 0 2px var(--color-superficie); }
   .uv-contador { position: absolute; top: -.45rem; right: -.45rem; min-width: 1.3rem; height: 1.3rem; padding: 0 .3rem; border-radius: 999px; background: var(--color-coral); color: #fff; border: 2px solid var(--color-tinta); font-size: .68rem; font-weight: 800; display: flex; align-items: center; justify-content: center; }
 }
 

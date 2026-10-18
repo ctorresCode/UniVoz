@@ -46,6 +46,24 @@
         </div>
     </section>
 
+    {# ---------- Privacidad del chat ---------- #}
+    <section class="uv-card mt-6 p-5 sm:p-7">
+        <form method="post" action="{% url 'preferencia_en_linea' %}" class="flex items-start gap-4">
+            {% csrf_token %}
+            <span class="uv-icono-sticker uv-icono-sticker-sm bg-menta-claro">{% icono 'amigos' %}</span>
+            <div class="min-w-0 flex-1">
+                <h2 class="uv-titulo text-xl">Mostrar cuándo estoy en línea</h2>
+                <p class="mt-1 text-sm font-semibold text-tinta-suave">Tus amigos del chat ven «En línea» o «Activo hace…». Si lo desactivas, tampoco verás el de los demás.</p>
+            </div>
+            <label class="relative mt-1 inline-flex flex-shrink-0 cursor-pointer items-center">
+                <span class="sr-only">Mostrar cuándo estoy en línea</span>
+                <input type="checkbox" name="mostrar" value="1" class="peer sr-only" {% if request.user.mostrar_en_linea %}checked{% endif %} onchange="this.form.requestSubmit()">
+                <span class="h-7 w-12 rounded-full border-2 border-tinta bg-papel transition-colors peer-checked:bg-menta peer-focus-visible:ring-2 peer-focus-visible:ring-azul"></span>
+                <span class="absolute left-1 h-5 w-5 rounded-full border-2 border-tinta bg-superficie transition-transform peer-checked:translate-x-5"></span>
+            </label>
+        </form>
+    </section>
+
     {# ---------- Usuarios bloqueados ---------- #}
     <section class="uv-card mt-6 p-5 sm:p-7">
         <div class="mb-4 flex items-center gap-3">

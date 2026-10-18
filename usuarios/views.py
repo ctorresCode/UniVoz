@@ -15,11 +15,12 @@ from django.db.models import Count, Exists, F, IntegerField, OuterRef, Q, Subque
 from django.db.models.functions import Coalesce
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 from django.views.generic import CreateView, DetailView, ListView, TemplateView, UpdateView
 from django_ratelimit.core import is_ratelimited
 from django_ratelimit.decorators import ratelimit
@@ -49,7 +50,7 @@ from usuarios.forms import (
 )
 from usuarios.bloqueos import bloquear, desbloquear, hay_bloqueo
 from usuarios.models import MINUTOS_PARA_EDITAR, Mensaje, PersonaDescartada, Sticker, Universidad, UsuarioForo
-from usuarios import sugeridos
+from usuarios import presencia, sugeridos
 from usuarios.stickers import CLAVES_UNIVOZ, MAX_STICKERS, PAQUETE_UNIVOZ, procesar_sticker
 
 logger = logging.getLogger(__name__)
@@ -376,6 +377,27 @@ class VerTodasLasImagenesSubidasPorUsuario(LoginRequiredMixin, ListView):
 MENSAJES_POR_PAGINA = 50
 
 
+def marcar_fechas(mensajes, fecha_anterior=None):
+    """msj.mostrar_fecha: si con él empieza un día nuevo (separador «12 de octubre» en el chat)."""
+    for msj in mensajes:
+        fecha = timezone.localtime(msj.fecha_envio).date()
+        msj.mostrar_fecha = fecha != fecha_anterior
+        fecha_anterior = fecha
+    return mensajes
+
+
+def leidos_hasta(usuario, otro):
+    """Id del último mensaje de `usuario` que `otro` ya leyó (se leen en orden: los anteriores también)."""
+    return (Mensaje.objects.filter(remitente=usuario, destinatario=otro, leido=True)
+            .order_by('-id').values_list('id', flat=True).first() or 0)
+
+
+def leer_conversacion(usuario, otro):
+    if Mensaje.objects.filter(remitente=otro, destinatario=usuario, leido=False).update(leido=True):
+        from foro.notificaciones import avisar_lectura_en_chat
+        avisar_lectura_en_chat(otro)  # a quien los envió se le pone el doble check en vivo
+
+
 def amigos_para_chatear(usuario):
     """Quienes se siguen mutuamente con `usuario`, con sus mensajes sin leer; el chat más reciente primero."""
     ultimo = Mensaje.objects.filter(
@@ -392,8 +414,52 @@ class BandejaMensajesView(LoginRequiredMixin, TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['amigos'] = amigos_para_chatear(self.request.user)
+        context['amigos'] = presencia.anotar_lista(self.request.user, amigos_para_chatear(self.request.user))
         return context
+
+
+@login_required
+@require_GET
+def chat_nuevos(request, username):
+    """
+    Lo que cambió en un chat abierto desde el mensaje `despues`, sin recargar la página: los
+    mensajes nuevos (ya con su diseño), hasta dónde leyó el otro (doble check), la lista de chats
+    y si está en línea. Antes se volvía a pedir la conversación entera con cada mensaje.
+    """
+    otro = get_object_or_404(UsuarioForo, username=username)
+    if hay_bloqueo(request.user, otro):
+        raise Http404
+    if request.GET.get('solo') == 'presencia':
+        return JsonResponse({'presencia': presencia.de(request.user, otro)})
+    if request.GET.get('leer') == '1':
+        leer_conversacion(request.user, otro)
+    despues = a_int(request.GET.get('despues')) or 0
+    conversacion = Mensaje.objects.filter(
+        Q(remitente=request.user, destinatario=otro) | Q(remitente=otro, destinatario=request.user)
+    )
+    nuevos = list(conversacion.filter(id__gt=despues).select_related(
+        'remitente', 'sticker', 'mensaje_respondido', 'mensaje_respondido__remitente').order_by('id')[:100])
+    anterior = conversacion.filter(id__lte=despues).order_by('-id').values_list('fecha_envio', flat=True).first()
+    marcar_fechas(nuevos, timezone.localtime(anterior).date() if anterior else None)
+    html = ''.join(render_to_string('usuarios/partials/mensaje_chat.html', {'msj': m}, request) for m in nuevos)
+    amigos = render_to_string('usuarios/partials/lista_chats.html', {
+        'amigos': presencia.anotar_lista(request.user, amigos_para_chatear(request.user)), 'chat_activo': otro,
+    }, request)
+    return JsonResponse({
+        'mensajes': html, 'ultimo_id': nuevos[-1].id if nuevos else despues,
+        'leidos_hasta': leidos_hasta(request.user, otro), 'amigos': amigos,
+        'presencia': presencia.de(request.user, otro),
+    })
+
+
+@login_required
+@require_POST
+def preferencia_en_linea(request):
+    request.user.mostrar_en_linea = request.POST.get('mostrar') == '1'
+    request.user.save(update_fields=['mostrar_en_linea'])
+    messages.success(request, 'Tus amigos verán cuándo estás en línea.' if request.user.mostrar_en_linea
+                     else 'Ya nadie verá cuándo estás en línea (y tú tampoco el de los demás).')
+    return redirect('seguridad')
 
 
 @method_decorator(limite_chat, name='post')
@@ -406,14 +472,11 @@ class ChatView(LoginRequiredMixin, TemplateView):
         if hay_bloqueo(self.request.user, otro_usuario):
             raise Http404
 
-        leidos = Mensaje.objects.filter(remitente=otro_usuario, destinatario=self.request.user, leido=False).update(leido=True)
-        if leidos:
-            # Así a quien los envió se le pone el doble check de "leído" en vivo.
-            from foro.notificaciones import avisar_cambio_en_chat
-            avisar_cambio_en_chat(otro_usuario)
+        leer_conversacion(self.request.user, otro_usuario)
 
-        context['amigos'] = amigos_para_chatear(self.request.user)
+        context['amigos'] = presencia.anotar_lista(self.request.user, amigos_para_chatear(self.request.user))
         context['chat_activo'] = otro_usuario
+        context['presencia'] = presencia.de(self.request.user, otro_usuario)
         context['puede_escribir'] = (
             self.request.user.seguidos.filter(pk=otro_usuario.pk).exists()
             and otro_usuario.seguidos.filter(pk=self.request.user.pk).exists()
@@ -440,7 +503,7 @@ class ChatView(LoginRequiredMixin, TemplateView):
             lista = lista[:MENSAJES_POR_PAGINA]
         context['hay_anteriores'] = hay_mas
         context['primer_id'] = lista[-1].id if lista else None
-        context['mensajes'] = lista[::-1]
+        context['mensajes'] = marcar_fechas(lista[::-1])
         return context
 
     def post(self, request, *args, **kwargs):

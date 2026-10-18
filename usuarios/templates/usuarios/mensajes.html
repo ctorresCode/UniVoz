@@ -27,33 +27,7 @@
         {% endif %}
 
         <div id="lista-amigos-sidebar" class="flex-1 overflow-y-auto p-2">
-            {% for amigo in amigos %}
-                <a href="{% url 'chat_usuario' amigo.username %}" data-chat-nombre="{{ amigo.username|lower }}"
-                   class="mb-1 flex items-center gap-3 rounded-2xl border-2 p-2.5 transition-colors {% if chat_activo.username == amigo.username %}border-tinta bg-azul-claro{% else %}border-transparent hover:border-tinta hover:bg-papel{% endif %}">
-                    <span class="relative">
-                        <span class="uv-avatar h-12 w-12 text-lg">
-                            {% if amigo.avatar %}<img loading="lazy" decoding="async" src="{{ amigo.avatar.url }}" alt="">{% else %}{{ amigo.username|inicial }}{% endif %}
-                        </span>
-                        {% if amigo.mensajes_sin_leer > 0 %}
-                            <span class="uv-contador">{{ amigo.mensajes_sin_leer }}</span>
-                        {% endif %}
-                    </span>
-                    <span class="min-w-0">
-                        <span class="block truncate font-extrabold">{{ amigo.username }}</span>
-                        <span class="block truncate text-xs font-semibold {% if amigo.mensajes_sin_leer > 0 %}text-azul{% else %}text-tinta-suave{% endif %}">
-                            {% if amigo.mensajes_sin_leer > 0 %}Mensajes nuevos{% else %}@{{ amigo.username|lower }}{% endif %}
-                        </span>
-                    </span>
-                </a>
-            {% empty %}
-                <div class="px-4 py-10 text-center">
-                    <span class="uv-icono-sticker bg-menta-claro">{% icono 'amigos' %}</span>
-                    <p class="mt-2 font-extrabold">Aún no tienes amigos para chatear</p>
-                    <p class="mt-1 text-sm font-semibold text-tinta-suave">Cuando tú y otra persona se sigan mutuamente, aparecerá aquí.</p>
-                    <a href="{% url 'explorar' %}" class="uv-btn uv-btn-sm mt-4">Buscar compañeros</a>
-                </div>
-            {% endfor %}
-            <p id="chats-sin-resultados" class="hidden px-4 py-10 text-center text-sm font-bold text-tinta-suave">Ningún chat coincide con tu búsqueda.</p>
+            {% include 'usuarios/partials/lista_chats.html' %}
         </div>
     </section>
 
@@ -88,12 +62,20 @@
                     <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
                 </a>
                 <a href="{% url 'perfil_usuario' chat_activo.username %}" class="group flex min-w-0 items-center gap-3">
-                    <span class="uv-avatar h-10 w-10 text-sm">
-                        {% if chat_activo.avatar %}<img src="{{ chat_activo.avatar.url }}" alt="">{% else %}{{ chat_activo.username|inicial }}{% endif %}
+                    <span class="relative flex-shrink-0">
+                        <span class="uv-avatar h-10 w-10 text-sm">
+                            {% if chat_activo.avatar %}<img src="{{ chat_activo.avatar.url }}" alt="">{% else %}{{ chat_activo.username|inicial }}{% endif %}
+                        </span>
+                        <span id="chat-punto-en-linea" class="uv-en-linea{% if not presencia.en_linea %} hidden{% endif %}" aria-hidden="true"></span>
                     </span>
                     <span class="min-w-0">
                         <span class="block truncate text-lg font-extrabold leading-tight group-hover:underline">{{ chat_activo.username }}</span>
-                        {% if chat_activo.universidad %}<span class="uv-chip mt-0.5 {{ chat_activo.universidad|uni_color }}">{{ chat_activo.universidad.nombre }}</span>{% endif %}
+                        <span class="mt-0.5 flex min-w-0 items-center gap-2">
+                            {% if chat_activo.universidad %}<span class="uv-chip flex-shrink-0 {{ chat_activo.universidad|uni_color }}">{{ chat_activo.universidad.nombre }}</span>{% endif %}
+                            {# «escribiendo…» lo pone el script del chat; si no, el estado de conexión #}
+                            <span id="chat-estado" aria-live="polite" data-presencia="{{ presencia.texto }}"
+                                  class="truncate text-xs font-bold {% if presencia.en_linea %}text-menta-oscuro{% else %}text-tinta-suave{% endif %}">{{ presencia.texto }}</span>
+                        </span>
                     </span>
                 </a>
             </div>
@@ -106,75 +88,9 @@
                     </button>
                 {% endif %}
                 {% for msj in mensajes %}
-                    {% ifchanged msj.fecha_envio|date:"Y-m-d" %}
-                        <div class="uv-fecha-chat my-2 flex justify-center">
-                            <span class="rounded-full border-2 border-tinta bg-superficie px-3 py-1 text-[11px] font-extrabold uppercase tracking-widest">{{ msj.fecha_envio|date:"j \d\e F" }}</span>
-                        </div>
-                    {% endifchanged %}
-
-                    {% if msj.eliminado %}
-                        {% include 'usuarios/partials/mensaje_eliminado.html' %}
-                    {% elif msj.es_sticker %}
-                        {% include 'usuarios/partials/sticker_mensaje.html' %}
-                    {% elif msj.remitente == request.user %}
-                        <div class="group flex justify-end" id="msg-{{ msj.id }}" data-msj="{{ msj.id }}" data-propio="1" data-autor="{{ msj.remitente.username }}"
-                             data-resumen="{{ msj.resumen|default:'Foto adjunta'|truncatechars:60 }}" data-texto="{{ msj.contenido|default:'' }}"
-                             data-eliminar="{% url 'eliminar_mensaje' msj.id %}"{% if msj.se_puede_editar %} data-editar="{% url 'editar_mensaje' msj.id %}"{% endif %}>
-                            <div class="flex min-w-[110px] max-w-[82%] flex-col rounded-[18px] rounded-br-md border-2 border-tinta bg-azul p-2.5 text-white shadow-[3px_3px_0_var(--color-sombra)] md:max-w-[70%]">
-                                {% if msj.mensaje_respondido %}
-                                    <button type="button" onclick="document.getElementById('msg-{{ msj.mensaje_respondido.id }}').scrollIntoView({behavior: 'smooth', block: 'center'})"
-                                            class="mb-1.5 flex flex-col rounded-xl border-l-4 border-sol bg-black/20 p-2 text-left text-xs transition-colors hover:bg-black/30">
-                                        <span class="font-extrabold text-sol">{{ msj.mensaje_respondido.remitente.username }}</span>
-                                        <span class="truncate text-white/80">{{ msj.mensaje_respondido.resumen|default:"Foto"|truncatechars:50 }}</span>
-                                    </button>
-                                {% endif %}
-                                {% include 'usuarios/partials/imagenes_mensaje.html' %}
-                                {% if msj.contenido %}<span class="whitespace-pre-line break-words px-1 pt-0.5 text-[15px] font-medium leading-relaxed">{{ msj.contenido|enlazar }}</span>{% endif %}
-                                <div class="mt-1 flex items-center gap-1 px-1">
-                                    <button type="button" onclick="prepararRespuesta('{{ msj.id }}', '{{ msj.remitente.username|escapejs }}', '{{ msj.resumen|default:'Foto adjunta'|escapejs }}')" class="-m-1.5 mr-auto cursor-pointer rounded-md p-1.5 text-white/60 hover:text-white" title="Responder" aria-label="Responder">
-                                        <svg viewBox="0 0 24 24" class="h-4 w-4 fill-current" style="transform: scaleX(-1);"><path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/></svg>
-                                    </button>
-                                    <button type="button" data-msj-menu class="-my-1 hidden rounded-md px-1 text-white/70 hover:text-white md:group-hover:inline-flex" title="Más opciones" aria-label="Más opciones">
-                                        <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
-                                    </button>
-                                    {% if msj.editado %}<span class="text-[10px] font-semibold italic text-white/70">editado</span>{% endif %}
-                                    <span class="text-[10px] font-bold text-white/80">{{ msj.fecha_envio|time:"g:i A" }}</span>
-                                    <svg viewBox="0 0 24 24" class="h-4 w-4 fill-current {% if msj.leido %}text-sol{% else %}text-white/60{% endif %}" aria-label="{% if msj.leido %}Leído{% else %}Enviado{% endif %}"><path d="M18 7l-1.41-1.41-6.34 6.34 1.41 1.41L18 7zm4.24-1.41L11.66 16.17 7.48 12l-1.41 1.41L11.66 19l12-12-1.42-1.41zM.41 13.41L6 19l1.41-1.41L1.83 12 .41 13.41z"/></svg>
-                                </div>
-                            </div>
-                        </div>
-                    {% else %}
-                        <div class="group flex justify-start" id="msg-{{ msj.id }}" data-msj="{{ msj.id }}" data-autor="{{ msj.remitente.username }}"
-                             data-resumen="{{ msj.resumen|default:'Foto adjunta'|truncatechars:60 }}" data-texto="{{ msj.contenido|default:'' }}">
-                            <div class="flex min-w-[110px] max-w-[82%] flex-col rounded-[18px] rounded-bl-md border-2 border-tinta bg-superficie p-2.5 shadow-[3px_3px_0_var(--color-sombra)] md:max-w-[70%]">
-                                {% if msj.mensaje_respondido %}
-                                    <button type="button" onclick="document.getElementById('msg-{{ msj.mensaje_respondido.id }}').scrollIntoView({behavior: 'smooth', block: 'center'})"
-                                            class="mb-1.5 flex flex-col rounded-xl border-l-4 border-azul bg-papel p-2 text-left text-xs transition-colors hover:bg-papel-2">
-                                        <span class="font-extrabold text-azul">{{ msj.mensaje_respondido.remitente.username }}</span>
-                                        <span class="truncate text-tinta-suave">{{ msj.mensaje_respondido.resumen|default:"Foto"|truncatechars:50 }}</span>
-                                    </button>
-                                {% endif %}
-                                {% include 'usuarios/partials/imagenes_mensaje.html' %}
-                                {% if msj.contenido %}<span class="whitespace-pre-line break-words px-1 pt-0.5 text-[15px] font-medium leading-relaxed">{{ msj.contenido|enlazar }}</span>{% endif %}
-                                <div class="mt-1 flex items-center gap-1 px-1">
-                                    <button type="button" onclick="prepararRespuesta('{{ msj.id }}', '{{ msj.remitente.username|escapejs }}', '{{ msj.resumen|default:'Foto adjunta'|escapejs }}')" class="-m-1.5 mr-auto cursor-pointer rounded-md p-1.5 text-tinta-suave/70 hover:text-azul" title="Responder" aria-label="Responder">
-                                        <svg viewBox="0 0 24 24" class="h-4 w-4 fill-current" style="transform: scaleX(-1);"><path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/></svg>
-                                    </button>
-                                    <button type="button" data-msj-menu class="-my-1 hidden rounded-md px-1 text-tinta-suave/70 hover:text-tinta md:group-hover:inline-flex" title="Más opciones" aria-label="Más opciones">
-                                        <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
-                                    </button>
-                                    {% if msj.editado %}<span class="text-[10px] font-semibold italic text-tinta-suave">editado</span>{% endif %}
-                                    <span class="text-[10px] font-bold text-tinta-suave">{{ msj.fecha_envio|time:"g:i A" }}</span>
-                                    <button type="button" data-reportar="{% url 'reportar_mensaje' msj.id %}" data-reportar-titulo="Reportar mensaje de {{ msj.remitente.username }}"
-                                            class="-m-1 ml-0 cursor-pointer rounded-md p-1.5 text-tinta-suave/50 hover:text-coral" title="Reportar mensaje" aria-label="Reportar mensaje">
-                                        {% icono 'bandera' 'h-3.5 w-3.5' %}
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    {% endif %}
+                    {% include 'usuarios/partials/mensaje_chat.html' %}
                 {% empty %}
-                    <div class="mx-auto mt-10 max-w-xs text-center">
+                    <div data-chat-vacio class="mx-auto mt-10 max-w-xs text-center">
                         <span class="uv-icono-sticker bg-sol-claro">{% icono 'mensaje' %}</span>
                         <p class="mt-2 font-extrabold">Saluda a {{ chat_activo.username }}</p>
                         <p class="text-sm font-semibold text-tinta-suave">Un “¿qué tal la U?” siempre funciona.</p>
@@ -865,7 +781,7 @@
                         
                         chatInput.disabled = false;
                         chatInput.focus();
-                        await recargarConversacion();
+                        await window.traerNuevosChat({ bajar: true });
                     } else {
                         var data = response.status === 413 ? { error: MSG_SUBIDA_GRANDE } : await response.json().catch(function () { return {}; });
                         mostrarToast(data.error || 'No se pudo enviar el mensaje. Intenta de nuevo.', 'error');
@@ -882,11 +798,13 @@
 {% endif %}
 
 <script>
-// Chat "en vivo" sin exponer mensajes: base.html consulta /estado/ (con la sesión) y avisa con
-// 'univoz:estado' cuando cambia el último mensaje. Entonces refrescamos chat y lista de amigos.
+// Chat "en vivo" sin exponer mensajes: base.html consulta /estado/ (con la sesión) en cuanto el
+// websocket privado avisa, y lanza 'univoz:estado'. Con un chat abierto se piden SOLO los mensajes
+// nuevos (/mensajes/<usuario>/nuevos/); la conversación entera solo si se editó o eliminó algo.
 window.UNIVOZ_INTERVALO_ESTADO = 4000;
 (function () {
-    let ultimoMensajeId = null;
+    const chatUsuario = "{{ chat_activo.username|default:''|escapejs }}";
+    let visto = null;  // último estado conocido: {id, cambios, leidos}
 
     async function refrescarChat() {
         try {
@@ -914,11 +832,116 @@ window.UNIVOZ_INTERVALO_ESTADO = 4000;
         }
     }
 
-    document.addEventListener('univoz:estado', function (e) {
-        const id = e.detail.ultimo_mensaje_id + ':' + (e.detail.cambios_chat || 0);
-        if (ultimoMensajeId !== null && id !== ultimoMensajeId) refrescarChat();
-        ultimoMensajeId = id;
+    // ---------- en línea / escribiendo… ----------
+    const estado = document.getElementById('chat-estado');
+    const punto = document.getElementById('chat-punto-en-linea');
+    let escribiendoHasta = 0, temporizadorEscribiendo = null;
+
+    function pintarEstado() {
+        if (!estado) return;
+        const escribiendo = Date.now() < escribiendoHasta;
+        const texto = escribiendo ? 'escribiendo…' : (estado.dataset.presencia || '');
+        if (estado.textContent !== texto) estado.textContent = texto;
+        estado.classList.toggle('text-azul', escribiendo);
+        estado.classList.toggle('italic', escribiendo);
+        estado.classList.toggle('text-menta-oscuro', !escribiendo && estado.dataset.enLinea === '1');
+        estado.classList.toggle('text-tinta-suave', !escribiendo && estado.dataset.enLinea !== '1');
+    }
+    function pintarPresencia(p) {
+        if (!estado || !p) return;
+        estado.dataset.presencia = p.texto || '';
+        estado.dataset.enLinea = p.en_linea ? '1' : '';
+        if (punto) punto.classList.toggle('hidden', !p.en_linea);
+        pintarEstado();
+    }
+    if (estado) estado.dataset.enLinea = punto && !punto.classList.contains('hidden') ? '1' : '';
+
+    document.addEventListener('univoz:escribiendo', function (e) {
+        if (!chatUsuario || e.detail.de !== chatUsuario) return;
+        escribiendoHasta = Date.now() + 4000;  // se apaga solo si deja de escribir
+        if (punto && estado && estado.dataset.presencia) pintarPresencia({ en_linea: true, texto: 'En línea' });
+        pintarEstado();
+        clearTimeout(temporizadorEscribiendo);
+        temporizadorEscribiendo = setTimeout(pintarEstado, 4100);
     });
+
+    const entrada = document.getElementById('chat-input');
+    let ultimoAvisoEscribiendo = 0;
+    if (entrada && chatUsuario) {
+        entrada.addEventListener('input', function () {
+            if (!entrada.value.trim() || Date.now() - ultimoAvisoEscribiendo < 2500) return;
+            ultimoAvisoEscribiendo = Date.now();
+            if (window.UNIVOZ && UNIVOZ.enviarPrivado) UNIVOZ.enviarPrivado({ t: 'escribiendo', a: chatUsuario });
+        });
+    }
+
+    // ---------- solo lo nuevo ----------
+    let trayendo = false, otraVez = false;
+    async function traerNuevos(opciones) {
+        const c = document.getElementById('chat-container');
+        if (!chatUsuario || !c) return refrescarChat();
+        if (trayendo) { otraVez = true; return; }
+        trayendo = true;
+        try {
+            const ids = [...c.querySelectorAll('[id^=msg-]')].map(function (m) { return parseInt(m.id.slice(4), 10); }).filter(Number.isFinite);
+            const despues = ids.length ? Math.max.apply(null, ids) : 0;
+            const url = '/mensajes/' + encodeURIComponent(chatUsuario) + '/nuevos/?despues=' + despues + '&leer=' + (document.hidden ? 0 : 1);
+            const res = await fetch(url, { cache: 'no-store' });
+            if (!res.ok) return;
+            const d = await res.json();
+            if (d.mensajes) {
+                const estabaAbajo = c.scrollHeight - c.scrollTop - c.clientHeight < 80;
+                const vacio = c.querySelector('[data-chat-vacio]');
+                if (vacio) vacio.remove();
+                const tmp = document.createElement('div');
+                tmp.innerHTML = d.mensajes;
+                // Un mensaje que ya está (p. ej. dos respuestas que se cruzan) no se repite.
+                tmp.querySelectorAll('[id^=msg-]').forEach(function (m) { if (document.getElementById(m.id)) m.remove(); });
+                const delOtro = tmp.querySelector('[id^=msg-]:not([data-propio])');
+                c.append(...tmp.childNodes);
+                if (delOtro) { escribiendoHasta = 0; pintarEstado(); }
+                if (estabaAbajo || (opciones && opciones.bajar)) c.scrollTop = c.scrollHeight;
+            }
+            // Doble check: el otro leyó hasta `leidos_hasta`.
+            c.querySelectorAll('[data-propio] [data-check]').forEach(function (svg) {
+                const fila = svg.closest('[id^=msg-]');
+                if (!fila || parseInt(fila.id.slice(4), 10) > d.leidos_hasta) return;
+                svg.classList.remove(...svg.dataset.no.split(' '));
+                svg.classList.add(...svg.dataset.si.split(' '));
+                svg.setAttribute('aria-label', 'Leído');
+            });
+            const lista = document.getElementById('lista-amigos-sidebar');
+            if (lista && d.amigos && lista.innerHTML !== d.amigos) { lista.innerHTML = d.amigos; filtrarChats(); }
+            pintarPresencia(d.presencia);
+        } catch (error) {
+            console.error('Error en chat en vivo:', error);
+        } finally {
+            trayendo = false;
+            if (otraVez) { otraVez = false; traerNuevos(); }
+        }
+    }
+    window.traerNuevosChat = traerNuevos;
+
+    document.addEventListener('univoz:estado', function (e) {
+        const d = e.detail;
+        const ahora = { id: d.ultimo_mensaje_id, cambios: d.cambios_chat || 0, leidos: d.leidos_chat || 0 };
+        if (visto !== null) {
+            if (ahora.cambios !== visto.cambios) refrescarChat();          // se editó o eliminó algo
+            else if (ahora.id !== visto.id || ahora.leidos !== visto.leidos) traerNuevos();
+        }
+        visto = ahora;
+    });
+
+    // «Activo hace…» se mantiene al día aunque no llegue nada (cada 30 s, con el chat a la vista).
+    if (chatUsuario) {
+        setInterval(async function () {
+            if (document.hidden) return;
+            try {
+                const res = await fetch('/mensajes/' + encodeURIComponent(chatUsuario) + '/nuevos/?solo=presencia', { cache: 'no-store' });
+                if (res.ok) pintarPresencia((await res.json()).presencia);
+            } catch (_) {}
+        }, 30000);
+    }
 })();
 </script>
 <script>

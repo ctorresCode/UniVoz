@@ -433,6 +433,8 @@ def estado_tiempo_real(request):
     Contadores privados para refrescar badges y el chat del usuario (nunca pasan por /vivo/, que es público).
     La web lo consulta periódicamente (ver base.html) en lugar de escuchar tablas privadas.
     """
+    from usuarios import presencia
+    presencia.marcar(request.user.pk)  # «en línea» también sin websocket (la página solo consulta si está a la vista)
     return JsonResponse(contadores_usuario(request.user))
 
 

@@ -5,15 +5,21 @@ Websockets de UniVoz (Django Channels). Ver config/asgi.py.
   * /ws/salud/  ping → pong, para comprobar que los websockets funcionan (también tras el router de Heroku).
 
   * /ws/privado/ solo para quien inició sesión: avisa «cambió algo tuyo» (mensaje, notificación,
-    reporte si eres staff) y la página consulta /estado/. Por aquí no viaja ningún dato.
+    reporte si eres staff) y la página consulta /estado/. Por aquí no viaja ningún dato. Además:
+      - la página envía {"t": "latido"} cada 30 s → «en línea» (usuarios/presencia.py);
+      - {"t": "escribiendo", "a": "<usuario>"} → al otro le llega {"t": "escribiendo", "de": "<tú>"},
+        solo si se siguen mutuamente (los únicos que pueden chatear) y sin bloqueos.
 """
 import json
 import logging
+import time
 
+from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncWebsocketConsumer
 
 from foro.notificaciones import GRUPO_MODERACION, grupo_usuario
 from foro.vivo import GRUPO_WEBSOCKET
+from usuarios import presencia
 
 logger = logging.getLogger(__name__)
 
@@ -58,16 +64,66 @@ class PrivadoConsumer(AsyncWebsocketConsumer):
             self.grupos.append(GRUPO_MODERACION)
         for grupo in self.grupos:
             await self.channel_layer.group_add(grupo, self.channel_name)
+        self.usuario_id, self.usuario_nombre = usuario.pk, usuario.username
+        self.permisos = {}         # usuario -> (id o None, válido hasta): ¿puedo decirle «escribiendo»?
+        self.ultimo_escribiendo = {}
         await self.accept()
+        await self.latido()
 
     async def disconnect(self, codigo):
+        if getattr(self, 'usuario_id', None):
+            await self.latido()  # «Activo hace…» cuenta desde que cerró
         await salir_de_grupos(self, getattr(self, 'grupos', ()))
 
+    async def latido(self):
+        try:
+            await presencia.amarcar(self.usuario_id)
+        except Exception:
+            logger.warning('No se pudo anotar la presencia', exc_info=True)
+
     async def receive(self, text_data=None, bytes_data=None):
-        pass  # solo escucha
+        try:
+            datos = json.loads(text_data or '')
+        except ValueError:
+            return
+        if not isinstance(datos, dict):
+            return
+        if datos.get('t') == 'latido':
+            await self.latido()
+        elif datos.get('t') == 'escribiendo' and isinstance(datos.get('a'), str):
+            await self.escribiendo(datos['a'][:150])
+
+    async def escribiendo(self, nombre):
+        ahora = time.monotonic()
+        if ahora - self.ultimo_escribiendo.get(nombre, 0) < 2:  # como mucho cada 2 s por chat
+            return
+        self.ultimo_escribiendo[nombre] = ahora
+        destino, hasta = self.permisos.get(nombre, (None, 0))
+        if ahora > hasta:
+            destino = await self.puede_escribirle(nombre)
+            self.permisos[nombre] = (destino, ahora + 60)
+        if destino:
+            await self.channel_layer.group_send(grupo_usuario(destino), {'type': 'privado.escribiendo', 'de': self.usuario_nombre})
+
+    @database_sync_to_async
+    def puede_escribirle(self, nombre):
+        """Id del otro si pueden chatear (se siguen mutuamente y sin bloqueos); si no, None."""
+        from usuarios.bloqueos import hay_bloqueo
+        from usuarios.models import UsuarioForo
+        otro = UsuarioForo.objects.filter(username=nombre, is_active=True).only('pk').first()
+        if otro is None or otro.pk == self.usuario_id:
+            return None
+        Seguimiento = UsuarioForo.seguidos.through
+        se_siguen = Seguimiento.objects.filter(from_usuarioforo_id=self.usuario_id, to_usuarioforo_id=otro.pk).exists() \
+            and Seguimiento.objects.filter(from_usuarioforo_id=otro.pk, to_usuarioforo_id=self.usuario_id).exists()
+        yo = UsuarioForo.objects.get(pk=self.usuario_id)
+        return otro.pk if se_siguen and not hay_bloqueo(yo, otro) else None
 
     async def privado_aviso(self, mensaje):
         await self.send(text_data='estado')
+
+    async def privado_escribiendo(self, mensaje):
+        await self.send(text_data=json.dumps({'t': 'escribiendo', 'de': mensaje['de']}))
 
 
 class SaludConsumer(AsyncWebsocketConsumer):

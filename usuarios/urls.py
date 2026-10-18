@@ -10,6 +10,8 @@ from usuarios.views import (
     codigo_recuperacion,
     recuperar_con_codigo,
     seguridad,
+    preferencia_en_linea,
+    chat_nuevos,
     eliminar_cuenta_view,
     logout_view,
     nueva_password, 
@@ -56,6 +58,7 @@ urlpatterns = [
     #urls para el lanzamiento y recibimiento de mensajes
     path('mensajes/', BandejaMensajesView.as_view(), name='bandeja_mensajes'),
     path('mensajes/<str:username>/', ChatView.as_view(), name='chat_usuario'),
+    path('mensajes/<str:username>/nuevos/', chat_nuevos, name='chat_nuevos'),
 
     #urls para recuperar contraseña si se le olvidó al usuario
     path('recuperar/', solicitar_reset_password, name='recuperar_password'),
@@ -64,6 +67,7 @@ urlpatterns = [
 
     #seguridad de la cuenta
     path('cuenta/seguridad/', seguridad, name='seguridad'),
+    path('cuenta/en-linea/', preferencia_en_linea, name='preferencia_en_linea'),
     path('cuenta/eliminar/', eliminar_cuenta_view, name='eliminar_cuenta'),
     path('cuenta/codigo-recuperacion/', codigo_recuperacion, name='codigo_recuperacion'),
 

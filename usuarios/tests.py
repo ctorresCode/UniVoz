@@ -240,11 +240,14 @@ class ChatMejorasTest(BaseUsuariosTest):
     def test_leer_avisa_a_quien_envio(self):
         Mensaje.objects.create(remitente=self.bob, destinatario=self.ana, contenido='hola')
         self.client.force_login(self.bob)
-        antes = self.client.get(reverse('estado_tiempo_real')).json()['cambios_chat']
+        antes = self.client.get(reverse('estado_tiempo_real')).json()
         self.client.force_login(self.ana)
         self.client.get(reverse('chat_usuario', args=['bob']))
         self.client.force_login(self.bob)
-        self.assertGreater(self.client.get(reverse('estado_tiempo_real')).json()['cambios_chat'], antes)
+        despues = self.client.get(reverse('estado_tiempo_real')).json()
+        # Leer solo enciende el doble check (leidos_chat): no obliga a recargar el chat entero (cambios_chat).
+        self.assertGreater(despues['leidos_chat'], antes['leidos_chat'])
+        self.assertEqual(despues['cambios_chat'], antes['cambios_chat'])
 
     def test_mensajes_anteriores(self):
         ids = [Mensaje.objects.create(remitente=self.bob, destinatario=self.ana, contenido=f'm{i}').id for i in range(60)]

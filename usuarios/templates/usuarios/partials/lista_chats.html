@@ -1,0 +1,30 @@
+{% load univoz %}
+{# Lista de chats (página de mensajes y /mensajes/<usuario>/nuevos/, que la refresca en vivo). #}
+{% for amigo in amigos %}
+    <a href="{% url 'chat_usuario' amigo.username %}" data-chat-nombre="{{ amigo.username|lower }}"
+       class="mb-1 flex items-center gap-3 rounded-2xl border-2 p-2.5 transition-colors {% if chat_activo.username == amigo.username %}border-tinta bg-azul-claro{% else %}border-transparent hover:border-tinta hover:bg-papel{% endif %}">
+        <span class="relative">
+            <span class="uv-avatar h-12 w-12 text-lg">
+                {% if amigo.avatar %}<img loading="lazy" decoding="async" src="{{ amigo.avatar.url }}" alt="">{% else %}{{ amigo.username|inicial }}{% endif %}
+            </span>
+            {% if amigo.en_linea %}<span class="uv-en-linea" title="En línea"><span class="sr-only">En línea</span></span>{% endif %}
+            {% if amigo.mensajes_sin_leer > 0 %}
+                <span class="uv-contador">{{ amigo.mensajes_sin_leer }}</span>
+            {% endif %}
+        </span>
+        <span class="min-w-0">
+            <span class="block truncate font-extrabold">{{ amigo.username }}</span>
+            <span class="block truncate text-xs font-semibold {% if amigo.mensajes_sin_leer > 0 %}text-azul{% else %}text-tinta-suave{% endif %}">
+                {% if amigo.mensajes_sin_leer > 0 %}Mensajes nuevos{% else %}@{{ amigo.username|lower }}{% endif %}
+            </span>
+        </span>
+    </a>
+{% empty %}
+    <div class="px-4 py-10 text-center">
+        <span class="uv-icono-sticker bg-menta-claro">{% icono 'amigos' %}</span>
+        <p class="mt-2 font-extrabold">Aún no tienes amigos para chatear</p>
+        <p class="mt-1 text-sm font-semibold text-tinta-suave">Cuando tú y otra persona se sigan mutuamente, aparecerá aquí.</p>
+        <a href="{% url 'explorar' %}" class="uv-btn uv-btn-sm mt-4">Buscar compañeros</a>
+    </div>
+{% endfor %}
+<p id="chats-sin-resultados" class="hidden px-4 py-10 text-center text-sm font-bold text-tinta-suave">Ningún chat coincide con tu búsqueda.</p>

@@ -83,6 +83,8 @@ class UsuarioForo(AbstractUser):
     rol = models.CharField(max_length=12, choices=ROLES, default=ROL_ESTUDIANTE, db_index=True)
     # De dónde llegó al registrarse (Instagram, TikTok, Google, WhatsApp/directo…), para las estadísticas.
     origen = models.CharField(max_length=20, blank=True, default='')
+    # «En línea» / «Activo hace…» en el chat (ver usuarios/presencia.py). Si lo apaga, tampoco ve el de los demás.
+    mostrar_en_linea = models.BooleanField(default=True)
 
     objects = UsuarioForoManager()
 

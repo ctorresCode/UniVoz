@@ -156,7 +156,9 @@
           if (!('WebSocket' in window) || socket) return;
           // Si nunca llegó a conectar (p. ej. el servidor de desarrollo no tiene websockets), no insiste.
           if (!alguna_vez && intentos >= 3) return;
-          socket = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws/vivo/');
+          try {
+            socket = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws/vivo/');
+          } catch (_) { socket = null; intentos = 3; return; }  // el navegador no lo permite: se queda con las consultas
           socket.onopen = function () { socketAbierto = true; alguna_vez = true; intentos = 0; consultar(); };
           socket.onmessage = alLlegar;
           socket.onclose = function () {
@@ -539,12 +541,22 @@
         function conectar() {
           if (!('WebSocket' in window) || socket) return;
           if (!algunaVez && intentos >= 3) return;  // servidor sin websockets (p. ej. el de desarrollo)
-          socket = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws/privado/');
+          try {
+            socket = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws/privado/');
+          } catch (_) { socket = null; intentos = 3; return; }  // el navegador no lo permite: se queda con las consultas
           socket.onopen = function () { socketAbierto = true; algunaVez = true; intentos = 0; consultar(); };
-          socket.onmessage = function () {
-            // Varios avisos seguidos (p. ej. 3 mensajes) → una sola consulta.
-            clearTimeout(pronto);
-            pronto = setTimeout(consultar, 100);
+          socket.onmessage = function (e) {
+            if (e.data === 'estado') {
+              // Varios avisos seguidos (p. ej. 3 mensajes) → una sola consulta.
+              clearTimeout(pronto);
+              pronto = setTimeout(consultar, 100);
+              return;
+            }
+            let datos = null;
+            try { datos = JSON.parse(e.data); } catch (_) { return; }
+            if (datos && datos.t === 'escribiendo') {
+              document.dispatchEvent(new CustomEvent('univoz:escribiendo', { detail: { de: datos.de } }));
+            }
           };
           socket.onclose = function () {
             socket = null; socketAbierto = false;
@@ -554,6 +566,12 @@
           };
         }
 
+        // «En línea»: mientras la página está a la vista, avisa cada 30 s (ver usuarios/presencia.py).
+        function enviar(datos) {
+          if (socketAbierto) { try { socket.send(JSON.stringify(datos)); } catch (_) {} }
+        }
+        setInterval(function () { if (!document.hidden) enviar({ t: 'latido' }); }, 30000);
+
         setInterval(function () {
           if (!socketAbierto || Date.now() - ultimaConsulta >= INTERVALO_CON_SOCKET) consultar();
         }, intervalo);
@@ -561,9 +579,11 @@
           if (document.hidden) return;
           consultar();
           conectar();
+          enviar({ t: 'latido' });
         });
         document.addEventListener('DOMContentLoaded', function () { consultar(); conectar(); });
         window.UNIVOZ.modoPrivado = function () { return socketAbierto ? 'websocket' : 'consultas'; };
+        window.UNIVOZ.enviarPrivado = enviar;  // p. ej. «escribiendo…» desde el chat
       })();
     </script>
     {% endif %}
