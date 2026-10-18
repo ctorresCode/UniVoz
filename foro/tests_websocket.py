@@ -3,7 +3,7 @@ from asgiref.testing import ApplicationCommunicator  # (channels.testing exige d
 import unittest
 
 from django.conf import settings
-from django.test import SimpleTestCase, TestCase
+from django.test import SimpleTestCase, TestCase, TransactionTestCase
 
 from config.asgi import application
 
@@ -75,3 +75,58 @@ class PoliticaWebsocketTest(TestCase):
         with override_settings(DOMINIO_PRINCIPAL='univoz.com.do', ALLOWED_HOSTS=['univoz.com.do']):
             csp = self.client_class().get('/login/', HTTP_HOST='univoz.com.do')['Content-Security-Policy']
         self.assertIn("connect-src 'self' wss://univoz.com.do", csp)
+
+
+class WebsocketPrivadoTest(TransactionTestCase):
+    """El consumidor lee la sesión en otro hilo: hace falta que los datos estén confirmados (TransactionTestCase)."""
+
+    def sesion(self, usuario):
+        from django.contrib.auth import BACKEND_SESSION_KEY, HASH_SESSION_KEY, SESSION_KEY
+        from django.contrib.sessions.backends.db import SessionStore
+        s = SessionStore()
+        s[SESSION_KEY], s[BACKEND_SESSION_KEY], s[HASH_SESSION_KEY] = str(usuario.pk), 'django.contrib.auth.backends.ModelBackend', usuario.get_session_auth_hash()
+        s.create()
+        return s.session_key
+
+    async def abrir(self, clave_sesion=None):
+        cabeceras = [(b'origin', b'http://localhost'), (b'host', b'localhost')]
+        if clave_sesion:
+            cabeceras.append((b'cookie', f'sessionid={clave_sesion}'.encode()))
+        ws = ApplicationCommunicator(application, {'type': 'websocket', 'path': '/ws/privado/', 'query_string': b'',
+                                                   'subprotocols': [], 'headers': cabeceras})
+        await ws.send_input({'type': 'websocket.connect'})
+        return ws, (await ws.receive_output(3))['type'] == 'websocket.accept'
+
+    async def recibe(self, ws):
+        if await ws.receive_nothing(timeout=1):  # (receive_output cerraría la conexión al no recibir nada)
+            return None
+        return (await ws.receive_output(1))['text']
+
+    def test_cada_quien_recibe_solo_sus_avisos(self):
+        from asgiref.sync import sync_to_async
+        from usuarios.models import Mensaje, UsuarioForo
+        from foro.notificaciones import avisar_cambio_en_moderacion
+        ana = UsuarioForo.objects.create_user('ana', password='x')
+        bob = UsuarioForo.objects.create_user('bob', password='x')
+        mod = UsuarioForo.objects.create_user('mod', password='x', rol='staff')
+        claves = {u.username: self.sesion(u) for u in (ana, bob, mod)}
+
+        async def conversacion():
+            _, sin_sesion = await self.abrir()
+            ws_ana, _ = await self.abrir(claves['ana'])
+            ws_bob, _ = await self.abrir(claves['bob'])
+            ws_mod, _ = await self.abrir(claves['mod'])
+            # ana le escribe a bob: avisa a los dos (ana puede tener el chat abierto en otro dispositivo), no a mod
+            await sync_to_async(Mensaje.objects.create)(remitente=ana, destinatario=bob, contenido='hola')
+            mensaje = (await self.recibe(ws_ana), await self.recibe(ws_bob), await self.recibe(ws_mod))
+            # llega un reporte: solo el equipo de moderación
+            await sync_to_async(avisar_cambio_en_moderacion)()
+            reporte = (await self.recibe(ws_ana), await self.recibe(ws_bob), await self.recibe(ws_mod))
+            for ws in (ws_ana, ws_bob, ws_mod):
+                await ws.send_input({'type': 'websocket.disconnect', 'code': 1000})
+            return sin_sesion, mensaje, reporte
+
+        sin_sesion, mensaje, reporte = async_to_sync(conversacion)()
+        self.assertFalse(sin_sesion)  # sin iniciar sesión no hay canal privado
+        self.assertEqual(mensaje, ('estado', 'estado', None))
+        self.assertEqual(reporte, (None, None, 'estado'))

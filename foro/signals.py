@@ -3,10 +3,10 @@ from django.db.models.signals import m2m_changed, post_delete, post_save
 from django.dispatch import receiver
 
 from foro.models import AvisoGlobal, Hilo, Notificacion, Respuesta
-from foro.notificaciones import notificar, retirar_notificacion
+from foro.notificaciones import avisar_en_vivo, grupo_usuario, notificar, retirar_notificacion
 from foro.push import avisar_notificacion
 from usuarios.bloqueos import hay_bloqueo
-from usuarios.models import UsuarioForo
+from usuarios.models import Mensaje, UsuarioForo
 
 
 def _usuarios(pk_set):
@@ -78,3 +78,17 @@ def notificar_nuevo_seguidor(sender, instance, action, pk_set, reverse, **kwargs
 def invalidar_cache_avisos(sender, **kwargs):
     from foro.context_processors import CLAVE_AVISOS_ACTIVOS
     cache.delete(CLAVE_AVISOS_ACTIVOS)
+
+
+# ---------- Avisos instantáneos (websocket privado): la página pregunta /estado/ al momento ----------
+
+@receiver(post_save, sender=Mensaje, dispatch_uid='aviso_vivo_mensaje')
+def avisar_mensaje_nuevo(sender, instance, created, **kwargs):
+    if created:  # a quien lo recibe y a quien lo envía (puede tener el chat abierto en otro dispositivo)
+        avisar_en_vivo(grupo_usuario(instance.destinatario_id), grupo_usuario(instance.remitente_id))
+
+
+@receiver(post_save, sender=Notificacion, dispatch_uid='aviso_vivo_notificacion')
+def avisar_notificacion_nueva(sender, instance, **kwargs):
+    if not instance.leido:
+        avisar_en_vivo(grupo_usuario(instance.destinatario_id))

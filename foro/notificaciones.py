@@ -6,7 +6,10 @@ Una notificación agrupa a todos los actores de la misma acción sobre el mismo 
 get_or_create() porque sin una restricción UNIQUE en la BD dos peticiones simultáneas
 pueden crear duplicados, y get() reventaría luego con MultipleObjectsReturned.
 """
+import logging
+
 from django.core.cache import cache
+from django.db import transaction
 from django.db.models import Count, IntegerField, OuterRef, Subquery, Value
 from django.db.models.functions import Coalesce
 
@@ -14,6 +17,36 @@ from foro.models import Notificacion
 from foro.push import avisar_notificacion
 from usuarios.bloqueos import hay_bloqueo
 from usuarios.models import Mensaje, UsuarioForo
+
+logger = logging.getLogger(__name__)
+
+# ---------- Aviso instantáneo por websocket (/ws/privado/, ver foro/consumidores.py) ----------
+# Por el websocket privado NO viaja ningún dato: solo «cambió algo tuyo». La página consulta entonces
+# /estado/ (contadores_usuario), que aplica los permisos de siempre. Si el aviso no llega, la página
+# igual se entera en su siguiente consulta periódica.
+GRUPO_MODERACION = 'moderacion'
+
+
+def grupo_usuario(usuario_id):
+    return f'usuario-{usuario_id}'
+
+
+def avisar_en_vivo(*grupos):
+    """Avisa a esos grupos cuando se confirme la transacción (antes, /estado/ aún no vería el cambio)."""
+    grupos = {g for g in grupos if g}
+    if not grupos:
+        return
+
+    def enviar():
+        try:
+            from asgiref.sync import async_to_sync
+            from channels.layers import get_channel_layer
+            capa = get_channel_layer()
+            for grupo in grupos:
+                async_to_sync(capa.group_send)(grupo, {'type': 'privado.aviso'})
+        except Exception:
+            logger.warning('No se pudo avisar por el websocket privado', exc_info=True)
+    transaction.on_commit(enviar)
 
 
 def _contar(queryset, campo):
@@ -66,6 +99,7 @@ def avisar_cambio_en_moderacion():
             cache.incr(CLAVE_CAMBIOS_MODERACION)
         except ValueError:
             cache.set(CLAVE_CAMBIOS_MODERACION, 1, 30 * 24 * 3600)
+    avisar_en_vivo(GRUPO_MODERACION)
 
 
 def contadores_moderacion(usuario):
@@ -91,6 +125,7 @@ def avisar_cambio_en_chat(*usuarios):
                 cache.incr(clave)
             except ValueError:
                 cache.set(clave, 1, 7 * 24 * 3600)
+    avisar_en_vivo(*(grupo_usuario(u.pk) for u in usuarios))
 
 
 def notificar(destinatario, tipo, actor, actualizar=None, **objetos):

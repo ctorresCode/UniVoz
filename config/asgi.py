@@ -23,10 +23,11 @@ from channels.routing import ProtocolTypeRouter, URLRouter  # noqa: E402
 from channels.security.websocket import AllowedHostsOriginValidator  # noqa: E402
 from django.urls import path  # noqa: E402
 
-from foro.consumidores import SaludConsumer, VivoConsumer  # noqa: E402
+from foro.consumidores import PrivadoConsumer, SaludConsumer, VivoConsumer  # noqa: E402
 
 rutas_websocket = [
     path('ws/vivo/', VivoConsumer.as_asgi()),
+    path('ws/privado/', PrivadoConsumer.as_asgi()),
     path('ws/salud/', SaludConsumer.as_asgi()),
 ]
 
