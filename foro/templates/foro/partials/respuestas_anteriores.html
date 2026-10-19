@@ -1,0 +1,10 @@
+{# «Ver N comentarios anteriores» (foro/views.py tanda_de_respuestas): trae los 30 anteriores y se reemplaza a sí mismo. #}
+{% if anteriores %}
+    <div id="respuestas-anteriores" class="text-center">
+        <button type="button" hx-get="?antes={{ cursor }}" hx-target="#respuestas-anteriores" hx-swap="outerHTML" hx-disabled-elt="this"
+                class="uv-btn uv-btn-sm">
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
+            Ver {{ anteriores }} comentario{{ anteriores|pluralize }} anterior{{ anteriores|pluralize:"es" }}
+        </button>
+    </div>
+{% endif %}

@@ -17,7 +17,7 @@
 
     <article class="uv-card p-5 sm:p-7">
         <header class="flex items-center gap-3.5">
-            <a href="{% url 'perfil_usuario' respuesta.autor.username %}" class="uv-avatar h-14 w-14 text-xl">
+            <a href="{% url 'perfil_usuario' respuesta.autor.username %}" class="uv-avatar h-14 w-14 text-xl" aria-label="Perfil de {{ respuesta.autor.username }}">
                 {% if respuesta.autor.avatar %}<img src="{{ respuesta.autor.avatar.url }}" alt="">{% else %}{{ respuesta.autor.username|inicial }}{% endif %}
             </a>
             <div class="min-w-0 flex-1">
@@ -39,7 +39,7 @@
             {% include 'foro/partials/boton_like_respuesta.html' with respuesta=respuesta %}
             <span class="uv-accion pointer-events-none">
                 <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
-                <span id="contador-respuestas-hijas">{{ respuestas|length }}</span> respuestas
+                <span id="contador-respuestas-hijas">{{ total_respuestas }}</span> respuestas
             </span>
         </footer>
     </article>
@@ -47,6 +47,7 @@
     {% include 'foro/partials/form_respuesta.html' with form_id="form-respuesta-hija" textarea_id="textarea-respuesta-hija" placeholder="Responde a este comentario…" %}
 
     <div id="lista-respuestas" class="mt-8 flex flex-col gap-4 border-l-2 border-dashed border-tinta/25 pl-3 sm:pl-5">
+        {% include 'foro/partials/respuestas_anteriores.html' %}
         {% for hijo in respuestas %}
             {% include 'foro/partials/tarjeta_respuesta.html' %}
         {% empty %}

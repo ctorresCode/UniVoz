@@ -262,6 +262,24 @@ class InicioView(LoginRequiredMixin, TemplateView):
         return redirect(referer)
 
 
+COMENTARIOS_POR_TANDA = 30
+
+
+def tanda_de_respuestas(respuestas, antes=None):
+    """
+    Los comentarios más recientes (30) en orden de conversación; los anteriores se piden con
+    «Ver N comentarios anteriores» (?antes=<id>). Un hilo viral con cientos de comentarios ya no
+    carga una página enorme, y tu comentario nuevo y los que llegan en vivo siguen apareciendo abajo.
+    """
+    if antes:
+        respuestas = respuestas.filter(id__lt=antes)
+    tanda = list(respuestas.order_by('-id')[:COMENTARIOS_POR_TANDA + 1])
+    hay_mas = len(tanda) > COMENTARIOS_POR_TANDA
+    tanda = tanda[:COMENTARIOS_POR_TANDA][::-1]
+    anteriores = respuestas.filter(id__lt=tanda[0].id).count() if hay_mas else 0
+    return {'respuestas': tanda, 'anteriores': anteriores, 'cursor': tanda[0].id if tanda else ''}
+
+
 class detalleHilo(LoginRequiredMixin, DetailView):
     model = Hilo
     template_name = 'foro/detalle_hilo.html'
@@ -281,7 +299,13 @@ class detalleHilo(LoginRequiredMixin, DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['moderador_hilo'] = self.object.autor_id == self.request.user.pk
-        respuestas = Respuesta.objects.visibles_para(self.request.user).filter(
+        respuestas = self.respuestas_visibles()
+        context.update(tanda_de_respuestas(respuestas))
+        context['total_respuestas'] = context['anteriores'] + len(context['respuestas'])
+        return context
+
+    def respuestas_visibles(self):
+        return Respuesta.objects.visibles_para(self.request.user).filter(
             hilo=self.object, respuesta_padre__isnull=True
         ).select_related('autor').annotate(
             conteo_likes=Count('likes', distinct=True),
@@ -290,8 +314,16 @@ class detalleHilo(LoginRequiredMixin, DetailView):
                 Respuesta.likes.through.objects.filter(respuesta_id=OuterRef('pk'), usuarioforo_id=self.request.user.pk)
             ),
         )
-        context['respuestas'] = respuestas.order_by('fecha_creacion')
-        return context
+
+    def get(self, request, *args, **kwargs):
+        antes = a_int(request.GET.get('antes'))
+        if antes and request.headers.get('HX-Request'):  # «Ver comentarios anteriores»
+            self.object = self.get_object()
+            return render(request, 'foro/partials/tanda_respuestas.html', {
+                **tanda_de_respuestas(self.respuestas_visibles(), antes),
+                'moderador_hilo': self.object.autor_id == request.user.pk,
+            })
+        return super().get(request, *args, **kwargs)
 
     def post(self, request, *args, **kwargs):
         self.object = self.get_object()
@@ -344,11 +376,17 @@ def detalle_respuesta(request, public_id):
         les_gusta_al_usuario=Exists(
             Respuesta.likes.through.objects.filter(respuesta_id=OuterRef('pk'), usuarioforo_id=request.user.pk)
         ),
-    ).order_by('fecha_creacion')
+    )
+    antes = a_int(request.GET.get('antes'))
+    tanda = tanda_de_respuestas(respuestas_hijas, antes)
+    if antes and request.headers.get('HX-Request'):  # «Ver respuestas anteriores»
+        return render(request, 'foro/partials/tanda_respuestas.html', {
+            **tanda, 'moderador_hilo': respuesta_actual.hilo.autor_id == request.user.pk,
+        })
 
     return render(request, 'foro/detalle_respuesta.html', {
         'respuesta': respuesta_actual,
-        'respuestas': respuestas_hijas,
+        **tanda, 'total_respuestas': tanda['anteriores'] + len(tanda['respuestas']),
         'moderador_hilo': respuesta_actual.hilo.autor_id == request.user.pk,
     })
 
