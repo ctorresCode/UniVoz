@@ -93,7 +93,7 @@
                         <span class="text-sm font-extrabold">Encuesta</span>
                         <button type="button" id="quitar-encuesta" class="rounded-full px-2 py-1 text-xs font-extrabold text-coral hover:bg-coral-claro">Quitar encuesta</button>
                     </div>
-                    <div id="opciones-encuesta" class="mt-2 flex flex-col gap-2">
+                    <div id="opciones-encuesta" data-max="{{ encuesta_max_opciones }}" class="mt-2 flex flex-col gap-2">
                         <input type="text" name="opcion" maxlength="80" placeholder="Opción 1" aria-label="Opción 1" autocomplete="off" disabled class="uv-input py-2 text-sm">
                         <input type="text" name="opcion" maxlength="80" placeholder="Opción 2" aria-label="Opción 2" autocomplete="off" disabled class="uv-input py-2 text-sm">
                     </div>
@@ -547,7 +547,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 </script>
 <script>
-// Encuesta en el formulario de publicar: 2 a 4 opciones + duración. No se combina con fotos.
+// Encuesta en el formulario de publicar: de 2 a Encuesta.MAX_OPCIONES opciones + duración. No se combina con fotos.
 document.addEventListener('DOMContentLoaded', function () {
     const form = document.getElementById('form-post');
     if (!form) return;
@@ -560,7 +560,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const duracion = document.getElementById('duracion-encuesta');
     const texto = document.getElementById('textarea-hilo');
     const previewFotos = document.getElementById('preview-container');
-    const MAX = 4, MIN = 2;
+    const MAX = Number(lista.dataset.max) || 6, MIN = 2;
     const placeholderOriginal = texto.placeholder;
 
     function crearOpcion(n) {
@@ -577,8 +577,9 @@ document.addEventListener('DOMContentLoaded', function () {
         activa.value = '1';
         lista.querySelectorAll('input').forEach(function (c, i) { c.disabled = false; c.required = i < MIN; });
         duracion.disabled = false;
-        btnFotos.classList.add('hidden');
-        btnEncuesta.classList.add('hidden');
+        // Atributo hidden (no la clase): sus clases inline-flex ganarían a .hidden y seguirían viéndose.
+        btnFotos.hidden = true;
+        btnEncuesta.hidden = true;
         texto.placeholder = 'Haz una pregunta…';
         actualizarAnadir();
         lista.querySelector('input').focus();
@@ -590,8 +591,8 @@ document.addEventListener('DOMContentLoaded', function () {
         lista.querySelectorAll('input').forEach(function (c) { c.value = ''; c.disabled = true; c.required = false; });
         duracion.disabled = true;
         duracion.value = '1';
-        btnFotos.classList.remove('hidden');
-        btnEncuesta.classList.toggle('hidden', !previewFotos.classList.contains('hidden'));
+        btnFotos.hidden = false;
+        btnEncuesta.hidden = !previewFotos.classList.contains('hidden');
         texto.placeholder = placeholderOriginal;
     }
 
@@ -606,7 +607,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
     // Con fotos elegidas no se ofrece la encuesta (y al revés).
     new MutationObserver(function () {
-        if (activa.value !== '1') btnEncuesta.classList.toggle('hidden', !previewFotos.classList.contains('hidden'));
+        if (activa.value !== '1') btnEncuesta.hidden = !previewFotos.classList.contains('hidden');
     }).observe(previewFotos, { attributes: true, attributeFilter: ['class'] });
     form.addEventListener('htmx:afterRequest', function (e) { if (e.detail.successful) quitar(); });
 });

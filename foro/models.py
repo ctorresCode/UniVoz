@@ -93,9 +93,9 @@ class RespuestaQuerySet(models.QuerySet):
 
 
 class Encuesta(models.Model):
-    """Encuesta de un hilo: la pregunta es el texto del hilo; de 2 a 4 opciones; un voto por persona."""
+    """Encuesta de un hilo: la pregunta es el texto del hilo; de 2 a 6 opciones; un voto por persona."""
     DURACIONES = {1: '1 día', 3: '3 días', 7: '1 semana'}
-    MIN_OPCIONES, MAX_OPCIONES, MAX_TEXTO_OPCION = 2, 4, 80
+    MIN_OPCIONES, MAX_OPCIONES, MAX_TEXTO_OPCION = 2, 6, 80  # los formularios leen MAX_OPCIONES (data-max)
 
     hilo = models.OneToOneField(Hilo, on_delete=models.CASCADE, related_name='encuesta')
     cierra = models.DateTimeField()

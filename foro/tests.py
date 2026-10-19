@@ -908,8 +908,8 @@ class EncuestasTest(BaseForoTest):
     def test_encuestas_invalidas(self):
         from foro.models import Encuesta, Hilo
         casos = [
-            (['Sola'], 'entre 2 y 4'),
-            (['a', 'b', 'c', 'd', 'e'], 'entre 2 y 4'),
+            (['Sola'], 'entre 2 y 6'),
+            (['a', 'b', 'c', 'd', 'e', 'f', 'g'], 'entre 2 y 6'),
             (['Igual', 'igual'], 'no pueden repetirse'),
             (['x' * 81, 'b'], '80 caracteres'),
         ]
@@ -919,6 +919,18 @@ class EncuestasTest(BaseForoTest):
             self.assertIn(aviso, r.headers.get('HX-Trigger', '') + r.content.decode(), opciones)
         self.assertFalse(Encuesta.objects.exists())
         self.assertFalse(Hilo.objects.exists())
+
+    def test_hasta_seis_opciones(self):
+        from foro.models import Encuesta
+        seis = ['UASD', 'INTEC', 'PUCMM', 'UNIBE', 'UNAPEC', 'O&M']
+        self.publicar(seis)
+        encuesta = Encuesta.objects.get()
+        self.assertEqual(list(encuesta.opciones.order_by('id').values_list('texto', flat=True)), seis)
+        self.assertContains(self.client.get(reverse('inicio')), 'data-max="6"')  # el formulario deja añadir hasta 6
+        self.assertContains(self.client.get(reverse('editar_hilo', args=[encuesta.hilo.public_id])), 'data-max="6"')
+        detalle = self.client.get(reverse('detalle_hilo', args=[encuesta.hilo.public_id]))
+        for texto in ['UASD', 'INTEC', 'PUCMM', 'UNIBE', 'UNAPEC', 'O&amp;M']:
+            self.assertContains(detalle, texto)
 
     def test_encuesta_con_fotos_no(self):
         from foro.models import Hilo

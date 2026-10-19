@@ -35,7 +35,7 @@
                         {% endfor %}
                     </ul>
                 {% else %}
-                    <div id="opciones-edicion" class="flex flex-col gap-2">
+                    <div id="opciones-edicion" data-max="{{ encuesta_max_opciones }}" class="flex flex-col gap-2">
                         {% if opciones_enviadas %}
                             {% for texto in opciones_enviadas %}
                                 {% include 'foro/partials/opcion_edicion.html' with texto=texto n=forloop.counter %}
@@ -122,12 +122,12 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // Opciones de la encuesta (solo si aún no tiene votos): añadir / quitar, de 2 a 4.
+    // Opciones de la encuesta (solo si aún no tiene votos): añadir / quitar, de 2 a Encuesta.MAX_OPCIONES.
     const lista = document.getElementById('opciones-edicion');
     if (!lista) return;
     const anadir = document.getElementById('anadir-opcion-edicion');
     const quitarEncuesta = document.getElementById('quitar-encuesta-edicion');
-    const MIN = 2, MAX = 4;
+    const MIN = 2, MAX = Number(lista.dataset.max) || 6;
     function renumerar() {
         const filas = lista.querySelectorAll('[data-opcion]');
         filas.forEach(function (fila, i) {

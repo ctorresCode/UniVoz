@@ -104,7 +104,7 @@ def leer_encuesta(request, archivos_subidos):
 
 
 def validar_opciones_encuesta(textos):
-    """(opciones limpias, None) o (None, error): de 2 a 4, de hasta 80 caracteres y sin repetir."""
+    """(opciones limpias, None) o (None, error): de MIN a MAX_OPCIONES, de hasta 80 caracteres y sin repetir."""
     opciones = [t.strip() for t in textos if t and t.strip()]
     if not Encuesta.MIN_OPCIONES <= len(opciones) <= Encuesta.MAX_OPCIONES:
         return None, f'La encuesta necesita entre {Encuesta.MIN_OPCIONES} y {Encuesta.MAX_OPCIONES} opciones.'
@@ -187,7 +187,8 @@ class InicioView(LoginRequiredMixin, TemplateView):
             universidades = [u for u in universidades if busqueda.lower() in u.nombre.lower()]
 
         context = self.get_context_data(**kwargs)
-        context.update(contexto_lista, universidades=universidades, primeros_pasos=primeros_pasos(request.user))
+        context.update(contexto_lista, universidades=universidades, primeros_pasos=primeros_pasos(request.user),
+                       encuesta_max_opciones=Encuesta.MAX_OPCIONES)
         return self.render_to_response(context)
 
     def post(self, request, *args, **kwargs):
@@ -701,6 +702,7 @@ class EditarHilos(HiloPropioMixin, UpdateView):
         context = super().get_context_data(**kwargs)
         context['encuesta'] = self.encuesta()
         context['duraciones'] = Encuesta.DURACIONES.items()
+        context['encuesta_max_opciones'] = Encuesta.MAX_OPCIONES
         context['opciones_enviadas'] = self.request.POST.getlist('opcion') if self.request.method == 'POST' else None
         return context
 
