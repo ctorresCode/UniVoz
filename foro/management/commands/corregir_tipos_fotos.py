@@ -22,10 +22,10 @@ class Command(BaseCommand):
         parser.add_argument('--aplicar', action='store_true', help='Corrige de verdad (sin esto, solo informa).')
 
     def handle(self, *args, aplicar=False, **opciones):
-        from usuarios.almacen import almacen_chat
+        from usuarios.almacen import almacen_privado
         almacenes = [('fotos públicas', default_storage)]
         if getattr(settings, 'R2_PRIVADO_BUCKET', ''):
-            almacenes.append(('fotos del chat', almacen_chat))
+            almacenes.append(('fotos del chat y stickers', almacen_privado))
         for nombre, almacen in almacenes:
             bucket = getattr(almacen, 'bucket', None)
             if bucket is None:
