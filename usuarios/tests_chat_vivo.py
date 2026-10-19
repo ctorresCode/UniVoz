@@ -162,7 +162,13 @@ class WebsocketChatTest(TransactionTestCase):
 
         async def conversacion():
             ws_ana, ws_bob, ws_eva = [await self.abrir(claves[n]) for n in ('ana', 'bob', 'eva')]
-            aviso_bob = await self.recibe(ws_ana)  # bob se conectó después que ana: a ana le llega al momento
+            # Avisos de «se conectó» (llegan justo después de aceptar la conexión, en cualquier orden):
+            # se recogen todos antes de probar «escribiendo…».
+            avisos = {'ana': [], 'bob': [], 'eva': []}
+            for nombre, ws in (('ana', ws_ana), ('bob', ws_bob), ('eva', ws_eva)):
+                while (m := await self.recibe(ws)) is not None:
+                    avisos[nombre].append(json.loads(m))
+            aviso_bob = json.dumps(next((a for a in avisos['ana'] if a.get('de') == 'bob'), {}))
             en_linea = await sync_to_async(lambda: presencia.texto(cache.get(f'presencia:{ana.pk}'))[0])()
             await ws_ana.send_input({'type': 'websocket.receive', 'text': json.dumps({'t': 'escribiendo', 'a': 'bob'})})
             a_bob = await self.recibe(ws_bob)

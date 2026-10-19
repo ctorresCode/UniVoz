@@ -1,0 +1,83 @@
+"""Detalles del ensayo general como estudiante nuevo (oct-2026)."""
+import mimetypes
+from datetime import timedelta
+
+from django.core.cache import cache
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from foro.models import Hilo
+from usuarios.models import UsuarioForo
+
+
+class PrimerosPasosTest(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.nuevo = UsuarioForo.objects.create_user('nuevo', password='x')
+        self.otros = [UsuarioForo.objects.create_user(f'o{i}', password='x') for i in range(3)]
+        self.client.force_login(self.nuevo)
+
+    def pasos(self):
+        return self.client.get(reverse('inicio')).context['primeros_pasos']
+
+    def test_se_marcan_solos_y_se_va_al_terminar(self):
+        p = self.pasos()
+        self.assertEqual((p['hechos'], p['total']), (0, 3))
+        self.assertContains(self.client.get(reverse('inicio')), '¡Qué bueno tenerte en UniVoz, nuevo!')
+        self.nuevo.seguidos.add(*self.otros[:2])
+        self.assertEqual(self.pasos()['pasos'][1]['detalle'], '2 de 3')
+        self.nuevo.seguidos.add(self.otros[2])
+        Hilo.objects.create(titulo='t', contenido='hola', autor=self.nuevo)
+        self.assertEqual(self.pasos()['hechos'], 2)  # falta la foto
+        UsuarioForo.objects.filter(pk=self.nuevo.pk).update(avatar='avatars/x.webp')
+        self.assertIsNone(self.pasos())               # todo hecho: ya no sale
+
+    def test_la_x_la_cierra_para_siempre(self):
+        r = self.client.post(reverse('cerrar_primeros_pasos'), HTTP_HX_REQUEST='true')
+        self.assertEqual(r.content, b'')
+        self.assertIsNone(self.pasos())
+
+    def test_cuentas_viejas_no_la_ven(self):
+        UsuarioForo.objects.filter(pk=self.nuevo.pk).update(date_joined=timezone.now() - timedelta(days=60))
+        self.assertIsNone(self.pasos())
+
+    def test_carnet_vacio_invita_a_publicar(self):
+        self.assertContains(self.client.get(reverse('perfil_usuario', args=['nuevo'])), 'Publicar mi primer hilo')
+        self.assertNotContains(self.client.get(reverse('perfil_usuario', args=['o0'])), 'Publicar mi primer hilo')
+
+
+class ChatSinAmistadTest(TestCase):
+    def setUp(self):
+        self.yo = UsuarioForo.objects.create_user('yo', password='x')
+        self.ana = UsuarioForo.objects.create_user('ana', password='x')
+        self.client.force_login(self.yo)
+        self.url = reverse('chat_usuario', args=['ana'])
+
+    def test_explica_lo_que_falta(self):
+        r = self.client.get(self.url)
+        self.assertContains(r, 'tú y ana tienen que seguirse mutuamente')
+        self.assertNotContains(r, 'Saluda a ana')  # no invita a escribir si no se puede
+        self.yo.seguidos.add(self.ana)
+        self.assertContains(self.client.get(self.url), 'Ya sigues a ana. Podrán chatear cuando te siga de vuelta.')
+        self.yo.seguidos.remove(self.ana)
+        self.ana.seguidos.add(self.yo)
+        self.assertContains(self.client.get(self.url), 'ana te sigue. Síguelo de vuelta para chatear.')
+
+    def test_seguir_tambien_desde_el_chat_vuelve_al_chat(self):
+        self.ana.seguidos.add(self.yo)
+        r = self.client.post(reverse('seguir_usuario', args=['ana']), {'volver': 'chat'})
+        self.assertRedirects(r, self.url)
+        self.assertContains(self.client.get(self.url), 'Saluda a ana')  # ya pueden escribirse
+
+
+class TiposDeFotoTest(TestCase):
+    def test_webp_se_sube_como_imagen(self):
+        # Sin esto, en Heroku (Linux) se subían como application/octet-stream
+        self.assertEqual(mimetypes.guess_type('avatars/foto.webp')[0], 'image/webp')
+
+    def test_codigo_de_recuperacion_en_una_linea(self):
+        from django.template.loader import get_template
+        fuente = get_template('usuarios/codigo_recuperacion.html').template.source
+        self.assertIn('whitespace-nowrap', fuente)
+        self.assertNotIn('break-all', fuente)

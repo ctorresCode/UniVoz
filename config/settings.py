@@ -1,4 +1,5 @@
 import importlib.util
+import mimetypes
 import sys
 from datetime import timedelta
 from pathlib import Path
@@ -6,6 +7,12 @@ from decouple import config, Csv
 import dj_database_url
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Las fotos se guardan en R2 con el tipo que adivina mimetypes por la extensión. En Heroku (Linux)
+# .webp no está en la lista del sistema y se subían como application/octet-stream: el navegador las
+# descargaba en vez de mostrarlas al abrirlas aparte. (Las ya subidas: manage.py corregir_tipos_fotos.)
+mimetypes.add_type('image/webp', '.webp')
+mimetypes.add_type('image/avif', '.avif')
 
 # `manage.py test` nunca debe tocar la base de datos, la caché ni el storage reales.
 TESTING = len(sys.argv) > 1 and sys.argv[1] == 'test'

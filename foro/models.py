@@ -34,7 +34,7 @@ class HiloQuerySet(models.QuerySet):
 
     def visibles_para(self, usuario):
         """Hilos activos que el usuario no ha reportado, sin los de usuarios bloqueados."""
-        qs = self.filter(activo=True)
+        qs = self.filter(activo=True, autor__isnull=False)  # sin autor, la tarjeta no podría enlazar su perfil
         if usuario is not None and usuario.is_authenticated:
             qs = qs.exclude(
                 Exists(Hilo.reportes.through.objects.filter(hilo_id=OuterRef('pk'), usuarioforo_id=usuario.pk))
@@ -83,7 +83,7 @@ class Hilo(models.Model):
 class RespuestaQuerySet(models.QuerySet):
     def visibles_para(self, usuario):
         """Comentarios activos que el usuario no ha reportado, sin los de usuarios bloqueados."""
-        qs = self.filter(activo=True)
+        qs = self.filter(activo=True, autor__isnull=False)
         if usuario is not None and usuario.is_authenticated:
             qs = qs.exclude(Exists(Reporte.objects.filter(respuesta_id=OuterRef('pk'), reportante_id=usuario.pk)))
             bloqueados = ids_bloqueo(usuario)

@@ -1,5 +1,5 @@
 from django.core.cache import cache
-from django.db.models.signals import m2m_changed, post_delete, post_save
+from django.db.models.signals import m2m_changed, post_delete, post_save, pre_delete
 from django.dispatch import receiver
 
 from foro.models import AvisoGlobal, Hilo, Notificacion, Respuesta
@@ -92,3 +92,10 @@ def avisar_mensaje_nuevo(sender, instance, created, **kwargs):
 def avisar_notificacion_nueva(sender, instance, **kwargs):
     if not instance.leido:
         avisar_en_vivo(grupo_usuario(instance.destinatario_id))
+
+
+@receiver(pre_delete, sender=UsuarioForo, dispatch_uid='borrar_contenido_de_la_cuenta')
+def borrar_contenido_de_la_cuenta(sender, instance, **kwargs):
+    """Al borrar una cuenta (por la vía que sea), su contenido se va con ella (usuarios/borrado.py)."""
+    from usuarios.borrado import borrar_contenido
+    borrar_contenido(instance)

@@ -51,7 +51,10 @@
         </div>
         {% endcache %}
 
-        {# Nota adhesiva para publicar #}
+        {% if primeros_pasos %}{% include 'foro/partials/primeros_pasos.html' %}{% endif %}
+
+        {# Nota adhesiva para publicar (#publicar: «Publica tu primer hilo» y el carnet vacío llevan aquí) #}
+        <span id="publicar" class="block scroll-mt-24" aria-hidden="true"></span>
         <form id="form-post" method="post"
               hx-post="{% url 'inicio' %}"
               hx-encoding="multipart/form-data"
@@ -615,5 +618,36 @@ document.addEventListener('DOMContentLoaded', function () {
         if (campo) { campo.closest('form').scrollIntoView({ block: 'center' }); campo.focus({ preventScroll: true }); }
     }
 });
+</script>
+<script>
+// «Publica tu primer hilo» (#publicar): lleva a la nota amarilla y deja el cursor listo para escribir.
+(function () {
+    function enfocar() {
+        if (location.hash !== '#publicar') return;
+        const t = document.getElementById('textarea-hilo');
+        if (!t) return;
+        document.getElementById('publicar').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        setTimeout(function () { t.focus({ preventScroll: true }); }, 350);
+    }
+    window.addEventListener('hashchange', enfocar);
+    document.addEventListener('DOMContentLoaded', enfocar);
+    // Al publicar el primer hilo, ese paso se marca solo (y si era el último, la tarjeta se va).
+    document.addEventListener('htmx:afterRequest', function (e) {
+        const tarjeta = document.getElementById('primeros-pasos');
+        if (!tarjeta || !e.detail.successful || e.detail.elt.id !== 'form-post') return;
+        const paso = tarjeta.querySelector('[data-paso="publicar"]');
+        if (!paso || paso.hasAttribute('data-hecho')) return;
+        paso.setAttribute('data-hecho', '');
+        paso.classList.remove('border-tinta', 'bg-superficie');
+        paso.classList.add('border-menta', 'bg-menta-claro', 'text-tinta-suave', 'line-through', 'decoration-2');
+        const marca = paso.querySelector('[data-paso-marca]');
+        marca.classList.add('border-menta', 'bg-menta', 'text-white');
+        marca.innerHTML = '<svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>';
+        const hechos = tarjeta.querySelectorAll('[data-paso][data-hecho]').length, total = tarjeta.querySelectorAll('[data-paso]').length;
+        tarjeta.querySelector('[data-pasos-hechos]').textContent = hechos;
+        tarjeta.querySelector('[data-pasos-barra]').style.width = (100 * hechos / total) + '%';
+        if (hechos === total) setTimeout(function () { tarjeta.remove(); }, 1500);
+    });
+})();
 </script>
 {% endblock %}

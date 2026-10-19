@@ -267,9 +267,9 @@ class ChatMejorasTest(BaseUsuariosTest):
         UsuarioForo.objects.create_user('zoe', password='x')
         self.ana.seguidos.add(UsuarioForo.objects.get(username='zoe'))
         html = self.client.get(reverse('chat_usuario', args=['zoe'])).content.decode()
-        self.assertIn('Solo pueden chatear quienes se siguen mutuamente', html)
+        self.assertIn('Ya sigues a zoe. Podrán chatear cuando te siga de vuelta.', html)
         self.assertRegex(html, r'<form id="chat-form"[^>]*hidden')
-        self.assertNotIn('Solo pueden chatear', self.client.get(reverse('chat_usuario', args=['bob'])).content.decode())
+        self.assertNotIn('Podrán chatear cuando', self.client.get(reverse('chat_usuario', args=['bob'])).content.decode())
 
 
 class EditarYEliminarMensajesTest(BaseUsuariosTest):

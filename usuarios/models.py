@@ -85,6 +85,8 @@ class UsuarioForo(AbstractUser):
     origen = models.CharField(max_length=20, blank=True, default='')
     # «En línea» / «Activo hace…» en el chat (ver usuarios/presencia.py). Si lo apaga, tampoco ve el de los demás.
     mostrar_en_linea = models.BooleanField(default=True)
+    # Tarjeta «Primeros pasos» del tablón (cuentas nuevas): se cerró con la X.
+    ocultar_primeros_pasos = models.BooleanField(default=False)
 
     objects = UsuarioForoManager()
 

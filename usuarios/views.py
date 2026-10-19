@@ -196,6 +196,8 @@ class PerfilView(LoginRequiredMixin, DetailView):
 @limite_seguir
 def seguir_usuario(request, username):
     destino = reverse('perfil_usuario', kwargs={'username': username})
+    if request.POST.get('volver') == 'chat':
+        destino = reverse('chat_usuario', kwargs={'username': username})
 
     if getattr(request, 'limited', False):
         return limite_excedido(request, 'Estás siguiendo usuarios muy rápido. Espera un momento.', destino)
@@ -524,6 +526,15 @@ def presencia_amigos(request):
 
 @login_required
 @require_POST
+def cerrar_primeros_pasos(request):
+    """La X de la tarjeta «Primeros pasos» del tablón: no vuelve a salir."""
+    request.user.ocultar_primeros_pasos = True
+    request.user.save(update_fields=['ocultar_primeros_pasos'])
+    return HttpResponse('')
+
+
+@login_required
+@require_POST
 def preferencia_en_linea(request):
     request.user.mostrar_en_linea = request.POST.get('mostrar') == '1'
     request.user.save(update_fields=['mostrar_en_linea'])
@@ -547,10 +558,9 @@ class ChatView(LoginRequiredMixin, TemplateView):
         context['amigos'] = presencia.anotar_lista(self.request.user, amigos_para_chatear(self.request.user))
         context['chat_activo'] = otro_usuario
         context['presencia'] = presencia.de(self.request.user, otro_usuario)
-        context['puede_escribir'] = (
-            self.request.user.seguidos.filter(pk=otro_usuario.pk).exists()
-            and otro_usuario.seguidos.filter(pk=self.request.user.pk).exists()
-        )
+        context['lo_sigo'] = self.request.user.seguidos.filter(pk=otro_usuario.pk).exists()
+        context['me_sigue'] = otro_usuario.seguidos.filter(pk=self.request.user.pk).exists()
+        context['puede_escribir'] = context['lo_sigo'] and context['me_sigue']
         context['mis_stickers'] = self.request.user.stickers.filter(oculto=False)[:MAX_STICKERS]
         context['paquete_univoz'] = PAQUETE_UNIVOZ
 

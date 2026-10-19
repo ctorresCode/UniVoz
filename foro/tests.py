@@ -180,7 +180,7 @@ class ConsultasTest(BaseForoTest):
     def test_presupuesto_de_consultas(self):
         """Cada consulta es un viaje de red a la BD: si alguien añade consultas, este test avisa."""
         self.crear_contenido(3)
-        presupuesto = {'/': 3, '/sugerencias/': 3, '/perfil/bob/': 5, '/explorar/': 4, reverse('estado_tiempo_real'): 2}  # perfil: +1 por la pestaña de ideas; explorar: +2 por «personas que quizás conozcas»
+        presupuesto = {'/': 4, '/sugerencias/': 3, '/perfil/bob/': 5, '/explorar/': 4, reverse('estado_tiempo_real'): 2}  # tablón: +1 «primeros pasos» (solo cuentas de <30 días); perfil: +1 por la pestaña de ideas; explorar: +2 por «personas que quizás conozcas»
         for url in presupuesto:
             self.consultas(url)  # calienta cachés (sesión, universidades, avisos)
         for url, maximo in presupuesto.items():
@@ -985,7 +985,7 @@ class EncuestasTest(BaseForoTest):
         for i in range(5):
             self.publicar([f'a{i}', f'b{i}'])
         self.client.get(reverse('inicio'))
-        with self.assertNumQueries(4):  # sesión/usuario + hilos + opciones de todas las encuestas (+ avisos)
+        with self.assertNumQueries(5):  # sesión/usuario + hilos + opciones de todas las encuestas (+ avisos) + primeros pasos (cuenta nueva)
             self.client.get(reverse('inicio'))
 
 

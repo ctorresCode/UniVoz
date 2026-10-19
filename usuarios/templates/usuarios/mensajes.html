@@ -92,16 +92,31 @@
                 {% empty %}
                     <div data-chat-vacio class="mx-auto mt-10 max-w-xs text-center">
                         <span class="uv-icono-sticker bg-sol-claro">{% icono 'mensaje' %}</span>
-                        <p class="mt-2 font-extrabold">Saluda a {{ chat_activo.username }}</p>
-                        <p class="text-sm font-semibold text-tinta-suave">Un “¿qué tal la U?” siempre funciona.</p>
+                        {% if puede_escribir %}
+                            <p class="mt-2 font-extrabold">Saluda a {{ chat_activo.username }}</p>
+                            <p class="text-sm font-semibold text-tinta-suave">Un “¿qué tal la U?” siempre funciona.</p>
+                        {% else %}
+                            <p class="mt-2 font-extrabold">Aún no pueden chatear</p>
+                            <p class="text-sm font-semibold text-tinta-suave">En UniVoz se chatea con quien se sigue mutuamente.</p>
+                        {% endif %}
                     </div>
                 {% endfor %}
             </div>
 
             {% if not puede_escribir %}
                 <div class="border-t-2 border-tinta bg-sol-claro px-4 py-4 text-center text-sm font-bold">
-                    Solo pueden chatear quienes se siguen mutuamente.
-                    <a href="{% url 'perfil_usuario' chat_activo.username %}" class="text-azul underline">Ver el perfil de {{ chat_activo.username }}</a>
+                    {% if lo_sigo %}
+                        Ya sigues a {{ chat_activo.username }}. Podrán chatear cuando te siga de vuelta.
+                    {% elif me_sigue %}
+                        {{ chat_activo.username }} te sigue. Síguelo de vuelta para chatear.
+                        <form method="post" action="{% url 'seguir_usuario' chat_activo.username %}" class="mt-2">
+                            {% csrf_token %}<input type="hidden" name="volver" value="chat">
+                            <button type="submit" class="uv-btn uv-btn-azul uv-btn-sm">Seguir también</button>
+                        </form>
+                    {% else %}
+                        Para chatear, tú y {{ chat_activo.username }} tienen que seguirse mutuamente.
+                        <a href="{% url 'perfil_usuario' chat_activo.username %}" class="text-azul underline">Ver su perfil</a>
+                    {% endif %}
                 </div>
             {% endif %}
             <div id="panel-stickers" class="hidden border-t-2 border-tinta bg-superficie" data-url-crear="{% url 'crear_sticker' %}">

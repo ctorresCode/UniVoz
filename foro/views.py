@@ -115,6 +115,34 @@ def validar_opciones_encuesta(textos):
     return opciones, None
 
 
+DIAS_PRIMEROS_PASOS = 30
+
+
+def primeros_pasos(usuario):
+    """
+    Tarjeta «Primeros pasos» del tablón para cuentas nuevas: foto de carnet, seguir a 3 personas y
+    publicar el primer hilo. Cada paso se marca solo; desaparece al completarlos o al cerrarla.
+    """
+    if usuario.ocultar_primeros_pasos or usuario.date_joined < timezone.now() - timedelta(days=DIAS_PRIMEROS_PASOS):
+        return None
+    fila = UsuarioForo.objects.filter(pk=usuario.pk).annotate(
+        n_seguidos=Count('seguidos', distinct=True),
+        tiene_hilo=Exists(Hilo.objects.filter(autor_id=OuterRef('pk'))),
+    ).values('n_seguidos', 'tiene_hilo').first() or {}
+    n_seguidos = fila.get('n_seguidos', 0)
+    pasos = [
+        {'clave': 'foto', 'texto': 'Pon tu foto de carnet', 'hecho': bool(usuario.avatar),
+         'url': reverse('editar_perfil', kwargs={'username': usuario.username})},
+        {'clave': 'seguir', 'texto': 'Sigue a 3 personas', 'detalle': f'{min(n_seguidos, 3)} de 3',
+         'hecho': n_seguidos >= 3, 'url': reverse('explorar')},
+        {'clave': 'publicar', 'texto': 'Publica tu primer hilo', 'hecho': bool(fila.get('tiene_hilo')), 'url': '#publicar'},
+    ]
+    hechos = sum(p['hecho'] for p in pasos)
+    if hechos == len(pasos):
+        return None
+    return {'pasos': pasos, 'hechos': hechos, 'total': len(pasos)}
+
+
 class InicioView(LoginRequiredMixin, TemplateView):
     template_name = 'foro/inicio.html'
     items_por_pagina = 15
@@ -159,7 +187,7 @@ class InicioView(LoginRequiredMixin, TemplateView):
             universidades = [u for u in universidades if busqueda.lower() in u.nombre.lower()]
 
         context = self.get_context_data(**kwargs)
-        context.update(contexto_lista, universidades=universidades)
+        context.update(contexto_lista, universidades=universidades, primeros_pasos=primeros_pasos(request.user))
         return self.render_to_response(context)
 
     def post(self, request, *args, **kwargs):
@@ -241,7 +269,7 @@ class detalleHilo(LoginRequiredMixin, DetailView):
     slug_url_kwarg = 'public_id'
 
     def get_queryset(self):
-        return Hilo.objects.filter(activo=True).con_conteos(self.request.user)
+        return Hilo.objects.filter(activo=True, autor__isnull=False).con_conteos(self.request.user)
 
     def get_object(self, queryset=None):
         hilo = super().get_object(queryset)
@@ -284,7 +312,8 @@ class detalleHilo(LoginRequiredMixin, DetailView):
 def detalle_respuesta(request, public_id):
     destino = reverse('detalle_respuesta', kwargs={'public_id': public_id})
     respuesta_actual = get_object_or_404(
-        Respuesta.objects.select_related('autor', 'hilo', 'hilo__autor', 'respuesta_padre'), public_id=public_id, activo=True, hilo__activo=True
+        Respuesta.objects.select_related('autor', 'hilo', 'hilo__autor', 'respuesta_padre'), public_id=public_id, activo=True, hilo__activo=True,
+        autor__isnull=False, hilo__autor__isnull=False,
     )
     if hay_bloqueo(request.user, respuesta_actual.autor_id) or hay_bloqueo(request.user, respuesta_actual.hilo.autor_id):
         raise Http404
