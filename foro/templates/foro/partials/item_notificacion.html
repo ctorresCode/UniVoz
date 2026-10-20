@@ -11,8 +11,8 @@
                 {% if actor.avatar %}<img src="{{ actor.avatar.url }}" alt="" loading="lazy">{% else %}{{ actor.username|default:"V"|inicial }}{% endif %}
             </span>
             <span class="absolute -bottom-1.5 -right-1.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-tinta text-[11px]
-                {% if notif.tipo == 'like_hilo' or notif.tipo == 'like_respuesta' %}bg-coral-claro{% elif notif.tipo == 'comentario' %}bg-azul-claro{% elif notif.tipo == 'seguidor' %}bg-menta-claro{% else %}bg-lila-claro{% endif %}" aria-hidden="true">
-                {% if notif.tipo == 'like_hilo' or notif.tipo == 'like_respuesta' %}{% icono 'corazon' 'h-3 w-3 text-coral' True %}{% elif notif.tipo == 'comentario' %}{% icono 'mensaje' 'h-3 w-3 text-azul' %}{% elif notif.tipo == 'seguidor' %}{% icono 'usuario_mas' 'h-3 w-3 text-menta' %}{% else %}{% icono 'idea' 'h-3 w-3 text-lila' %}{% endif %}
+                {% if notif.tipo == 'mencion' %}bg-lila-claro{% elif notif.tipo == 'like_hilo' or notif.tipo == 'like_respuesta' %}bg-coral-claro{% elif notif.tipo == 'comentario' %}bg-azul-claro{% elif notif.tipo == 'seguidor' %}bg-menta-claro{% else %}bg-lila-claro{% endif %}" aria-hidden="true">
+                {% if notif.tipo == 'mencion' %}<span class="font-extrabold leading-none text-lila" aria-hidden="true">@</span>{% elif notif.tipo == 'like_hilo' or notif.tipo == 'like_respuesta' %}{% icono 'corazon' 'h-3 w-3 text-coral' True %}{% elif notif.tipo == 'comentario' %}{% icono 'mensaje' 'h-3 w-3 text-azul' %}{% elif notif.tipo == 'seguidor' %}{% icono 'usuario_mas' 'h-3 w-3 text-menta' %}{% else %}{% icono 'idea' 'h-3 w-3 text-lila' %}{% endif %}
             </span>
         </span>
     {% endwith %}
@@ -25,6 +25,10 @@
         </p>
         {% if notif.tipo == 'comentario' and notif.respuesta %}
             <p class="mt-0.5 truncate text-xs font-semibold text-tinta-suave">“{{ notif.respuesta.contenido|truncatechars:60 }}”</p>
+        {% elif notif.tipo == 'mencion' %}
+            {% with obj=notif.respuesta_sugerencia|default:notif.respuesta|default:notif.sugerencia|default:notif.hilo %}
+                {% if obj %}<p class="mt-0.5 truncate text-xs font-semibold text-tinta-suave">“{{ obj.contenido|truncatechars:60 }}”</p>{% endif %}
+            {% endwith %}
         {% elif notif.tipo == 'coment_sug' and notif.respuesta_sugerencia %}
             <p class="mt-0.5 truncate text-xs font-semibold text-tinta-suave">“{{ notif.respuesta_sugerencia.contenido|truncatechars:60 }}”</p>
         {% endif %}

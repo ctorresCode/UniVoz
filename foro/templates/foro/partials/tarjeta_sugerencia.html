@@ -2,7 +2,7 @@
 <article id="sugerencia-{{ sugerencia.id }}" data-url="{% url 'detalle_sugerencia' sugerencia.public_id %}"
          onclick="if(!event.target.closest('a, button, form')) window.location = this.dataset.url"
          class="uv-nota {{ sugerencia.id|nota_color }} uv-cinta uv-entrada flex cursor-pointer flex-col p-5 pt-6 transition-transform hover:-translate-y-1 {{ sugerencia.id|rotacion }} hover:rotate-0">
-    <p class="flex-1 whitespace-pre-line break-words text-[16.5px] font-semibold leading-relaxed">{{ sugerencia.contenido }}</p>
+    <p class="flex-1 whitespace-pre-line break-words text-[16.5px] font-semibold leading-relaxed">{{ sugerencia.contenido|con_menciones }}</p>
 
     <div class="mt-4 flex items-center gap-2 text-xs font-bold text-tinta/70">
         {% if sugerencia.usuario %}

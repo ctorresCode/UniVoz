@@ -153,6 +153,13 @@ def enlazar(texto, autoescape=True):
     return mark_safe(html.replace('<a href=', '<a target="_blank" rel="noopener noreferrer nofollow" class="break-all font-bold underline underline-offset-2" href='))
 
 
+@register.filter(is_safe=True)
+def con_menciones(texto):
+    """Escapa el texto y convierte cada @usuario que existe en enlace a su carnet (foro/menciones.py)."""
+    from foro.menciones import enlazar_menciones
+    return enlazar_menciones(texto)
+
+
 @register.simple_tag(takes_context=True)
 def datos_encuesta(context, hilo):
     """Todo lo que la plantilla de la encuesta necesita (votos, porcentajes, mi voto, tiempo)."""

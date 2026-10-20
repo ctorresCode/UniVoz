@@ -156,6 +156,7 @@ class Notificacion(models.Model):
     TIPO_SEGUIDOR = 'seguidor'
     TIPO_LIKE_SUGERENCIA = 'like_sug'
     TIPO_COMENTARIO_SUGERENCIA = 'coment_sug'
+    TIPO_MENCION = 'mencion'  # @usuario en un hilo, comentario, idea o respuesta (foro/menciones.py)
     
     TIPO_CHOICES = [
         (TIPO_LIKE_HILO, 'Like a hilo'),
@@ -164,6 +165,7 @@ class Notificacion(models.Model):
         (TIPO_SEGUIDOR, 'Nuevo seguidor'),
         (TIPO_LIKE_SUGERENCIA, 'Like a sugerencia'),
         (TIPO_COMENTARIO_SUGERENCIA, 'Comentario en sugerencia'),
+        (TIPO_MENCION, 'Mención'),
     ]
 
     destinatario = models.ForeignKey(
@@ -204,7 +206,7 @@ class Notificacion(models.Model):
 
     GRUPOS = {
         TIPO_LIKE_HILO: 'megusta', TIPO_LIKE_RESPUESTA: 'megusta', TIPO_LIKE_SUGERENCIA: 'megusta',
-        TIPO_COMENTARIO: 'respuestas', TIPO_COMENTARIO_SUGERENCIA: 'respuestas',
+        TIPO_COMENTARIO: 'respuestas', TIPO_COMENTARIO_SUGERENCIA: 'respuestas', TIPO_MENCION: 'respuestas',
         TIPO_SEGUIDOR: 'seguidores',
     }
 
@@ -250,6 +252,10 @@ class Notificacion(models.Model):
             self.TIPO_LIKE_SUGERENCIA: 'apoyaron tu sugerencia' if plural else 'apoyó tu sugerencia',
             self.TIPO_COMENTARIO_SUGERENCIA: 'respondieron a tu sugerencia' if plural else 'respondió a tu sugerencia',
         }
+        if self.tipo == self.TIPO_MENCION:
+            donde = ('en una respuesta a una idea' if self.respuesta_sugerencia_id else 'en una idea' if self.sugerencia_id
+                     else 'en un comentario' if self.respuesta_id else 'en un hilo')
+            return ('te mencionaron ' if plural else 'te mencionó ') + donde
         return textos.get(self.tipo, '')
 
     def __str__(self):

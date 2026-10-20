@@ -12,6 +12,7 @@ from usuarios.views import (
     seguridad,
     preferencia_en_linea,
     cerrar_primeros_pasos,
+    buscar_mencion,
     chat_nuevos,
     presencia_amigos,
     eliminar_cuenta_view,
@@ -75,6 +76,7 @@ urlpatterns = [
     path('cuenta/seguridad/', seguridad, name='seguridad'),
     path('cuenta/en-linea/', preferencia_en_linea, name='preferencia_en_linea'),
     path('cuenta/primeros-pasos/cerrar/', cerrar_primeros_pasos, name='cerrar_primeros_pasos'),
+    path('menciones/buscar/', buscar_mencion, name='buscar_mencion'),
     path('cuenta/eliminar/', eliminar_cuenta_view, name='eliminar_cuenta'),
     path('cuenta/codigo-recuperacion/', codigo_recuperacion, name='codigo_recuperacion'),
 

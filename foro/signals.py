@@ -1,8 +1,8 @@
 from django.core.cache import cache
-from django.db.models.signals import m2m_changed, post_delete, post_save, pre_delete
+from django.db.models.signals import m2m_changed, post_delete, post_save, pre_delete, pre_save
 from django.dispatch import receiver
 
-from foro.models import AvisoGlobal, Hilo, Notificacion, Respuesta
+from foro.models import AvisoGlobal, Hilo, Notificacion, Respuesta, RespuestaSugerencia, Sugerencia
 from foro.notificaciones import avisar_en_vivo, grupo_usuario, notificar, retirar_notificacion
 from foro.push import avisar_notificacion
 from usuarios.bloqueos import hay_bloqueo
@@ -99,3 +99,59 @@ def borrar_contenido_de_la_cuenta(sender, instance, **kwargs):
     """Al borrar una cuenta (por la vía que sea), su contenido se va con ella (usuarios/borrado.py)."""
     from usuarios.borrado import borrar_contenido
     borrar_contenido(instance)
+
+
+# ---------- Menciones @usuario (foro/menciones.py) ----------
+# Al crear se avisa a todos los mencionados; al editar, solo a los nuevos (se compara con el texto anterior).
+
+def _guardar_texto_anterior(sender, instance, update_fields=None, **kwargs):
+    if instance.pk and (update_fields is None or 'contenido' in update_fields):
+        instance._contenido_anterior = sender.objects.filter(pk=instance.pk).values_list('contenido', flat=True).first() or ''
+
+
+def _texto_cambiado(instance, created, update_fields):
+    """'' si es nuevo; el texto de antes si se editó el contenido; None si no cambió el contenido."""
+    if created:
+        return ''
+    if update_fields is not None and 'contenido' not in update_fields:
+        return None
+    return getattr(instance, '_contenido_anterior', None)
+
+
+pre_save.connect(_guardar_texto_anterior, sender=Hilo, dispatch_uid='mencion_hilo_antes')
+pre_save.connect(_guardar_texto_anterior, sender=Sugerencia, dispatch_uid='mencion_sugerencia_antes')
+
+
+@receiver(post_save, sender=Hilo, dispatch_uid='mencion_hilo')
+def mencionar_en_hilo(sender, instance, created, update_fields=None, **kwargs):
+    anterior = _texto_cambiado(instance, created, update_fields)
+    if anterior is not None and instance.activo and '@' in (instance.contenido or ''):
+        from foro.menciones import notificar_menciones
+        notificar_menciones(instance.autor, instance.contenido, anterior, hilo=instance)
+
+
+@receiver(post_save, sender=Sugerencia, dispatch_uid='mencion_sugerencia')
+def mencionar_en_sugerencia(sender, instance, created, update_fields=None, **kwargs):
+    anterior = _texto_cambiado(instance, created, update_fields)
+    if anterior is not None and '@' in (instance.contenido or ''):
+        from foro.menciones import notificar_menciones
+        notificar_menciones(instance.usuario, instance.contenido, anterior, sugerencia=instance)
+
+
+@receiver(post_save, sender=Respuesta, dispatch_uid='mencion_respuesta')
+def mencionar_en_respuesta(sender, instance, created, **kwargs):
+    if created and '@' in (instance.contenido or ''):
+        from foro.menciones import notificar_menciones
+        # quien ya recibe «comentó en tu hilo / respondió a tu comentario» no recibe además la mención
+        ya_avisado = instance.respuesta_padre.autor_id if instance.respuesta_padre_id else instance.hilo.autor_id
+        notificar_menciones(instance.autor, instance.contenido, excluir=[ya_avisado],
+                            hilo=instance.hilo, respuesta=instance)
+
+
+@receiver(post_save, sender=RespuestaSugerencia, dispatch_uid='mencion_respuesta_sugerencia')
+def mencionar_en_respuesta_sugerencia(sender, instance, created, **kwargs):
+    if created and '@' in (instance.contenido or ''):
+        from foro.menciones import notificar_menciones
+        ya_avisado = instance.respuesta_padre.autor_id if instance.respuesta_padre_id else instance.sugerencia.usuario_id
+        notificar_menciones(instance.autor, instance.contenido, excluir=[ya_avisado],
+                            sugerencia=instance.sugerencia, respuesta_sugerencia=instance)

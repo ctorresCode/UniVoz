@@ -23,7 +23,7 @@
             <span>· {{ sugerencia.created_at|hace }}{% if sugerencia.editada %} · editada{% endif %}</span>
             {% include 'foro/partials/menu_sugerencia.html' with destino=url_buzon %}
         </div>
-        <p class="mt-4 whitespace-pre-line break-words text-2xl font-semibold leading-snug">{{ sugerencia.contenido }}</p>
+        <p class="mt-4 whitespace-pre-line break-words text-2xl font-semibold leading-snug">{{ sugerencia.contenido|con_menciones }}</p>
         <div class="mt-6 flex items-center gap-3 border-t-2 border-dashed border-tinta/25 pt-4">
             {% include 'foro/partials/botones_sugerencia.html' %}
             <span class="text-sm font-bold text-tinta/70">{{ sugerencia.conteo_respuestas|default:"0" }} comentarios</span>
@@ -33,7 +33,7 @@
     <form method="POST" class="uv-card mt-8 p-4">
         {% csrf_token %}
         <label for="id_comentario" class="sr-only">Comentario</label>
-        <textarea name="contenido" id="id_comentario" rows="2" maxlength="1000" required placeholder="¿Qué opinas de esta idea?"
+        <textarea data-menciones aria-autocomplete="list" aria-controls="menciones-lista" name="contenido" id="id_comentario" rows="2" maxlength="1000" required placeholder="¿Qué opinas de esta idea?"
                   class="w-full resize-none border-none bg-transparent p-0 text-base font-semibold text-tinta placeholder-tinta/45 outline-none focus:ring-0"></textarea>
         <div class="mt-2 flex justify-end">
             <button type="submit" class="uv-btn uv-btn-azul uv-btn-sm">Comentar</button>

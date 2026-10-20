@@ -163,6 +163,12 @@ class InicioView(LoginRequiredMixin, TemplateView):
         hilos = Hilo.objects.visibles_para(request.user).con_conteos(request.user)
         if universidad_id:
             hilos = hilos.filter(universidad_id=universidad_id)
+        despues = a_int(request.GET.get('despues'))
+        if despues and request.headers.get('HX-Request'):
+            # Al volver al tablón donde estabas: los hilos publicados mientras tanto (para la pastilla
+            # «↑ N hilos nuevos»), del más viejo al más nuevo.
+            nuevos = list(hilos.filter(id__gt=despues).order_by('id')[:30])
+            return render(request, 'foro/partials/hilos_lista.html', {'page_obj': nuevos, 'has_next': False})
         if antes:
             hilos = hilos.filter(id__lt=antes)
         hilos = hilos.order_by('-id')  # los ids crecen con la fecha de creación

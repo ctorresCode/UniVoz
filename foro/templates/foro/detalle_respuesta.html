@@ -31,7 +31,7 @@
             {% include 'foro/partials/menu_respuesta.html' with r=respuesta destino=url_volver %}
         </header>
 
-        <p class="mt-5 whitespace-pre-line break-words text-xl font-medium leading-relaxed">{{ respuesta.contenido }}</p>
+        <p class="mt-5 whitespace-pre-line break-words text-xl font-medium leading-relaxed">{{ respuesta.contenido|con_menciones }}</p>
 
         <p class="mt-5 text-sm font-bold text-tinta-suave">{{ respuesta.fecha_creacion|date:"g:i A · j \d\e F, Y" }}</p>
 

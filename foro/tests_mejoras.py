@@ -27,7 +27,7 @@ class FiltroNotificacionesTest(BaseMejorasTest):
         grupos = {tipo: Notificacion(tipo=tipo).grupo for tipo, _ in Notificacion.TIPO_CHOICES}
         self.assertEqual(grupos, {
             'like_hilo': 'megusta', 'like_respuesta': 'megusta', 'like_sug': 'megusta',
-            'comentario': 'respuestas', 'coment_sug': 'respuestas',
+            'comentario': 'respuestas', 'coment_sug': 'respuestas', 'mencion': 'respuestas',
             'seguidor': 'seguidores',
         })
 

@@ -13,7 +13,7 @@
     <form method="POST" action="{% url 'sugerencias' %}" class="uv-nota uv-nota-0 uv-cinta p-5 pt-6">
         {% csrf_token %}
         <label for="id_contenido" class="text-xs font-extrabold uppercase tracking-wider text-tinta/70">Tu idea</label>
-        <textarea name="contenido" id="id_contenido" rows="3" maxlength="1000" required
+        <textarea data-menciones aria-autocomplete="list" aria-controls="menciones-lista" name="contenido" id="id_contenido" rows="3" maxlength="1000" required
                   placeholder="Me encantaría que UniVoz tuviera…"
                   class="mt-1 w-full resize-none border-none bg-transparent p-0 text-[17px] font-semibold leading-relaxed text-tinta placeholder-tinta/45 outline-none focus:ring-0"></textarea>
         {% for error in form.contenido.errors %}<p class="text-xs font-bold text-coral">{{ error }}</p>{% endfor %}

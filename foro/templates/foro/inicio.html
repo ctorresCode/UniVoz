@@ -75,7 +75,7 @@
             <div class="flex min-w-0 flex-grow flex-col">
                 <input type="hidden" name="titulo" value="Publicación de {{ request.user.username }}">
                 <label for="textarea-hilo" class="sr-only">Escribe tu publicación</label>
-                <textarea id="textarea-hilo" name="contenido" rows="2" maxlength="500" required
+                <textarea data-menciones aria-autocomplete="list" aria-controls="menciones-lista" id="textarea-hilo" name="contenido" rows="2" maxlength="500" required
                           placeholder="¿Qué está pasando en tu U?"
                           class="w-full resize-none border-none bg-transparent p-0 pt-2 text-[17px] font-semibold leading-relaxed text-tinta placeholder-tinta/45 outline-none focus:ring-0"></textarea>
 
@@ -146,6 +146,60 @@
                 </div>
             {% endif %}
         </div>
+        {# Volver al tablón donde estabas: va justo después de la lista para restaurarla ANTES de que se pinte (sin salto). #}
+        <script>
+        (function () {
+            // Al salir del tablón se guardan (en esta pestaña) los hilos cargados y en cuál estabas; al volver
+            // —con «← Tablón», la flecha atrás, el gesto del celular o el menú— se restauran y se queda ahí.
+            // Recargar la página, más de 30 min o los filtros distintos empiezan desde arriba.
+            const CLAVE = 'univoz:tablon:{{ request.user.id }}:' + location.search;
+            const VIDA = 30 * 60 * 1000;
+            const lista = document.getElementById('lista-hilos');
+            if (!lista || !window.sessionStorage) return;
+            let anclaElegida = null;
+
+            function primeraVisible() {
+                return [...lista.querySelectorAll('[id^="hilo-card-"]')].find(function (c) { return c.getBoundingClientRect().bottom > 90; });
+            }
+            function guardar() {
+                const ancla = anclaElegida || primeraVisible();
+                const html = lista.innerHTML;
+                if (!ancla || html.length > 2500000) { try { sessionStorage.removeItem(CLAVE); } catch (_) {} return; }
+                try {
+                    sessionStorage.setItem(CLAVE, JSON.stringify({ html: html, ancla: ancla.id, arriba: ancla.getBoundingClientRect().top, t: Date.now() }));
+                } catch (_) { /* sin espacio: simplemente no se recuerda */ }
+            }
+            // El hilo que abres (o cuyo autor / mención tocas) es el punto al que se vuelve.
+            lista.addEventListener('click', function (e) {
+                const tarjeta = e.target.closest('[id^="hilo-card-"]');
+                if (tarjeta) anclaElegida = tarjeta;
+            }, true);
+            window.addEventListener('pagehide', guardar);
+
+            const nav = (performance.getEntriesByType('navigation')[0] || {}).type;
+            let datos = null;
+            try { datos = JSON.parse(sessionStorage.getItem(CLAVE) || 'null'); } catch (_) {}
+            if (!datos || nav === 'reload' || Date.now() - datos.t > VIDA) return;
+            lista.innerHTML = datos.html;
+            const ancla = document.getElementById(datos.ancla);
+            if (!ancla) return;
+            if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+            window.scrollTo(0, ancla.getBoundingClientRect().top + window.scrollY - datos.arriba);
+            // Lo publicado mientras tanto: a la pastilla «↑ N hilos nuevos» (ver hilosNuevos, más abajo).
+            const ids = [...lista.querySelectorAll('[id^="hilo-card-"]')].map(function (c) { return Number(c.id.slice(10)); });
+            const masNuevo = Math.max.apply(null, ids);
+            document.addEventListener('DOMContentLoaded', async function () {
+                if (!isFinite(masNuevo) || !window.hilosNuevos) return;
+                const url = new URL(location.href); url.searchParams.set('despues', masNuevo);
+                try {
+                    const res = await fetch(url, { headers: { 'HX-Request': 'true' }, cache: 'no-store' });
+                    if (!res.ok) return;
+                    const tmp = document.createElement('div'); tmp.innerHTML = await res.text();
+                    tmp.querySelectorAll('[id^="hilo-card-"]').forEach(function (c) { window.hilosNuevos.llego(Number(c.id.slice(10)), c.outerHTML); });
+                } catch (_) {}
+            });
+        })();
+        </script>
     </main>
 
     {# ---------- Columna lateral ---------- #}
@@ -434,7 +488,7 @@ document.addEventListener('DOMContentLoaded', () => {
 // Hilos nuevos en vivo, como en las redes habituales: si estás arriba del todo entran directo; si
 // estás leyendo más abajo no se mete nada (en Safari el contenido saltaría) y aparece la pastilla
 // «↑ N hilos nuevos»; al tocarla sube y entran. Sin hilos nuevos, tras bajar bastante, «↑ Volver arriba».
-const hilosNuevos = (() => {
+const hilosNuevos = window.hilosNuevos = (() => {
     const ARRIBA = 80;  // px: hasta aquí se considera «arriba del todo»
     const pendientes = new Map();  // id -> html, en orden de llegada
     let pastilla, texto, programado = false;

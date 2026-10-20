@@ -13,7 +13,7 @@ from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
 from django.db import transaction
 from django.db.models import Count, Exists, F, IntegerField, OuterRef, Q, Subquery, Value
-from django.db.models.functions import Coalesce
+from django.db.models.functions import Coalesce, Length
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
@@ -28,6 +28,7 @@ from django_ratelimit.decorators import ratelimit
 
 from config.utils import ip_key
 from foro.limites import (
+    limite_busqueda,
     limite_chat,
     limite_excedido,
     limite_perfil,
@@ -522,6 +523,40 @@ def chat_nuevos(request, username):
 def presencia_amigos(request):
     """«En línea» / «Activo hace…» de todos tus amigos del chat (cabecera y lista de chats, cada 15 s)."""
     return JsonResponse({'amigos': presencia.de_amigos(request.user, amigos_para_chatear(request.user))})
+
+
+MENCIONES_RESULTADOS = 8
+
+
+@login_required
+@require_GET
+@limite_busqueda
+def buscar_mencion(request):
+    """
+    Lista del autocompletado al escribir @… en hilos, comentarios e ideas (static/js/menciones.js):
+    primero quienes empiezan por lo escrito, y entre ellos antes a quien sigues; sin bloqueos ni
+    cuentas suspendidas. Sin texto, sugiere a quien sigues.
+    """
+    if getattr(request, 'limited', False):
+        return JsonResponse({'personas': []}, status=429)
+    q = (request.GET.get('q') or '').strip().lstrip('@')[:30]
+    from usuarios.bloqueos import ids_bloqueo
+    base = UsuarioForo.objects.filter(is_active=True).exclude(pk__in={request.user.pk, *ids_bloqueo(request.user)})
+    lo_sigo = Exists(UsuarioForo.seguidos.through.objects.filter(from_usuarioforo_id=request.user.pk, to_usuarioforo_id=OuterRef('pk')))
+    base = base.annotate(lo_sigo=lo_sigo).select_related('universidad')
+    if not q:
+        personas = list(base.filter(lo_sigo=True).order_by('username')[:MENCIONES_RESULTADOS])
+    else:
+        personas = list(base.filter(username__istartswith=q).order_by('-lo_sigo', Length('username'), 'username')[:MENCIONES_RESULTADOS])
+        if len(personas) < MENCIONES_RESULTADOS:
+            personas += list(base.filter(username__icontains=q).exclude(username__istartswith=q)
+                             .order_by('-lo_sigo', 'username')[:MENCIONES_RESULTADOS - len(personas)])
+    return JsonResponse({'personas': [{
+        'usuario': p.username,
+        'avatar': p.avatar.url if p.avatar else '',
+        'universidad': p.universidad.nombre if p.universidad else '',
+        'lo_sigo': p.lo_sigo,
+    } for p in personas]})
 
 
 @login_required

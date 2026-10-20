@@ -14,7 +14,7 @@
             </div>
             {% include 'foro/partials/menu_respuesta.html' with r=hijo destino='' %}
         </div>
-        <p class="mt-1 whitespace-pre-line break-words text-[15px] font-medium leading-relaxed">{{ hijo.contenido }}</p>
+        <p class="mt-1 whitespace-pre-line break-words text-[15px] font-medium leading-relaxed">{{ hijo.contenido|con_menciones }}</p>
 
         <div class="-ml-2 mt-1.5 flex items-center gap-1">
             {% include 'foro/partials/boton_like_respuesta.html' with respuesta=hijo %}

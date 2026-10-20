@@ -13,7 +13,7 @@
 
         <div>
             <label for="{{ form.contenido.id_for_label }}" class="mb-2 block text-sm font-extrabold">{% if encuesta %}Pregunta{% else %}Contenido{% endif %}</label>
-            <textarea name="contenido" id="{{ form.contenido.id_for_label }}" rows="{% if encuesta %}3{% else %}5{% endif %}" maxlength="500" required class="uv-input resize-none leading-relaxed">{{ form.contenido.value|default_if_none:'' }}</textarea>
+            <textarea data-menciones aria-autocomplete="list" aria-controls="menciones-lista" name="contenido" id="{{ form.contenido.id_for_label }}" rows="{% if encuesta %}3{% else %}5{% endif %}" maxlength="500" required class="uv-input resize-none leading-relaxed">{{ form.contenido.value|default_if_none:'' }}</textarea>
             {% for error in form.contenido.errors %}<p class="mt-1.5 text-xs font-bold text-coral">{{ error }}</p>{% endfor %}
         </div>
 
