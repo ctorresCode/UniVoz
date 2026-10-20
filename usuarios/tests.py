@@ -521,6 +521,7 @@ class RecuperacionDeCuentaTest(BaseUsuariosTest):
         self.assertTrue(self.ana.verificar_codigo_recuperacion(codigo))
 
     def test_aviso_en_el_tablon_si_no_puede_recuperar_la_cuenta(self):
+        UsuarioForo.objects.filter(pk=self.ana.pk).update(ocultar_primeros_pasos=True)  # sin la tarjeta de cuenta nueva
         self.client.force_login(self.ana)
         self.assertContains(self.client.get(reverse('inicio')), 'Protege tu cuenta')
         self.ana.generar_codigo_recuperacion()

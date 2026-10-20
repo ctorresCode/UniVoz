@@ -34,6 +34,44 @@
         </div>
     {% endfor %}
 </div>
+{# Volver al buzón donde estabas (como en el tablón): justo tras la lista, para colocarse antes de pintar. #}
+<script>
+(function () {
+    // Al salir se guarda (en esta pestaña) la idea que abriste —o la primera a la vista— y a qué altura
+    // estaba; al volver con la flecha, «← Buzón» o el menú, la página se coloca en esa misma idea.
+    // Recargar, venir de editar una idea (#sugerencia-…) o más de 30 min después empiezan como siempre.
+    const CLAVE = 'univoz:buzon:{{ request.user.id }}';
+    const VIDA = 30 * 60 * 1000;
+    const lista = document.getElementById('lista-sugerencias');
+    if (!lista || !window.sessionStorage) return;
+    let anclaElegida = null;
+
+    lista.addEventListener('click', function (e) {
+        const tarjeta = e.target.closest('[id^="sugerencia-"]');
+        if (tarjeta) anclaElegida = tarjeta;
+    }, true);
+    window.addEventListener('pagehide', function () {
+        const ancla = anclaElegida || [...lista.querySelectorAll('[id^="sugerencia-"]')].find(function (c) { return c.getBoundingClientRect().bottom > 90; });
+        try {
+            if (ancla && window.scrollY > 0) sessionStorage.setItem(CLAVE, JSON.stringify({ ancla: ancla.id, arriba: ancla.getBoundingClientRect().top, t: Date.now() }));
+            else sessionStorage.removeItem(CLAVE);
+        } catch (_) {}
+    });
+
+    const nav = (performance.getEntriesByType('navigation')[0] || {}).type;
+    let datos = null;
+    try { datos = JSON.parse(sessionStorage.getItem(CLAVE) || 'null'); } catch (_) {}
+    if (!datos || nav === 'reload' || location.hash || Date.now() - datos.t > VIDA) return;
+    const ancla = document.getElementById(datos.ancla);
+    if (!ancla) return;
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    const colocar = function () { window.scrollTo(0, ancla.getBoundingClientRect().top + window.scrollY - datos.arriba); };
+    colocar();
+    // Las fuentes pueden cambiar un poco las alturas al terminar de cargar: se reajusta si aún no te has movido.
+    const puesto = window.scrollY;
+    window.addEventListener('load', function () { if (Math.abs(window.scrollY - puesto) < 2) colocar(); }, { once: true });
+})();
+</script>
 
 <script>
 // Al volver de editar una idea (#sugerencia-<id>): se centra su tarjeta y se resalta un momento.

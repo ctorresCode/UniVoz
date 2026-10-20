@@ -23,15 +23,29 @@ class PrimerosPasosTest(TestCase):
 
     def test_se_marcan_solos_y_se_va_al_terminar(self):
         p = self.pasos()
-        self.assertEqual((p['hechos'], p['total']), (0, 3))
+        self.assertEqual((p['hechos'], p['total']), (0, 4))
+        self.assertEqual([x['clave'] for x in p['pasos']], ['foto', 'correo', 'seguir', 'publicar'])
         self.assertContains(self.client.get(reverse('inicio')), '¡Qué bueno tenerte en UniVoz, nuevo!')
         self.nuevo.seguidos.add(*self.otros[:2])
-        self.assertEqual(self.pasos()['pasos'][1]['detalle'], '2 de 3')
+        self.assertEqual(self.pasos()['pasos'][2]['detalle'], '2 de 3')
         self.nuevo.seguidos.add(self.otros[2])
         Hilo.objects.create(titulo='t', contenido='hola', autor=self.nuevo)
-        self.assertEqual(self.pasos()['hechos'], 2)  # falta la foto
+        self.assertEqual(self.pasos()['hechos'], 2)  # faltan la foto y el correo
         UsuarioForo.objects.filter(pk=self.nuevo.pk).update(avatar='avatars/x.webp')
+        self.assertEqual(self.pasos()['hechos'], 3)
+        UsuarioForo.objects.filter(pk=self.nuevo.pk).update(email='nuevo@ejemplo.com')
         self.assertIsNone(self.pasos())               # todo hecho: ya no sale
+
+    def test_el_paso_del_correo_reemplaza_el_aviso_rojo(self):
+        html = self.client.get(reverse('inicio')).content.decode()
+        self.assertIn('Añade tu correo', html)
+        self.assertIn(reverse('editar_perfil', args=['nuevo']) + '#id_email', html)
+        self.assertNotIn('Protege tu cuenta', html)    # no se repite el aviso arriba
+        UsuarioForo.objects.filter(pk=self.nuevo.pk).update(email_pendiente='nuevo@ejemplo.com')
+        self.assertEqual(self.pasos()['pasos'][1]['detalle'], 'Falta confirmarlo')
+        # si cierra la tarjeta sin poner correo ni código, el aviso vuelve
+        self.client.post(reverse('cerrar_primeros_pasos'), HTTP_HX_REQUEST='true')
+        self.assertContains(self.client.get(reverse('inicio')), 'Protege tu cuenta')
 
     def test_la_x_la_cierra_para_siempre(self):
         r = self.client.post(reverse('cerrar_primeros_pasos'), HTTP_HX_REQUEST='true')

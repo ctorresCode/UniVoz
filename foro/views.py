@@ -120,8 +120,8 @@ DIAS_PRIMEROS_PASOS = 30
 
 def primeros_pasos(usuario):
     """
-    Tarjeta «Primeros pasos» del tablón para cuentas nuevas: foto de carnet, seguir a 3 personas y
-    publicar el primer hilo. Cada paso se marca solo; desaparece al completarlos o al cerrarla.
+    Tarjeta «Primeros pasos» del tablón para cuentas nuevas: foto de carnet, correo (para recuperar la
+    cuenta), seguir a 3 personas y publicar el primer hilo. Cada paso se marca solo; desaparece al completarlos o al cerrarla.
     """
     if usuario.ocultar_primeros_pasos or usuario.date_joined < timezone.now() - timedelta(days=DIAS_PRIMEROS_PASOS):
         return None
@@ -133,6 +133,9 @@ def primeros_pasos(usuario):
     pasos = [
         {'clave': 'foto', 'texto': 'Pon tu foto de carnet', 'hecho': bool(usuario.avatar),
          'url': reverse('editar_perfil', kwargs={'username': usuario.username})},
+        {'clave': 'correo', 'texto': 'Añade tu correo', 'hecho': bool(usuario.email),
+         'detalle': 'Falta confirmarlo' if usuario.email_pendiente else 'Para recuperar tu cuenta',
+         'url': reverse('editar_perfil', kwargs={'username': usuario.username}) + '#id_email'},
         {'clave': 'seguir', 'texto': 'Sigue a 3 personas', 'detalle': f'{min(n_seguidos, 3)} de 3',
          'hecho': n_seguidos >= 3, 'url': reverse('explorar')},
         {'clave': 'publicar', 'texto': 'Publica tu primer hilo', 'hecho': bool(fila.get('tiene_hilo')), 'url': '#publicar'},

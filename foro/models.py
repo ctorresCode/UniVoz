@@ -277,7 +277,8 @@ class SugerenciaQuerySet(models.QuerySet):
                     Sugerencia.dislikes.through.objects.filter(sugerencia_id=OuterRef('pk'), usuarioforo_id=usuario.pk)
                 ),
             )
-        return qs
+        # Con Count(...) Django ignora el Meta.ordering: sin esto el buzón salía desordenado (la nueva, abajo).
+        return qs.order_by('-created_at', '-id')
 
 
 class Sugerencia(models.Model):

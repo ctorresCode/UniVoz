@@ -111,3 +111,19 @@ class VolverAlTablonTest(TestCase):
         self.assertNotContains(r, f'id="hilo-card-{viejos[0].id}"')
         self.assertNotContains(r, '<html')
         self.assertContains(self.client.get(reverse('inicio')), "univoz:tablon:")
+
+
+class OrdenDeIdeasTest(TestCase):
+    def test_la_idea_nueva_sale_primero(self):
+        ana = UsuarioForo.objects.create_user('ana', password='x')
+        bob = UsuarioForo.objects.create_user('bob', password='x')
+        self.client.force_login(ana)
+        vieja = Sugerencia.objects.create(usuario=bob, contenido='VIEJA')
+        vieja.likes.add(ana, bob)  # aunque la vieja tenga más apoyos y comentarios
+        RespuestaSugerencia.objects.create(sugerencia=vieja, autor=bob, contenido='x')
+        self.client.post(reverse('sugerencias'), {'contenido': 'MI IDEA NUEVA'})
+        html = self.client.get(reverse('sugerencias')).content.decode()
+        self.assertLess(html.index('MI IDEA NUEVA'), html.index('VIEJA'))
+        self.assertIn('univoz:buzon:', html)
+        carnet = self.client.get(reverse('perfil_usuario', args=['ana'])).content.decode()
+        self.assertIn('MI IDEA NUEVA', carnet)
