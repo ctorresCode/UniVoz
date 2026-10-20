@@ -138,6 +138,11 @@ class PerfilTest(BaseUsuariosTest):
         self.assertEqual(self.ana.email_pendiente, 'ana@x.com')
 
         codigo = re.search(r'(\d{6})', mail.outbox[-1].body).group(1)
+        html, tipo = mail.outbox[-1].alternatives[0]  # además del texto plano, la versión con el diseño de UniVoz
+        self.assertEqual(tipo, 'text/html')
+        self.assertIn(codigo, html)
+        self.assertIn('Confirma tu correo', html)
+        self.assertIn('img/icono-192.png', html)
         self.client.post(reverse('confirmar_email'), {'codigo': '000000' if codigo != '000000' else '111111'})
         self.ana.refresh_from_db()
         self.assertIsNone(self.ana.email)

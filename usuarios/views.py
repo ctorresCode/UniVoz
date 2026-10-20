@@ -1,7 +1,6 @@
 import logging
 from datetime import timedelta
 
-from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login, logout, update_session_auth_hash
 from django.contrib.auth.forms import PasswordChangeForm
@@ -10,7 +9,6 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
-from django.core.mail import send_mail
 from django.db import transaction
 from django.db.models import Count, Exists, F, IntegerField, OuterRef, Q, Subquery, Value
 from django.db.models.functions import Coalesce, Length
@@ -40,6 +38,7 @@ from foro.models import Hilo, Reporte, Sugerencia
 from foro.moderacion import crear_reporte
 from foro.push import avisar
 from foro import filtro_imagenes
+from usuarios.correos import enviar_codigo
 from foro.utils import MAX_LADO, MAX_LADO_AVATAR, MAX_MENSAJE, a_int, asignar_imagenes_en_paralelo, limpiar_texto, procesar_imagenes
 from usuarios.forms import (
     CodigoEmailForm,
@@ -376,15 +375,11 @@ class EditarPerfilView(LoginRequiredMixin, UpdateView):
             usuario = self.object
             codigo = usuario.generar_codigo_cambio_email(nuevo_email)
             try:
-                send_mail(
-                    subject='Confirma tu correo - UniVoz',
-                    message=(
-                        f'Tu código para confirmar este correo en UniVoz es: {codigo}\n\n'
-                        'Expira en 15 minutos. Si no fuiste tú, ignora este mensaje.'
-                    ),
-                    from_email=settings.DEFAULT_FROM_EMAIL,
-                    recipient_list=[nuevo_email],
-                    fail_silently=False,
+                enviar_codigo(
+                    nuevo_email, 'Confirma tu correo - UniVoz', 'Confirma tu correo',
+                    f'Hola, {usuario.username}. Escribe este código en UniVoz para confirmar que este correo es tuyo '
+                    'y poder recuperar tu cuenta si algún día olvidas la contraseña.',
+                    codigo, 'Si no fuiste tú, ignora este mensaje.',
                 )
             except Exception:
                 logger.exception('No se pudo enviar el correo de confirmación (usuario %s)', usuario.id)
@@ -763,15 +758,11 @@ def solicitar_reset_password(request):
                         if usuario.puede_pedir_codigo_reset():
                             codigo = usuario.generar_codigo_reset_password()
                             try:
-                                send_mail(
-                                    subject='Tu código de recuperación - UniVoz',
-                                    message=(
-                                        f'Tu código de verificación es: {codigo}\n\n'
-                                        'Expira en 15 minutos. Si no solicitaste esto, ignora este correo.'
-                                    ),
-                                    from_email=settings.DEFAULT_FROM_EMAIL,
-                                    recipient_list=[email],
-                                    fail_silently=False,
+                                enviar_codigo(
+                                    email, 'Tu código de recuperación - UniVoz', 'Recupera tu cuenta',
+                                    f'Hola, {usuario.username}. Pediste cambiar tu contraseña: escribe este código en '
+                                    'UniVoz para crear una nueva.',
+                                    codigo, 'Si no lo pediste tú, ignora este correo: tu contraseña sigue igual.',
                                 )
                             except Exception:
                                 logger.exception('No se pudo enviar el correo de reset (usuario %s)', usuario.id)

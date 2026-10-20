@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+{# Correo con código (usuarios/correos.py). Solo tablas y estilos en línea: Gmail y Outlook ignoran casi todo lo demás. #}
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<title>{{ titulo }}</title>
+</head>
+<body style="margin:0; padding:0; background-color:#f7f3ea;">
+<div style="display:none; max-height:0; overflow:hidden; mso-hide:all; font-size:1px; line-height:1px; color:#f7f3ea;">Tu código es {{ codigo }} · expira en {{ minutos }} minutos.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f7f3ea;">
+<tr><td align="center" style="padding:32px 16px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px; font-family:'Plus Jakarta Sans', 'Segoe UI', Helvetica, Arial, sans-serif; color:#0f1b3d;">
+
+    {# Marca #}
+    <tr><td style="padding:0 4px 20px;">
+      <a href="{{ sitio }}" style="text-decoration:none; color:#0f1b3d;">
+        <img src="{{ logo }}" width="40" height="40" alt="" style="display:inline-block; vertical-align:middle; border:0;">
+        <span style="display:inline-block; vertical-align:middle; margin-left:8px; font-size:26px; font-weight:800; letter-spacing:-0.5px;">Uni<span style="color:#1f5bff;">Voz</span></span>
+      </a>
+    </td></tr>
+
+    {# Tarjeta #}
+    <tr><td style="background-color:#ffffff; border:2px solid #0f1b3d; border-right-width:6px; border-bottom-width:6px; border-radius:22px; padding:28px 26px;">
+      <h1 style="margin:0; font-size:26px; line-height:1.2; font-weight:800;">{{ titulo }}</h1>
+      <p style="margin:10px 0 0; font-size:15px; line-height:1.55; font-weight:600; color:#525d7d;">{{ explicacion }}</p>
+
+      {# El código, en una nota amarilla #}
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 8px;">
+        <tr><td align="center" style="background-color:#fff3bf; border:2px solid #0f1b3d; border-right-width:5px; border-bottom-width:5px; border-radius:18px; padding:20px 12px;">
+          <div style="font-size:11px; font-weight:800; letter-spacing:2px; text-transform:uppercase; color:#525d7d;">Tu código</div>
+          <div style="margin-top:6px; font-family:'Courier New', Courier, monospace; font-size:38px; line-height:1.1; font-weight:700; letter-spacing:10px; color:#0f1b3d;">{{ codigo }}</div>
+        </td></tr>
+      </table>
+
+      <p style="margin:18px 0 0; font-size:14px; line-height:1.5; font-weight:700; color:#0f1b3d;">&#9200; Expira en {{ minutos }} minutos.</p>
+      <p style="margin:6px 0 0; font-size:14px; line-height:1.5; font-weight:600; color:#525d7d;">{{ aviso }} Nadie de UniVoz te pedirá este código.</p>
+    </td></tr>
+
+    {# Pie #}
+    <tr><td align="center" style="padding:22px 8px 0; font-size:12px; line-height:1.6; font-weight:600; color:#525d7d;">
+      Hecho por estudiantes, para estudiantes &middot; <span style="background-color:#ffd23f; color:#0f1b3d; font-weight:800; padding:1px 6px; border-radius:6px;">Hecho en RD</span><br>
+      <a href="{{ sitio }}" style="color:#1f5bff; font-weight:700; text-decoration:none;">univoz.com.do</a>
+    </td></tr>
+
+  </table>
+</td></tr>
+</table>
+</body>
+</html>
