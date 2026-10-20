@@ -110,6 +110,16 @@
             <button type="submit" class="uv-btn uv-btn-tinta">Guardar cambios</button>
         </div>
     </form>
+<script>
+// El tablón guardado para «volver donde estabas» aún tiene este hilo como era: se le avisa que cambió.
+document.currentScript.previousElementSibling.addEventListener('submit', function () {
+    try {
+        const cambios = JSON.parse(sessionStorage.getItem('univoz:tablon:cambios') || '{}');
+        cambios['hilo-card-{{ object.id }}'] = 'actualizar';
+        sessionStorage.setItem('univoz:tablon:cambios', JSON.stringify(cambios));
+    } catch (_) {}
+});
+</script>
 </div>
 
 <script>

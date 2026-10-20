@@ -17,6 +17,16 @@
             <button type="submit" class="uv-btn uv-btn-coral w-full py-3">Sí, eliminar</button>
             <a href="javascript:history.back()" class="uv-btn w-full py-3">Cancelar</a>
         </form>
+<script>
+// El tablón guardado para «volver donde estabas» aún tiene este hilo como era: se le avisa que cambió.
+document.currentScript.previousElementSibling.addEventListener('submit', function () {
+    try {
+        const cambios = JSON.parse(sessionStorage.getItem('univoz:tablon:cambios') || '{}');
+        cambios['hilo-card-{{ object.id }}'] = 'quitar';
+        sessionStorage.setItem('univoz:tablon:cambios', JSON.stringify(cambios));
+    } catch (_) {}
+});
+</script>
     </div>
 </div>
 {% endblock %}

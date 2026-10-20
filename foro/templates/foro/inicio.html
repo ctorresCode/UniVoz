@@ -180,9 +180,29 @@
             const nav = (performance.getEntriesByType('navigation')[0] || {}).type;
             let datos = null;
             try { datos = JSON.parse(sessionStorage.getItem(CLAVE) || 'null'); } catch (_) {}
+            let cambios = {};
+            try { cambios = JSON.parse(sessionStorage.getItem('univoz:tablon:cambios') || '{}'); sessionStorage.removeItem('univoz:tablon:cambios'); } catch (_) {}
             if (!datos || nav === 'reload' || Date.now() - datos.t > VIDA) return;
             lista.innerHTML = datos.html;
-            const ancla = document.getElementById(datos.ancla);
+            // Hilos que borraste o editaste mientras tanto (eliminar_hilo / editar_hilo): el borrado se quita
+            // antes de pintar (y su vecino ocupa su sitio); el editado se pide de nuevo con su texto nuevo.
+            Object.keys(cambios).forEach(function (id) {
+                const tarjeta = document.getElementById(id);
+                if (!tarjeta) return;
+                if (cambios[id] === 'quitar') {
+                    if (datos.ancla === id) {
+                        const vecina = tarjeta.nextElementSibling && tarjeta.nextElementSibling.id ? tarjeta.nextElementSibling : tarjeta.previousElementSibling;
+                        datos.ancla = vecina && vecina.id;
+                    }
+                    tarjeta.remove();
+                    return;
+                }
+                fetch('/hilo/' + id.slice(10) + '/tarjeta/', { cache: 'no-store' }).then(function (res) {
+                    if (res.status === 404) { tarjeta.remove(); return; }
+                    if (res.ok) return res.text().then(function (html) { tarjeta.outerHTML = html; if (window.htmx) htmx.process(document.getElementById(id) || lista); });
+                }).catch(function () {});
+            });
+            const ancla = datos.ancla && document.getElementById(datos.ancla);
             if (!ancla) return;
             if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
             window.scrollTo(0, ancla.getBoundingClientRect().top + window.scrollY - datos.arriba);
