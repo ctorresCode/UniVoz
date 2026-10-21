@@ -236,8 +236,15 @@ else:
     EMAIL_USE_TLS = config('EMAIL_USE_TLS', default=True, cast=bool)
     EMAIL_HOST_USER = config('EMAIL_HOST_USER', default='')
     EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD', default='')
+    EMAIL_TIMEOUT = 15  # si el servidor de correo no responde, no se queda colgada la petición
 
-DEFAULT_FROM_EMAIL = f"UniVoz <{config('EMAIL_HOST_USER', default='soporte.univoz@gmail.com')}>"
+# Remitente. Con Resend (smtp.resend.com) el usuario SMTP es literalmente «resend», así que el remitente
+# va aparte: DEFAULT_FROM_EMAIL="UniVoz <no-reply@univoz.com.do>" (dominio verificado en Resend).
+# Sin esa variable se usa la cuenta SMTP, como cuando se enviaba con Gmail.
+DEFAULT_FROM_EMAIL = config(
+    'DEFAULT_FROM_EMAIL', default=f"UniVoz <{config('EMAIL_HOST_USER', default='soporte.univoz@gmail.com')}>"
+)
+SERVER_EMAIL = DEFAULT_FROM_EMAIL
 
 if DEBUG or TESTING:
     CACHES = {

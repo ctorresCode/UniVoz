@@ -4,6 +4,7 @@ from django.conf import settings
 from django.contrib.auth.hashers import check_password, make_password
 from django.contrib.auth.models import AbstractUser, UserManager
 from django.db import models
+from django.db.models.functions import Lower
 from django.utils import timezone
 
 from usuarios.almacen import almacen_chat
@@ -89,6 +90,13 @@ class UsuarioForo(AbstractUser):
     ocultar_primeros_pasos = models.BooleanField(default=False)
 
     objects = UsuarioForoManager()
+
+    class Meta(AbstractUser.Meta):
+        constraints = [
+            # «Cubedube» y «cubedube» serían la misma persona a la vista (y para las @menciones): no se permiten
+            # dos nombres que solo cambian en mayúsculas, se cree o se edite la cuenta por donde sea.
+            models.UniqueConstraint(Lower('username'), name='username_unico_sin_mayusculas'),
+        ]
 
     def __str__(self):
         return self.username

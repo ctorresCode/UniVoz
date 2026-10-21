@@ -79,6 +79,13 @@ class EditarPerfilForm(forms.ModelForm):
             raise forms.ValidationError('Ese correo ya está en uso.')
         return email
 
+    def clean_username(self):
+        # Como en el registro: «Cubedube» ya ocupa «cubedube», «CUBEDUBE»… (cambiar tus propias mayúsculas sí se puede).
+        username = self.cleaned_data.get('username')
+        if username and UsuarioForo.objects.filter(username__iexact=username).exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError('Ese nombre de usuario ya está en uso.')
+        return username
+
     def email_cambiado(self):
         return self.cleaned_data.get('email') != normalizar_email(self.instance.email)
 

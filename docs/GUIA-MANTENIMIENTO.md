@@ -21,7 +21,7 @@ No contiene contraseñas ni la dirección secreta del panel: esas viven solo en 
 1. **Dependes de tu crédito de estudiante** en Heroku: vence en **septiembre de 2028** (sección 7).
 2. **Solo hay un admin (tú).** Si pierdes el acceso a tu cuenta o a tu correo, nadie puede administrar UniVoz. Ver sección 5.
 3. **Las fotos no tienen copia de seguridad.** La base de datos sí. Cloudflare R2 es muy fiable, pero si alguien borra el almacén, las fotos se pierden.
-4. **El correo sale de Gmail** (~500 correos al día como máximo). Sobra hoy; con miles de usuarios no.
+4. **El correo sale por Resend** desde no-reply@univoz.com.do (plan gratis: 100 correos al día y 3.000 al mes). Sobra hoy; con miles de usuarios habrá que pasar a su plan de pago.
 
 ---
 
@@ -69,7 +69,7 @@ No contiene contraseñas ni la dirección secreta del panel: esas viven solo en 
 | Tiempos de respuesta > 500 ms de forma constante | El servidor no da abasto | Momento de crecer (sección 7) |
 | Base de datos > 800 MB (de 1 GB) | Se va a llenar | Subir el plan de Postgres (essential-1) |
 | Fotos en R2 > 8 GB (de 10 GB gratis) | Se acaba el espacio gratis | Limpiar huérfanas o asumir el costo (centavos por GB) |
-| Gente dice que no le llega el código por correo | Límite diario de Gmail | Pasar a un servicio de correo profesional (Brevo, Resend…) |
+| Gente dice que no le llega el código por correo | Límite diario de Resend (100/día gratis) o el correo cayó en spam | Mira en resend.com → Emails si salió y si rebotó; si se llega al límite, su plan de pago |
 | Muchos reportes de la misma cuenta | Alguien problemático | Suspender desde Moderación |
 | El filtro bloquea fotos normales (o deja pasar malas) | Umbrales del filtro | Ajustar `UMBRAL_BLOQUEO` / `UMBRAL_REVISION` en `foro/filtro_imagenes.py` |
 
@@ -141,7 +141,7 @@ Además:
 - Base de datos Postgres essential-0: ~5 USD
 - Redis (Heroku Key-Value Store Mini, desde el 18-oct-2026): ~3 USD — caché, sesiones, límites anti-spam,
   tiempo real y websockets
-- Gratis: Heroku Scheduler, Cloudflare (DNS, fotos hasta 10 GB), Sentry, UptimeRobot, Gmail
+- Gratis: Heroku Scheduler, Cloudflare (DNS, fotos hasta 10 GB), Sentry, UptimeRobot, Gmail, Resend (correos)
 
 **El crédito (visto el 17-oct-2026 en Heroku → Account settings → Billing):** 312 USD en total = 13 USD al mes
 durante 24 meses, de octubre de 2026 a septiembre de 2028. Lo que no se usa en un mes se pierde.
@@ -156,7 +156,7 @@ durante 24 meses, de octubre de 2026 a septiembre de 2028. Lo que no se usa en u
 |---|---|---|
 | Segundo servidor web | +7 USD/mes | El doble de capacidad y no se cae todo si falla uno |
 | Postgres essential-1 | +4 USD/mes | 10 GB de base de datos |
-| Correo profesional | 0–15 USD/mes | Miles de correos al día |
+| Resend de pago | 20 USD/mes | 50.000 correos al mes, sin límite diario |
 
 Crecer es un cambio de configuración, no reescribir UniVoz: el código ya está preparado.
 

@@ -95,3 +95,46 @@ class TiposDeFotoTest(TestCase):
         fuente = get_template('usuarios/codigo_recuperacion.html').template.source
         self.assertIn('whitespace-nowrap', fuente)
         self.assertNotIn('break-all', fuente)
+
+
+class NombreSinMayusculasTest(TestCase):
+    """«Cubedube» y «cubedube» no pueden ser dos cuentas (feedback de seguridad, oct-2026)."""
+
+    def setUp(self):
+        cache.clear()
+        self.original = UsuarioForo.objects.create_user('Cubedube', password='x')
+        self.yo = UsuarioForo.objects.create_user('otro', password='x')
+        self.client.force_login(self.yo)
+
+    def editar(self, nombre):
+        return self.client.post(reverse('editar_perfil', args=[self.yo.username]), {'username': nombre, 'descripcion': '', 'email': ''})
+
+    def test_editar_no_deja_copiar_otro_nombre_con_otras_mayusculas(self):
+        for nombre in ('cubedube', 'CUBEDUBE', 'CubeDube'):
+            self.assertContains(self.editar(nombre), 'Ese nombre de usuario ya está en uso.')
+        self.yo.refresh_from_db()
+        self.assertEqual(self.yo.username, 'otro')
+
+    def test_cambiar_tus_propias_mayusculas_si(self):
+        self.editar('OTRO')
+        self.yo.refresh_from_db()
+        self.assertEqual(self.yo.username, 'OTRO')
+
+    def test_la_base_de_datos_tampoco_lo_permite(self):
+        from django.db import IntegrityError, transaction
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            UsuarioForo.objects.create_user('cubeDUBE', password='x')
+
+    def test_la_migracion_renombra_los_repetidos_que_ya_existian(self):
+        import importlib
+        from django.apps import apps
+        from django.db import connection
+        migracion = importlib.import_module('usuarios.migrations.0025_username_unico_sin_mayusculas')
+        with connection.cursor() as c:  # quitar la regla un momento (la prueba se deshace al terminar)
+            c.execute('DROP INDEX username_unico_sin_mayusculas')
+        UsuarioForo.objects.create_user('cubedube', password='x')   # como el que había en producción
+        UsuarioForo.objects.create_user('CUBEDUBE', password='x')
+        UsuarioForo.objects.create_user('cubedube2', password='x')  # ese nombre ya está: le toca el 3
+        migracion.renombrar_repetidos(apps, None)
+        nombres = set(UsuarioForo.objects.values_list('username', flat=True))
+        self.assertEqual(nombres, {'Cubedube', 'otro', 'cubedube3', 'CUBEDUBE4', 'cubedube2'})
