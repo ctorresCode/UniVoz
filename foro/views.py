@@ -142,6 +142,10 @@ def primeros_pasos(usuario):
     ]
     hechos = sum(p['hecho'] for p in pasos)
     if hechos == len(pasos):
+        # Completada queda cerrada para siempre: si luego borras tu primer hilo (o dejas de seguir a
+        # alguien) no vuelve a salir.
+        UsuarioForo.objects.filter(pk=usuario.pk).update(ocultar_primeros_pasos=True)
+        usuario.ocultar_primeros_pasos = True
         return None
     return {'pasos': pasos, 'hechos': hechos, 'total': len(pasos)}
 
@@ -263,6 +267,7 @@ class InicioView(LoginRequiredMixin, TemplateView):
 
         consumir_cuota(request, 'hilos')
         filtro_imagenes.pedir_revision(imagenes or [], request.user, hilo=nuevo_hilo)
+        primeros_pasos(request.user)  # si era el último paso, la tarjeta queda cerrada para siempre
 
         if es_htmx(request):
             nuevo_hilo.conteo_respuestas = 0

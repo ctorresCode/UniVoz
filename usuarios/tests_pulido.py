@@ -36,6 +36,18 @@ class PrimerosPasosTest(TestCase):
         UsuarioForo.objects.filter(pk=self.nuevo.pk).update(email='nuevo@ejemplo.com')
         self.assertIsNone(self.pasos())               # todo hecho: ya no sale
 
+    def test_completada_no_vuelve_aunque_borres_el_hilo(self):
+        UsuarioForo.objects.filter(pk=self.nuevo.pk).update(avatar='avatars/x.webp', email='nuevo@ejemplo.com')
+        self.nuevo.seguidos.add(*self.otros)
+        self.assertEqual(self.pasos()['hechos'], 3)            # solo falta publicar
+        self.client.post(reverse('inicio'), {'contenido': 'Mi primer hilo'}, HTTP_HX_REQUEST='true')
+        hilo = Hilo.objects.get(autor=self.nuevo)
+        self.client.post(reverse('eliminar_hilo', args=[hilo.public_id]))  # lo publica y lo borra enseguida
+        self.assertFalse(Hilo.objects.filter(autor=self.nuevo).exists())
+        self.assertIsNone(self.pasos())                         # no vuelve a salir
+        self.nuevo.seguidos.clear()                             # ni aunque deje de seguir a todos
+        self.assertIsNone(self.pasos())
+
     def test_el_paso_del_correo_reemplaza_el_aviso_rojo(self):
         html = self.client.get(reverse('inicio')).content.decode()
         self.assertIn('Añade tu correo', html)
