@@ -108,6 +108,14 @@ html[data-tema="oscuro"] {
   100% { transform: translateY(0) scale(1); box-shadow: 0 0 0 0 rgb(255 210 63 / 0); }
 }
 
+/* iPhone/iPad: Safari hace zoom al tocar un campo con letra de menos de 16 px (el chat «se pegaba al
+   borde» y había que reajustar con los dedos). Solo en Safari de iOS (-webkit-touch-callout solo existe
+   ahí): en Android y en PC los campos se quedan como están. */
+@supports (-webkit-touch-callout: none) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="hidden"]),
+  textarea, select { font-size: 16px !important; }
+}
+
 @layer base {
   ::selection { background: var(--color-sol); color: var(--color-tinta); }
   :focus-visible { outline: 3px solid var(--color-azul); outline-offset: 2px; }
