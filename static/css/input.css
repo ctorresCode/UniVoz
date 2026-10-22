@@ -159,6 +159,8 @@ html[data-tema="oscuro"] {
   .uv-accion-like:hover { background: var(--color-coral-claro); color: var(--color-coral); border-color: var(--color-coral); }
   .uv-accion-like.activo { background: var(--color-coral-claro); color: var(--color-coral); border-color: var(--color-coral); }
   .uv-accion-like.activo svg { animation: uv-latido .35s ease; }
+  /* Lista de chats: mantener presionado abre Bloquear/Denunciar (no la vista previa del enlace del celular) */
+  .uv-chat-fila { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
   /* Celulares muy estrechos (320 px): me gusta, comentarios, envíos y compartir caben en una fila */
   @media (max-width: 359px) { .uv-accion { padding: .4rem .5rem; gap: .3rem; } }
 

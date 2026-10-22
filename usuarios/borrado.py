@@ -1,5 +1,5 @@
 """
-Eliminar una cuenta y todos sus datos (lo pide la persona desde Cuenta → Seguridad).
+Eliminar una cuenta y todos sus datos (lo pide la persona desde el menú → Configuración).
 
 Se borran su perfil, sus hilos, comentarios, ideas y respuestas (con sus fotos: foro/archivos.py
 borra los archivos al eliminar las filas), sus mensajes, stickers, votos, likes, notificaciones y

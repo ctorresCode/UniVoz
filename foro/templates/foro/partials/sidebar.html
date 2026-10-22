@@ -48,13 +48,9 @@
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2"/></svg>
                         Mi carnet
                     </a>
-                    <a href="{% url 'editar_perfil' %}" role="menuitem" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold hover:bg-papel">
-                        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
-                        Editar perfil
-                    </a>
                     <a href="{% url 'seguridad' %}" role="menuitem" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold hover:bg-papel">
-                        {% icono 'candado' 'h-4 w-4' %}
-                        Seguridad
+                        {% icono 'ajustes' 'h-4 w-4' %}
+                        Configuración
                         {% if not request.user.email and not request.user.tiene_codigo_recuperacion %}<span class="ml-auto h-2.5 w-2.5 rounded-full border-2 border-tinta bg-coral" aria-label="Necesita atención"></span>{% endif %}
                     </a>
                     {% if request.user.puede_moderar %}
@@ -75,10 +71,6 @@
                         Panel de administración
                     </a>
                     {% endif %}
-                    <a href="{% url 'sugerencias' %}" role="menuitem" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold hover:bg-papel md:hidden">
-                        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
-                        Buzón de ideas
-                    </a>
                     <a href="https://ko-fi.com/cubedube" target="_blank" rel="noopener noreferrer" role="menuitem" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold hover:bg-papel">
                         <svg class="h-4 w-4 text-coral" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.2 0 3.6 1.2 4.3 2.4.7-1.2 2.1-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>
                         Apoyar UniVoz

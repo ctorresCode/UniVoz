@@ -1,11 +1,23 @@
 {% extends 'foro/app_base.html' %}
 {% load univoz %}
-{% block title %} Seguridad · UniVoz {% endblock %}
+{% block title %} Configuración · UniVoz {% endblock %}
 
 {% block app %}
 <div class="mx-auto max-w-2xl">
     {% url 'perfil_usuario' request.user.username as url_perfil %}
-    {% include 'foro/partials/volver.html' with url=url_perfil texto="Mi carnet" titulo="Seguridad" subtitulo="Protege tu cuenta y tu forma de recuperarla" %}
+    {% include 'foro/partials/volver.html' with url=url_perfil texto="Mi carnet" titulo="Configuración" subtitulo="Tu perfil, tu privacidad y cómo recuperar tu cuenta" %}
+
+    {# ---------- Perfil ---------- #}
+    <a href="{% url 'editar_perfil' %}" class="uv-card uv-card-hover mb-6 flex items-center gap-4 p-5">
+        <span class="uv-avatar h-14 w-14 flex-shrink-0 text-xl">
+            {% if request.user.avatar %}<img src="{{ request.user.avatar.url }}" alt="">{% else %}{{ request.user.username|inicial }}{% endif %}
+        </span>
+        <span class="min-w-0 flex-1">
+            <span class="uv-titulo block text-xl">Editar perfil</span>
+            <span class="block text-sm font-semibold text-tinta-suave">Foto, portada, nombre de usuario, descripción y correo</span>
+        </span>
+        {% icono 'flecha' 'h-5 w-5 flex-shrink-0' %}
+    </a>
 
     {# ---------- Formas de recuperar la cuenta ---------- #}
     <section class="grid gap-4 sm:grid-cols-2">

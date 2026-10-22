@@ -1065,6 +1065,51 @@ def reportar_usuario(request, username):
     return JsonResponse({'ok': True, 'mensaje': 'Gracias por tu reporte. Lo revisaremos pronto.'})
 
 
+MAX_MB_PRUEBA = 8
+
+
+@login_required
+@require_POST
+@limite_reportes
+def denunciar_usuario(request, username):
+    """
+    Denunciar a alguien desde la lista de chats (mantener presionado o «⋯»): motivo, explicación larga
+    y hasta 6 fotos de prueba que solo ve el equipo (foro/moderacion.py crear_denuncia). Opcionalmente
+    lo bloquea a la vez.
+    """
+    from foro.moderacion import MAX_PRUEBAS, crear_denuncia
+    from foro.utils import limpiar_imagen, validar_imagen
+    if getattr(request, 'limited', False):
+        return JsonResponse({'error': MSG_MUCHOS_REPORTES}, status=429)
+    otro = get_object_or_404(UsuarioForo, username=username)
+    if otro == request.user:
+        return JsonResponse({'error': 'No puedes denunciarte a ti mismo.'}, status=400)
+    archivos = request.FILES.getlist('prueba')
+    if len(archivos) > MAX_PRUEBAS:
+        return JsonResponse({'error': f'Puedes adjuntar {MAX_PRUEBAS} fotos como máximo.'}, status=400)
+    pruebas = []
+    for archivo in archivos:
+        error = validar_imagen(archivo, max_mb=MAX_MB_PRUEBA)
+        if error:
+            return JsonResponse({'error': error}, status=400)
+        try:
+            # Sin el filtro de contenido sexual: una captura de acoso puede ser justo eso, y es la prueba.
+            pruebas.append(limpiar_imagen(archivo))
+        except Exception:
+            logger.exception('No se pudo procesar una prueba de denuncia')
+            return JsonResponse({'error': 'No se pudo procesar una de las fotos. Prueba con otra.'}, status=400)
+    try:
+        crear_denuncia(request, otro, pruebas)
+    except Exception:
+        logger.exception('No se pudo guardar la denuncia (usuario %s)', request.user.id)
+        return JsonResponse({'error': 'No se pudo enviar la denuncia. Intenta de nuevo.'}, status=500)
+    mensaje = 'Gracias por tu denuncia. El equipo la revisará pronto.'
+    if request.POST.get('bloquear') == '1':
+        bloquear(request.user, otro)
+        mensaje = f'Denuncia enviada y bloqueaste a {otro.username}.'
+    return JsonResponse({'ok': True, 'mensaje': mensaje, 'bloqueado': request.POST.get('bloquear') == '1'})
+
+
 def datos_sticker(sticker):
     return {'id': sticker.pk, 'url': sticker.imagen.url, 'quitar': reverse('quitar_sticker', args=[sticker.pk])}
 

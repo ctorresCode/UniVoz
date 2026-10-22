@@ -1,24 +1,34 @@
 {% load univoz %}
 {# Lista de chats (página de mensajes y /mensajes/<usuario>/nuevos/, que la refresca en vivo). #}
+{# Mantener presionado un chat (celular) o su botón «⋯» (PC) abre Bloquear / Denunciar (static/js/chat_opciones.js). #}
 {% for amigo in amigos %}
-    <a href="{% url 'chat_usuario' amigo.username %}" data-chat-nombre="{{ amigo.username|lower }}"
-       class="mb-1 flex items-center gap-3 rounded-2xl border-2 p-2.5 transition-colors {% if chat_activo.username == amigo.username %}border-tinta bg-azul-claro{% else %}border-transparent hover:border-tinta hover:bg-papel{% endif %}">
-        <span class="relative">
-            <span class="uv-avatar h-12 w-12 text-lg">
-                {% if amigo.avatar %}<img loading="lazy" decoding="async" src="{{ amigo.avatar.url }}" alt="">{% else %}{{ amigo.username|inicial }}{% endif %}
+    <div data-chat-nombre="{{ amigo.username|lower }}" data-chat-usuario="{{ amigo.username }}"
+         data-chat-avatar="{% if amigo.avatar %}{{ amigo.avatar.url }}{% endif %}"
+         data-chat-bloquear="{% url 'bloquear_usuario' amigo.username %}" data-chat-denunciar="{% url 'denunciar_usuario' amigo.username %}"
+         class="uv-chat-fila group mb-1 flex items-center rounded-2xl border-2 transition-colors {% if chat_activo.username == amigo.username %}border-tinta bg-azul-claro{% else %}border-transparent hover:border-tinta hover:bg-papel{% endif %}">
+        <a href="{% url 'chat_usuario' amigo.username %}" class="flex min-w-0 flex-1 items-center gap-3 p-2.5">
+            <span class="relative flex-shrink-0">
+                <span class="uv-avatar h-12 w-12 text-lg">
+                    {% if amigo.avatar %}<img loading="lazy" decoding="async" src="{{ amigo.avatar.url }}" alt="">{% else %}{{ amigo.username|inicial }}{% endif %}
+                </span>
+                <span class="uv-en-linea{% if not amigo.en_linea %} hidden{% endif %}" data-en-linea="{{ amigo.username }}" title="En línea"><span class="sr-only">En línea</span></span>
+                {% if amigo.mensajes_sin_leer > 0 %}
+                    <span class="uv-contador">{{ amigo.mensajes_sin_leer }}</span>
+                {% endif %}
             </span>
-            <span class="uv-en-linea{% if not amigo.en_linea %} hidden{% endif %}" data-en-linea="{{ amigo.username }}" title="En línea"><span class="sr-only">En línea</span></span>
-            {% if amigo.mensajes_sin_leer > 0 %}
-                <span class="uv-contador">{{ amigo.mensajes_sin_leer }}</span>
-            {% endif %}
-        </span>
-        <span class="min-w-0">
-            <span class="block truncate font-extrabold">{{ amigo.username }}</span>
-            <span class="block truncate text-xs font-semibold {% if amigo.mensajes_sin_leer > 0 %}text-azul{% else %}text-tinta-suave{% endif %}">
-                {% if amigo.mensajes_sin_leer > 0 %}Mensajes nuevos{% else %}@{{ amigo.username|lower }}{% endif %}
+            <span class="min-w-0">
+                <span class="block truncate font-extrabold">{{ amigo.username }}</span>
+                <span class="block truncate text-xs font-semibold {% if amigo.mensajes_sin_leer > 0 %}text-azul{% else %}text-tinta-suave{% endif %}">
+                    {% if amigo.mensajes_sin_leer > 0 %}Mensajes nuevos{% else %}@{{ amigo.username|lower }}{% endif %}
+                </span>
             </span>
-        </span>
-    </a>
+        </a>
+        <button type="button" data-chat-opciones
+                class="mr-2 hidden h-9 w-9 flex-shrink-0 cursor-pointer place-items-center rounded-xl text-tinta-suave transition-colors hover:bg-superficie hover:text-tinta md:grid"
+                aria-label="Opciones del chat con {{ amigo.username }}" title="Bloquear o denunciar">
+            {% icono 'puntos' 'h-5 w-5' %}
+        </button>
+    </div>
 {% empty %}
     <div class="px-4 py-10 text-center">
         <span class="uv-icono-sticker bg-menta-claro">{% icono 'amigos' %}</span>

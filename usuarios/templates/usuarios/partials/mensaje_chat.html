@@ -65,10 +65,6 @@ que solo envía los mensajes nuevos.
                 </button>
                 {% if msj.editado %}<span class="text-[10px] font-semibold italic text-tinta-suave">editado</span>{% endif %}
                 <span class="text-[10px] font-bold text-tinta-suave">{{ msj.fecha_envio|time:"g:i A" }}</span>
-                <button type="button" data-reportar="{% url 'reportar_mensaje' msj.id %}" data-reportar-titulo="Reportar mensaje de {{ msj.remitente.username }}"
-                        class="-m-1 ml-0 cursor-pointer rounded-md p-1.5 text-tinta-suave/50 hover:text-coral" title="Reportar mensaje" aria-label="Reportar mensaje">
-                    {% icono 'bandera' 'h-3.5 w-3.5' %}
-                </button>
             </div>
         </div>
     </div>

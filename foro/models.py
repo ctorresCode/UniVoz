@@ -7,6 +7,7 @@ from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 from usuarios.bloqueos import ids_bloqueo
+from usuarios.almacen import almacen_chat
 from usuarios.models import Mensaje, Universidad
 
 
@@ -387,7 +388,7 @@ class Reporte(models.Model):
 
     tipo = models.CharField(max_length=12, choices=TIPOS)
     motivo = models.CharField(max_length=15, choices=MOTIVOS, default='otro')
-    detalle = models.CharField(max_length=500, blank=True, default='')
+    detalle = models.CharField(max_length=3000, blank=True, default='')  # las denuncias desde el chat admiten texto largo
     # Vacío = reporte automático del filtro de imágenes (foro/filtro_imagenes.py).
     reportante = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, null=True, blank=True, related_name='reportes_enviados'
@@ -422,6 +423,22 @@ class Reporte(models.Model):
 
     def __str__(self):
         return f'{self.get_tipo_display()} de {self.reportado} ({self.get_motivo_display()})'
+
+
+class PruebaReporte(models.Model):
+    """
+    Foto que adjunta quien denuncia a alguien desde el chat (capturas de acoso, amenazas…). Va al
+    bucket PRIVADO: solo la ve el equipo de moderación, con enlaces firmados que caducan.
+    """
+    reporte = models.ForeignKey(Reporte, on_delete=models.CASCADE, related_name='pruebas')
+    imagen = models.ImageField(upload_to='pruebas_reportes/', storage=almacen_chat)
+    fecha = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['id']
+
+    def __str__(self):
+        return f'Prueba del reporte {self.reporte_id}'
 
 
 class ActividadDiaria(models.Model):

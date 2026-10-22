@@ -2,7 +2,7 @@ from django.core.cache import cache
 from django.db.models.signals import m2m_changed, post_delete, post_save, pre_delete, pre_save
 from django.dispatch import receiver
 
-from foro.models import AvisoGlobal, Hilo, Notificacion, Respuesta, RespuestaSugerencia, Sugerencia
+from foro.models import AvisoGlobal, Hilo, Notificacion, PruebaReporte, Respuesta, RespuestaSugerencia, Sugerencia
 from foro.notificaciones import avisar_en_vivo, grupo_usuario, notificar, retirar_notificacion
 from foro.push import avisar_notificacion
 from usuarios.bloqueos import hay_bloqueo
@@ -72,6 +72,16 @@ def notificar_nuevo_seguidor(sender, instance, action, pk_set, reverse, **kwargs
     elif action == 'post_remove':
         for destinatario in _usuarios(pk_set):
             retirar_notificacion(destinatario, Notificacion.TIPO_SEGUIDOR, [instance.pk], hilo=None)
+
+
+@receiver(post_delete, sender=PruebaReporte, dispatch_uid='borrar_archivo_de_prueba')
+def borrar_archivo_de_prueba(sender, instance, **kwargs):
+    """La foto de prueba de una denuncia se borra del bucket privado junto con su fila."""
+    if instance.imagen:
+        try:
+            instance.imagen.delete(save=False)
+        except Exception:  # un archivo que ya no está no debe impedir borrar
+            pass
 
 
 @receiver([post_save, post_delete], sender=AvisoGlobal)

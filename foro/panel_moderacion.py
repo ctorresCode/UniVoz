@@ -81,6 +81,15 @@ def _imagenes(reporte):
     return []
 
 
+def _pruebas(reportes):
+    """Fotos de prueba que adjuntaron quienes denunciaron (bucket privado: enlaces firmados)."""
+    try:
+        return [p.imagen.url for r in reportes for p in r.pruebas.all()]
+    except Exception:
+        logger.exception('No se pudieron leer las pruebas del caso')
+        return []
+
+
 def _enlace(reporte):
     if reporte.hilo and reporte.hilo.activo:
         return reverse('detalle_hilo', args=[reporte.hilo.public_id])
@@ -111,6 +120,7 @@ def casos_pendientes():
     reportes = (
         Reporte.objects.filter(estado=Reporte.PENDIENTE)
         .select_related('reportado', 'reportante', 'hilo', 'respuesta', 'respuesta__hilo', 'mensaje', 'mensaje__sticker')
+        .prefetch_related('pruebas')
         .order_by('-fecha')[:MAX_PENDIENTES]
     )
     casos = {}
@@ -135,6 +145,7 @@ def casos_pendientes():
             'automatico': any(r.reportante_id is None for r in grupo),
             'detalles': list(dict.fromkeys(r.detalle for r in grupo if r.detalle))[:5],
             'imagenes': _imagenes(ultimo),
+            'pruebas': _pruebas(grupo),
             'enlace': _enlace(ultimo),
             'oculto': _oculto(ultimo),
             'se_puede_ocultar': bool(ultimo.hilo or ultimo.respuesta) and not _oculto(ultimo),

@@ -53,9 +53,6 @@
                 <button type="button" data-msj-accion="eliminar" class="flex flex-col items-center rounded-xl px-2.5 py-1.5 text-[10px] font-extrabold hover:bg-white/15" title="Eliminar">
                     <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M9 7V4h6v3"/></svg>Eliminar
                 </button>
-                <button type="button" data-msj-accion="reportar" class="flex flex-col items-center rounded-xl px-2.5 py-1.5 text-[10px] font-extrabold hover:bg-white/15" title="Reportar">
-                    {% icono 'bandera' 'h-5 w-5' %}Reportar
-                </button>
             </div>
             <div id="chat-cabecera" class="z-10 flex items-center gap-3 border-b-2 border-tinta bg-superficie px-4 py-3">
                 <a href="{% url 'bandeja_mensajes' %}" class="uv-btn-icono h-9 w-9 md:hidden" aria-label="Volver a mensajes">
@@ -220,6 +217,10 @@
         {% endif %}
     </section>
 </div>
+
+{# Bloquear / Denunciar desde la lista de chats: en la bandeja y con un chat abierto #}
+{% include 'usuarios/partials/dialogos_chat.html' %}
+<script defer src="{% static 'js/chat_opciones.js' %}"></script>
 
 {% if chat_activo %}
 <script defer src="{% static 'js/editor-fotos.js' %}"></script>
@@ -654,7 +655,7 @@
             seleccionado = fila;
             fila.classList.add('uv-msj-seleccionado');
             var d = fila.dataset;
-            var mostrar = { responder: true, copiar: !!d.texto, editar: !!d.editar, eliminar: !!d.eliminar, reportar: !d.propio && !!fila.querySelector('[data-reportar]') };
+            var mostrar = { responder: true, copiar: !!d.texto, editar: !!d.editar, eliminar: !!d.eliminar };
             barra.querySelectorAll('[data-msj-accion]').forEach(function (b) {
                 if (b.dataset.msjAccion in mostrar) b.classList.toggle('hidden', !mostrar[b.dataset.msjAccion]);
             });
@@ -743,10 +744,6 @@
                         if (editando === d.editar) cancelarEdicion();
                         await recargarConversacion();
                     } catch (error) { mostrarToast(error.message, 'error'); }
-                    break;
-                case 'reportar':
-                    var reportar = fila.querySelector('[data-reportar]');
-                    if (reportar) reportar.click();
                     break;
             }
         });
