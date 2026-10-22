@@ -2,7 +2,7 @@ from django.urls import path
 from foro.vivo import vivo
 from foro.panel_moderacion import moderacion, moderar_reporte
 from foro.estadisticas import estadisticas
-from foro.views import estado_tiempo_real, EditarHilos, EliminarHilos, eliminar_respuesta, reportar_hilo, reportar_respuesta, InicioView, Like_respuesta, SugerenciasCreateView, boton_like, detalle_respuesta, detalle_respuesta_sugerencia, detalle_sugerencia, detalleHilo, editar_sugerencia, eliminar_sugerencia, explorar_usuarios, interaccion_sugerencia, like_respuesta_sugerencia, marcar_aviso_visto, notificaciones, obtener_tarjeta_hilo, obtener_tarjeta_respuesta, obtener_tarjeta_respuesta_sugerencia, obtener_tarjeta_sugerencia, votar_encuesta, ver_encuesta
+from foro.views import estado_tiempo_real, EditarHilos, EliminarHilos, eliminar_respuesta, reportar_hilo, reportar_respuesta, InicioView, Like_respuesta, SugerenciasCreateView, boton_like, detalle_respuesta, detalle_respuesta_sugerencia, detalle_sugerencia, detalleHilo, editar_sugerencia, eliminar_sugerencia, explorar_usuarios, interaccion_sugerencia, like_respuesta_sugerencia, marcar_aviso_visto, notificaciones, obtener_tarjeta_hilo, guerra_de_campus, obtener_tarjeta_respuesta, obtener_tarjeta_respuesta_sugerencia, obtener_tarjeta_sugerencia, votar_encuesta, ver_encuesta
 
 urlpatterns = [
     path('', InicioView.as_view(), name='inicio'),
@@ -37,6 +37,7 @@ urlpatterns = [
 
     #obtener hilo
     path('hilo/<int:hilo_id>/tarjeta/', obtener_tarjeta_hilo, name='obtener_tarjeta_hilo'),
+    path('guerra-de-campus/', guerra_de_campus, name='guerra_de_campus'),
 
     #obtener respuesta
     path('respuesta/<int:respuesta_id>/tarjeta/', obtener_tarjeta_respuesta, name='obtener_tarjeta_respuesta'),

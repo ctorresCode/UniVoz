@@ -1,5 +1,6 @@
 from django.core.cache import cache
 from django.db.models.signals import m2m_changed, post_delete, post_save, pre_delete, pre_save
+from django.db.models import Count
 from django.dispatch import receiver
 
 from foro.models import AvisoGlobal, Hilo, Notificacion, PruebaReporte, Respuesta, RespuestaSugerencia, Sugerencia
@@ -167,3 +168,43 @@ def mencionar_en_respuesta_sugerencia(sender, instance, created, **kwargs):
         ya_avisado = instance.respuesta_padre.autor_id if instance.respuesta_padre_id else instance.sugerencia.usuario_id
         notificar_menciones(instance.autor, instance.contenido, excluir=[ya_avisado],
                             sugerencia=instance.sugerencia, respuesta_sugerencia=instance)
+
+
+# ---------- Guerra de Campus (foro/guerra.py): likes de la semana ----------
+
+def _contar_likes_campus(modelo):
+    def receptor(sender, instance, action, pk_set, reverse, **kwargs):
+        if action not in ('post_add', 'post_remove') or not pk_set:
+            return
+        from foro.guerra import contar_likes
+        signo = 1 if action == 'post_add' else -1
+        if not reverse:  # hilo.likes.add(usuarios…): todos a su autor
+            if instance.autor_id is None:
+                return
+            for usuario_id in pk_set - {instance.autor_id}:  # darte like a ti mismo no suma
+                contar_likes(usuario_id, instance.autor_id, signo)
+        else:            # usuario.hilos_likes.add(hilos…): a cada autor lo suyo
+            autores = (modelo.objects.filter(pk__in=pk_set, autor__isnull=False).exclude(autor_id=instance.pk)
+                       .values('autor_id').annotate(n=Count('id')).values_list('autor_id', 'n'))
+            for autor_id, n in autores:
+                contar_likes(instance.pk, autor_id, signo * n)
+    return receptor
+
+
+_RECEPTORES_CAMPUS = [_contar_likes_campus(Hilo), _contar_likes_campus(Respuesta)]
+m2m_changed.connect(_RECEPTORES_CAMPUS[0], sender=Hilo.likes.through, dispatch_uid='guerra_likes_hilo')
+m2m_changed.connect(_RECEPTORES_CAMPUS[1], sender=Respuesta.likes.through, dispatch_uid='guerra_likes_respuesta')
+
+
+def _guerra_cambio(sender, **kwargs):
+    """Un hilo, comentario o voto nuevo (o borrado): el marcador de la Guerra de Campus se recalcula ya."""
+    from django.db import transaction
+
+    from foro.guerra import invalidar
+    transaction.on_commit(invalidar)
+
+
+from foro.models import VotoEncuesta  # noqa: E402
+for _modelo in (Hilo, Respuesta, VotoEncuesta):
+    post_save.connect(_guerra_cambio, sender=_modelo, dispatch_uid=f'guerra_save_{_modelo.__name__}')
+    post_delete.connect(_guerra_cambio, sender=_modelo, dispatch_uid=f'guerra_del_{_modelo.__name__}')

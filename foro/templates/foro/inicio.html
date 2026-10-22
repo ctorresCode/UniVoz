@@ -38,7 +38,7 @@
         <p class="-mt-1 mb-3 hidden px-2 text-sm font-bold text-tinta-suave" data-buscar-uni-nada>Ninguna universidad coincide. Prueba con su sigla, por ejemplo INTEC.</p>
 
         {# Stickers de universidades: filtro del tablón #}
-        {% cache 86400 universidades_carrusel2 busqueda_actual uni_actual %}
+        {% cache 86400 universidades_carrusel3 busqueda_actual uni_actual guerra.campeona_id %}
         <div class="mb-5 flex items-start gap-2" data-carrusel>
             <button type="button" data-carrusel-izq aria-label="Ver universidades anteriores"
                     class="uv-btn-icono mt-1 hidden h-9 w-9 flex-shrink-0 md:inline-flex">
@@ -50,7 +50,7 @@
                 <a href="?q={{ busqueda_actual }}" role="listitem" class="uv-pastilla {% if not uni_actual %}activo{% endif %}">{% icono 'mundo' 'h-4 w-4' %} Todo el campus</a>
                 {% for uni in universidades %}
                     <a href="?uni={{ uni.id }}&q={{ busqueda_actual }}" role="listitem" data-buscar="{{ uni|buscar_uni }}" class="uv-pastilla {% if uni_actual == uni.id %}activo{% endif %}">
-                        <span class="h-3.5 w-3.5 rounded-full border-[1.5px] border-tinta {{ uni|uni_color }}"></span>{{ uni.nombre }}
+                        <span class="h-3.5 w-3.5 rounded-full border-[1.5px] border-tinta {{ uni|uni_color }}"></span>{{ uni.nombre }}{% if uni.pk == guerra.campeona_id %}{% corona 'h-4 w-4' %}{% endif %}
                     </a>
                 {% endfor %}
             </div>
@@ -65,6 +65,10 @@
             </button>
         </div>
         {% endcache %}
+
+        {% include 'foro/partials/guerra_campus.html' %}
+        {# Si la minimizó antes, se aplica ya (antes de pintar: sin salto) #}
+        <script>try { if (localStorage.getItem('univoz:guerra-mini') === '1') document.getElementById('guerra-campus').classList.add('uv-guerra-mini'); } catch (e) {}</script>
 
         {% if primeros_pasos %}{% include 'foro/partials/primeros_pasos.html' %}{% endif %}
 
@@ -768,6 +772,63 @@ document.addEventListener('DOMContentLoaded', function () {
         tarjeta.querySelector('[data-pasos-barra]').style.width = (100 * hechos / total) + '%';
         if (hechos === total) setTimeout(function () { tarjeta.remove(); }, 1500);
     });
+})();
+</script>
+<script>
+// Guerra de Campus en vivo: cuando alguien publica, comenta, da like o vota, el marcador se vuelve a
+// pedir (/guerra-de-campus/, foro/guerra.py) y la universidad que sumó «salta» con un brillo.
+(function () {
+    // Minimizar / ver el podio: cada persona decide y el navegador lo recuerda
+    const CLAVE_MINI = 'univoz:guerra-mini';
+    function minimizada() { try { return localStorage.getItem(CLAVE_MINI) === '1'; } catch (e) { return false; } }
+    function aplicarMini(seccion) {
+        const mini = minimizada();
+        seccion.classList.toggle('uv-guerra-mini', mini);
+        const boton = seccion.querySelector('[data-guerra-plegar]');
+        if (boton) {
+            boton.setAttribute('aria-expanded', String(!mini));
+            boton.setAttribute('aria-label', mini ? 'Ver el podio de la Guerra de Campus' : 'Minimizar la Guerra de Campus');
+            boton.title = mini ? 'Ver el podio' : 'Minimizar';
+        }
+    }
+    document.addEventListener('click', function (e) {
+        if (!e.target.closest('#guerra-campus [data-guerra-plegar]')) return;
+        try { localStorage.setItem(CLAVE_MINI, minimizada() ? '0' : '1'); } catch (err) {}
+        aplicarMini(document.getElementById('guerra-campus'));
+    });
+    if (document.getElementById('guerra-campus')) aplicarMini(document.getElementById('guerra-campus'));
+
+    const vivo = window.getVivo && window.getVivo();
+    if (!vivo || !document.getElementById('guerra-campus')) return;
+    let temporizador = null;
+    async function refrescar() {
+        const actual = document.getElementById('guerra-campus');
+        if (!actual) return;
+        try {
+            const res = await fetch('{% url "guerra_de_campus" %}', { cache: 'no-store' });
+            if (!res.ok) return;
+            const tmp = document.createElement('div');
+            tmp.innerHTML = (await res.text()).trim();
+            const nueva = tmp.firstElementChild;
+            if (!nueva) return;
+            const antes = {};
+            actual.querySelectorAll('[data-guerra-uni]').forEach(function (li) { antes[li.dataset.guerraUni] = Number(li.dataset.guerraPuntos); });
+            if (actual.querySelector('[data-guerra-reglas]')?.open) nueva.querySelector('[data-guerra-reglas]')?.setAttribute('open', '');
+            aplicarMini(nueva);
+            actual.replaceWith(nueva);
+            nueva.querySelectorAll('[data-guerra-uni]').forEach(function (li) {
+                if (Number(li.dataset.guerraPuntos) > (antes[li.dataset.guerraUni] || 0)) li.querySelector('a')?.classList.add('uv-sube');
+            });
+        } catch (e) { /* sin conexión: se verá al recargar */ }
+    }
+    const canal = vivo.channel('guerra-campus');
+    ['foro_hilo', 'foro_respuesta', 'foro_hilo_likes', 'foro_respuesta_likes', 'foro_encuesta'].forEach(function (tabla) {
+        canal.on('postgres_changes', { event: '*', table: tabla }, function () {
+            clearTimeout(temporizador);
+            temporizador = setTimeout(refrescar, 1200);  // varios a la vez: una sola petición
+        });
+    });
+    canal.subscribe();
 })();
 </script>
 {% endblock %}

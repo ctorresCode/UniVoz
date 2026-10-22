@@ -462,3 +462,18 @@ class ContadorDiario(models.Model):
     class Meta:
         constraints = [models.UniqueConstraint(fields=['fecha', 'clave'], name='contador_unico_por_dia')]
         indexes = [models.Index(fields=['clave', 'fecha'])]
+
+
+class LikesSemana(models.Model):
+    """
+    Likes que dio cada persona A OTRA en una semana (para la «Guerra de Campus», foro/guerra.py). Los
+    likes no guardan fecha, así que se cuentan aquí al darlos y se restan al quitarlos. Por parejas,
+    para poner un tope a lo que dos cuentas pueden «alimentarse» entre ellas.
+    """
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='likes_por_semana')
+    destinatario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='+')
+    semana = models.DateField(db_index=True)  # el lunes de esa semana
+    likes = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['usuario', 'destinatario', 'semana'], name='likes_semana_unico')]

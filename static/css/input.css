@@ -93,6 +93,21 @@ html[data-tema="oscuro"] {
   color: var(--color-tinta);
 }
 
+@keyframes uv-corona-brillo {
+  0%, 100% { filter: drop-shadow(0 0 1px rgb(255 210 63 / .55)); transform: rotate(0deg); }
+  50% { filter: drop-shadow(0 0 6px rgb(255 210 63 / 1)); transform: rotate(-7deg) translateY(-1px); }
+}
+@keyframes uv-destello {
+  0%, 35%, 100% { opacity: 0; transform: scale(.2) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.15) rotate(45deg); }
+  65% { opacity: 0; transform: scale(.4) rotate(90deg); }
+}
+@keyframes uv-sube {
+  0% { transform: translateY(0) scale(1); }
+  35% { transform: translateY(-6px) scale(1.06); box-shadow: 0 0 0 4px rgb(255 210 63 / .55); }
+  100% { transform: translateY(0) scale(1); box-shadow: 0 0 0 0 rgb(255 210 63 / 0); }
+}
+
 @layer base {
   ::selection { background: var(--color-sol); color: var(--color-tinta); }
   :focus-visible { outline: 3px solid var(--color-azul); outline-offset: 2px; }
@@ -166,6 +181,21 @@ html[data-tema="oscuro"] {
   @media (max-width: 359px) { .uv-accion { padding: .4rem .5rem; gap: .3rem; } }
 
   /* ---------- Avatares "squircle" ---------- */
+  /* Guerra de Campus: la corona de la campeona brilla y destella; la universidad que suma «salta» */
+  .uv-corona { overflow: visible; transform-origin: 50% 85%; animation: uv-corona-brillo 2.8s ease-in-out infinite; }
+  .uv-destello { transform-box: fill-box; transform-origin: center; opacity: 0; animation: uv-destello 2.8s ease-in-out infinite; }
+  .uv-destello + .uv-destello { animation-delay: 1.4s; }
+  .uv-sube { animation: uv-sube .9s ease-out; }
+  /* Guerra minimizada: solo la cabecera y el top 3 en una línea */
+  #guerra-campus [data-guerra-mini] { display: none; }
+  #guerra-campus.uv-guerra-mini [data-guerra-mini] { display: flex; }
+  #guerra-campus.uv-guerra-mini [data-guerra-completo] { display: none; }
+  #guerra-campus.uv-guerra-mini [data-guerra-plegar] svg { transform: rotate(180deg); }
+  @media (max-width: 639px) { #guerra-campus.uv-guerra-mini .uv-guerra-termina { display: none !important; } }  /* una sola fila en el celular */
+  @media (prefers-reduced-motion: reduce) {
+    .uv-corona, .uv-destello, .uv-sube { animation: none; }
+    .uv-destello { opacity: 1; }
+  }
   /* Publicación anónima: las máscaras (negras) sobre lila claro, igual en tema claro y oscuro */
   .uv-avatar-anonimo { background: #ebe7ff !important; color: #0f1b3d !important; }
   .uv-avatar {

@@ -24,7 +24,7 @@
         <a href="{% url 'perfil_usuario' hilo.autor.username %}" class="truncate text-[15px] font-extrabold text-tinta decoration-2 underline-offset-2 hover:underline">{{ hilo.autor.username }}</a>
         {% endif %}
         {% if hilo.universidad %}
-          <a href="{% url 'inicio' %}?uni={{ hilo.universidad.id }}" class="uv-chip uv-chip-girado {{ hilo.universidad|uni_color }} transition-transform hover:rotate-0">{{ hilo.universidad.nombre }}</a>
+          <a href="{% url 'inicio' %}?uni={{ hilo.universidad.id }}" class="uv-chip uv-chip-girado {{ hilo.universidad|uni_color }} transition-transform hover:rotate-0">{{ hilo.universidad.nombre }}{% if hilo.universidad|es_campeona %}{% corona "ml-0.5 inline h-3.5 w-3.5 align-[-2px]" %}{% endif %}</a>
         {% endif %}
       </div>
       <p class="mt-0.5 text-xs font-semibold text-tinta-suave">

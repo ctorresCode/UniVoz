@@ -211,7 +211,9 @@ class InicioView(LoginRequiredMixin, TemplateView):
             universidades = [u for u in universidades if busqueda.lower() in u.nombre.lower()]
 
         context = self.get_context_data(**kwargs)
+        from foro.guerra import resumen as guerra_de_campus
         context.update(contexto_lista, universidades=universidades, primeros_pasos=primeros_pasos(request.user),
+                       guerra=guerra_de_campus(request.user),
                        encuesta_max_opciones=Encuesta.MAX_OPCIONES)
         return self.render_to_response(context)
 
@@ -887,6 +889,14 @@ def ver_encuesta(request, hilo_id):
     if not Encuesta.objects.filter(hilo=hilo).exists():
         raise Http404
     return render(request, 'foro/partials/encuesta.html', {'hilo': hilo})
+
+
+@login_required
+@require_GET
+def guerra_de_campus(request):
+    """El marcador de la Guerra de Campus (el tablón lo vuelve a pedir en vivo cuando alguien suma puntos)."""
+    from foro.guerra import resumen
+    return render(request, 'foro/partials/guerra_campus.html', {'guerra': resumen(request.user)})
 
 
 @login_required

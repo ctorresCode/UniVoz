@@ -19,6 +19,39 @@ def uni_color(universidad):
         return 'uv-uni-0'
 
 
+@register.simple_tag
+def corona(clase='h-4 w-4'):
+    """
+    Corona dorada de la universidad que ganó la Guerra de Campus la semana pasada: brilla y le
+    salen destellos (animación en static/css/input.css, .uv-corona; quieta con «reducir movimiento»).
+    """
+    return format_html(
+        '<svg class="uv-corona {}" viewBox="0 0 24 24" fill="#ffd23f" stroke="#0f1b3d" stroke-width="1.8" '
+        'stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Campeona de la semana pasada">'
+        '<title>Campeona de la Guerra de Campus de la semana pasada</title><path d="{}"/>'
+        '<path class="uv-destello" d="M2.5 -1.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z" fill="#fff" stroke-width=".7"/>'
+        '<path class="uv-destello" d="M22 0l.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5-1.5-.6 1.5-.6z" fill="#fff" stroke-width=".7"/>'
+        '</svg>', clase, mark_safe(ICONOS['corona']))
+
+
+@register.filter
+def es_campeona(universidad):
+    """¿Esta universidad ganó la Guerra de Campus la semana pasada? (foro/guerra.py, en caché)"""
+    if not universidad:
+        return False
+    from foro.guerra import campeona_id
+    return getattr(universidad, 'pk', universidad) == campeona_id()
+
+
+@register.filter
+def miles(numero):
+    """1240 -> «1,240»."""
+    try:
+        return f'{int(numero):,}'
+    except (TypeError, ValueError):
+        return numero
+
+
 @register.filter
 def buscar_uni(universidad):
     """Sigla + nombre completo sin tildes, para el buscador de universidades del tablón."""
@@ -126,6 +159,8 @@ ICONOS = {
     'ajustes': 'M10.33 4.32c.43-1.76 2.92-1.76 3.35 0a1.72 1.72 0 002.57 1.07c1.54-.94 3.31.83 2.37 2.37a1.72 1.72 0 001.07 2.57c1.76.43 1.76 2.92 0 3.35a1.72 1.72 0 00-1.07 2.57c.94 1.54-.83 3.31-2.37 2.37a1.72 1.72 0 00-2.57 1.07c-.43 1.76-2.92 1.76-3.35 0a1.72 1.72 0 00-2.57-1.07c-1.54.94-3.31-.83-2.37-2.37a1.72 1.72 0 00-1.07-2.57c-1.76-.43-1.76-2.92 0-3.35a1.72 1.72 0 001.07-2.57c-.94-1.54.83-3.31 2.37-2.37 1 .61 2.3.07 2.57-1.07zM15 12a3 3 0 11-6 0 3 3 0 016 0z',
     # Las dos máscaras del teatro (feliz y triste), como el emoji 🎭: publicaciones anónimas
     'mascaras': 'M10 11h.01M14 6h.01M18 6h.01M6.5 13.1h.01M22 5c0 9-4 12-6 12s-6-3-6-12c0-2 2-3 6-3s6 1 6 3M17.4 9.9c-.8.8-2 .8-2.8 0M10.1 7.1C9 7.2 7.7 7.7 6 8.6c-3.5 2-4.7 3.9-3.7 5.6 4.5 7.8 9.5 8.4 11.2 7.4.9-.5 1.9-2.1 1.9-4.7M9.1 16.5c.3-1.1 1.4-1.7 2.4-1.4',
+    'trofeo': 'M6 9H4.5a2.5 2.5 0 010-5H6M18 9h1.5a2.5 2.5 0 000-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0012 0V2z',
+    'corona': 'M11.56 3.27a.5.5 0 01.88 0l2.95 5.6a1 1 0 001.52.3l4.27-3.67a.5.5 0 01.8.52l-2.83 10.25a1 1 0 01-.96.73H5.81a1 1 0 01-.96-.73L2.02 6.02a.5.5 0 01.8-.52l4.27 3.67a1 1 0 001.52-.3zM5 21h14',
     'enviar': 'M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z',
     'enlace': 'M13.83 10.17a4 4 0 00-5.66 0l-4 4a4 4 0 105.66 5.66l1.1-1.1m-.76-4.9a4 4 0 005.66 0l4-4a4 4 0 00-5.66-5.66l-1.1 1.1',
     'flecha_atras': 'M10 19l-7-7m0 0l7-7m-7 7h18',
