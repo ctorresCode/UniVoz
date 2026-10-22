@@ -67,7 +67,7 @@
       <span data-envios="{{ hilo.id }}">{{ hilo.conteo_envios|default:"0" }}</span>
     </button>
 
-    <button type="button" data-enviar-hilo="{% url 'enviar_hilo' hilo.public_id %}" data-enviar-enlace="{% url 'detalle_hilo' hilo.public_id %}" class="uv-accion ml-auto" aria-label="Compartir">
+    <button type="button" data-enviar-hilo="{% url 'enviar_hilo' hilo.public_id %}" data-enviar-enlace="{% url 'detalle_hilo' hilo.public_id %}" class="uv-accion ml-auto max-sm:-mr-1 max-sm:w-9 max-sm:justify-center max-sm:px-0 sm:-mr-2.5" aria-label="Compartir">
       <svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.7 10.7l6.6-3.4m-6.6 6l6.6 3.4M21 6a3 3 0 11-6 0 3 3 0 016 0zM9 12a3 3 0 11-6 0 3 3 0 016 0zm12 6a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
       <span class="hidden sm:inline">Compartir</span>
     </button>
