@@ -464,6 +464,20 @@ def leer_conversacion(usuario, otro):
         avisar_lectura_en_chat(otro)  # a quien los envió se le pone el doble check en vivo
 
 
+def con_hilos_compartidos(mensajes, usuario):
+    """
+    msj.hilo_visible: el hilo que se compartió en ese mensaje, solo si `usuario` (quien mira el chat)
+    puede verlo: no borrado ni oculto por moderación, y sin bloqueo con su autor. Una consulta para todos.
+    """
+    ids = {m.hilo_compartido_id for m in mensajes if m.hilo_compartido_id}
+    visibles = {}
+    if ids:
+        visibles = {h.id: h for h in Hilo.objects.visibles_para(usuario).filter(id__in=ids).select_related('autor', 'universidad')}
+    for m in mensajes:
+        m.hilo_visible = visibles.get(m.hilo_compartido_id)
+    return mensajes
+
+
 def amigos_para_chatear(usuario):
     """Quienes se siguen mutuamente con `usuario`, con sus mensajes sin leer; el chat más reciente primero."""
     ultimo = Mensaje.objects.filter(
@@ -507,6 +521,7 @@ def chat_nuevos(request, username):
         'remitente', 'sticker', 'mensaje_respondido', 'mensaje_respondido__remitente').order_by('id')[:100])
     anterior = conversacion.filter(id__lte=despues).order_by('-id').values_list('fecha_envio', flat=True).first()
     marcar_fechas(nuevos, timezone.localtime(anterior).date() if anterior else None)
+    con_hilos_compartidos(nuevos, request.user)
     html = ''.join(render_to_string('usuarios/partials/mensaje_chat.html', {'msj': m}, request) for m in nuevos)
     amigos = render_to_string('usuarios/partials/lista_chats.html', {
         'amigos': presencia.anotar_lista(request.user, amigos_para_chatear(request.user)), 'chat_activo': otro,
@@ -515,6 +530,64 @@ def chat_nuevos(request, username):
         'mensajes': html, 'ultimo_id': nuevos[-1].id if nuevos else despues,
         'leidos_hasta': leidos_hasta(request.user, otro), 'amigos': amigos,
         'presencia': presencia.de(request.user, otro),
+    })
+
+
+MAX_DESTINATARIOS = 10
+
+
+@login_required
+@require_GET
+def amigos_para_enviar(request):
+    """Lista de tus chats para la ventana «Enviar» de un hilo (la pide static/js/enviar.js)."""
+    return render(request, 'usuarios/partials/amigos_para_enviar.html', {
+        'amigos': amigos_para_chatear(request.user), 'max': MAX_DESTINATARIOS,
+    })
+
+
+@login_required
+@require_POST
+@limite_chat
+def enviar_hilo(request, public_id):
+    """
+    Envía un hilo por el chat a uno o varios amigos (los que se siguen mutuamente contigo), con un
+    mensaje opcional. Cada uno lo recibe como un mensaje normal con la tarjeta del hilo.
+    """
+    if getattr(request, 'limited', False):
+        return JsonResponse({'error': 'Estás enviando mensajes muy rápido. Espera un momento.'}, status=429)
+    hilo = get_object_or_404(Hilo.objects.visibles_para(request.user), public_id=public_id)
+    nombres = list(dict.fromkeys(n for n in request.POST.getlist('destinatario') if n))
+    if not nombres:
+        return JsonResponse({'error': 'Elige al menos a una persona.'}, status=400)
+    if len(nombres) > MAX_DESTINATARIOS:
+        return JsonResponse({'error': f'Puedes enviarlo a {MAX_DESTINATARIOS} personas como máximo.'}, status=400)
+    contenido, error = limpiar_texto(request.POST.get('mensaje'), MAX_MENSAJE, requerido=False, nombre='El mensaje')
+    if error:
+        return JsonResponse({'error': error}, status=400)
+
+    amigos = [a for a in request.user.seguidos.filter(seguidos=request.user, username__in=nombres, is_active=True)
+              if not hay_bloqueo(request.user, a)]
+    if not amigos:
+        return JsonResponse({'error': 'Solo puedes enviarlo a quienes se siguen contigo.'}, status=403)
+
+    for amigo in amigos:
+        Mensaje.objects.create(
+            remitente=request.user, destinatario=amigo, contenido=contenido or None,
+            hilo_compartido=hilo, comparte_hilo=True,
+        )
+        avisar(
+            amigo, f'Mensaje de {request.user.username}', contenido or '🔗 Te envió una publicación',
+            reverse('chat_usuario', kwargs={'username': request.user.username}),
+            clave_antispam=f'chat:{request.user.pk}',
+        )
+    if len(amigos) == 1:
+        texto = f'Enviado a {amigos[0].username}.'
+    else:
+        texto = f'Enviado a {len(amigos)} personas.'
+    return JsonResponse({
+        'status': 'success', 'mensaje': texto, 'hilo': hilo.id,
+        'envios': Mensaje.objects.filter(hilo_compartido=hilo).values('remitente').distinct().count(),
+        'chat': reverse('chat_usuario', kwargs={'username': amigos[0].username}) if len(amigos) == 1 else '',
     })
 
 
@@ -618,7 +691,7 @@ class ChatView(LoginRequiredMixin, TemplateView):
             lista = lista[:MENSAJES_POR_PAGINA]
         context['hay_anteriores'] = hay_mas
         context['primer_id'] = lista[-1].id if lista else None
-        context['mensajes'] = marcar_fechas(lista[::-1])
+        context['mensajes'] = con_hilos_compartidos(marcar_fechas(lista[::-1]), self.request.user)
         return context
 
     def post(self, request, *args, **kwargs):

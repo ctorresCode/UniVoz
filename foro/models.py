@@ -2,18 +2,25 @@ import uuid
 
 from django.conf import settings
 from django.db import models
-from django.db.models import Count, Exists, OuterRef, Prefetch, Q, Subquery
+from django.db.models import Count, Exists, IntegerField, OuterRef, Prefetch, Q, Subquery
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 from usuarios.bloqueos import ids_bloqueo
-from usuarios.models import Universidad
+from usuarios.models import Mensaje, Universidad
 
 
 class HiloQuerySet(models.QuerySet):
     def con_conteos(self, usuario=None):
-        """Añade conteo_respuestas (solo activas) y les_gusta_al_usuario en la misma consulta."""
+        """
+        Añade conteo_respuestas (solo activas), conteo_envios (personas distintas que lo enviaron por
+        el chat: el número del avioncito) y les_gusta_al_usuario, en la misma consulta.
+        """
+        envios = (Mensaje.objects.filter(hilo_compartido=OuterRef('pk')).order_by()
+                  .values('hilo_compartido').annotate(n=Count('remitente', distinct=True)).values('n'))
         qs = self.select_related('universidad', 'autor').annotate(
             conteo_respuestas=Count('respuestas', filter=Q(respuestas__activo=True), distinct=True),
+            conteo_envios=Coalesce(Subquery(envios, output_field=IntegerField()), 0),
         )
         if usuario is not None and usuario.is_authenticated:
             qs = qs.annotate(

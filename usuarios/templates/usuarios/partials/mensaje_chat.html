@@ -27,6 +27,7 @@ que solo envía los mensajes nuevos.
                 </button>
             {% endif %}
             {% include 'usuarios/partials/imagenes_mensaje.html' %}
+            {% include 'usuarios/partials/hilo_compartido.html' %}
             {% if msj.contenido %}<span class="whitespace-pre-line break-words px-1 pt-0.5 text-[15px] font-medium leading-relaxed">{{ msj.contenido|enlazar }}</span>{% endif %}
             <div class="mt-1 flex items-center gap-1 px-1">
                 <button type="button" onclick="prepararRespuesta('{{ msj.id }}', '{{ msj.remitente.username|escapejs }}', '{{ msj.resumen|default:'Foto adjunta'|escapejs }}')" class="-m-1.5 mr-auto cursor-pointer rounded-md p-1.5 text-white/60 hover:text-white" title="Responder" aria-label="Responder">
@@ -53,6 +54,7 @@ que solo envía los mensajes nuevos.
                 </button>
             {% endif %}
             {% include 'usuarios/partials/imagenes_mensaje.html' %}
+            {% include 'usuarios/partials/hilo_compartido.html' %}
             {% if msj.contenido %}<span class="whitespace-pre-line break-words px-1 pt-0.5 text-[15px] font-medium leading-relaxed">{{ msj.contenido|enlazar }}</span>{% endif %}
             <div class="mt-1 flex items-center gap-1 px-1">
                 <button type="button" onclick="prepararRespuesta('{{ msj.id }}', '{{ msj.remitente.username|escapejs }}', '{{ msj.resumen|default:'Foto adjunta'|escapejs }}')" class="-m-1.5 mr-auto cursor-pointer rounded-md p-1.5 text-tinta-suave/70 hover:text-azul" title="Responder" aria-label="Responder">

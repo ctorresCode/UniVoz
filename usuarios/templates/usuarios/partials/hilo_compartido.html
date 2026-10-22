@@ -1,0 +1,24 @@
+{% load univoz %}
+{# Publicación enviada por el chat (msj.comparte_hilo). msj.hilo_visible lo pone usuarios/views.py con_hilos_compartidos. #}
+{% if msj.comparte_hilo %}
+    {% with h=msj.hilo_visible %}
+    {% if h %}
+        <a href="{% url 'detalle_hilo' h.public_id %}" class="mb-1.5 block w-64 max-w-full overflow-hidden rounded-xl border-2 border-tinta bg-superficie text-tinta transition-colors hover:bg-papel">
+            {% if h.imagen %}<img src="{{ h.imagen.url }}" alt="" loading="lazy" decoding="async" class="h-36 w-full border-b-2 border-tinta object-cover">{% endif %}
+            <span class="block p-2.5">
+                <span class="flex min-w-0 items-center gap-2">
+                    <span class="uv-avatar h-7 w-7 flex-shrink-0 text-xs">
+                        {% if h.autor.avatar %}<img loading="lazy" decoding="async" src="{{ h.autor.avatar.url }}" alt="">{% else %}{{ h.autor.username|inicial }}{% endif %}
+                    </span>
+                    <span class="truncate text-sm font-extrabold">{{ h.autor.username }}</span>
+                    {% if h.universidad %}<span class="uv-chip {{ h.universidad|uni_color }} flex-shrink-0 !px-1.5 !py-0 text-[10px]">{{ h.universidad.nombre }}</span>{% endif %}
+                </span>
+                {% if h.contenido %}<span class="mt-1.5 block whitespace-pre-line break-words text-sm font-medium leading-snug">{{ h.contenido|truncatechars:160 }}</span>{% endif %}
+                <span class="mt-1.5 inline-flex items-center gap-1 text-xs font-extrabold text-azul">Ver publicación {% icono 'flecha' 'h-3.5 w-3.5' %}</span>
+            </span>
+        </a>
+    {% else %}
+        <span class="mb-1.5 block w-64 max-w-full rounded-xl border-2 border-dashed border-current/40 px-3 py-2.5 text-sm font-semibold italic opacity-80">Esta publicación ya no está disponible.</span>
+    {% endif %}
+    {% endwith %}
+{% endif %}

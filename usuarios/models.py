@@ -230,6 +230,10 @@ class Mensaje(models.Model):
     # Sticker: uno de "Mis stickers" (sticker) o del paquete de UniVoz (sticker_univoz = su clave).
     sticker = models.ForeignKey('Sticker', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
     sticker_univoz = models.CharField(max_length=40, blank=True, default='')
+    # Publicación enviada por el chat (botón «Enviar» de un hilo). comparte_hilo queda en True aunque el
+    # hilo se borre después (hilo_compartido pasa a None): así el chat dice «ya no está disponible».
+    hilo_compartido = models.ForeignKey('foro.Hilo', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    comparte_hilo = models.BooleanField(default=False)
     fecha_envio = models.DateTimeField(auto_now_add=True, db_index=True)
     leido = models.BooleanField(default=False, db_index=True)
     editado = models.BooleanField(default=False)
@@ -276,6 +280,8 @@ class Mensaje(models.Model):
             return self.contenido
         if self.es_sticker:
             return 'Sticker'
+        if self.comparte_hilo:
+            return 'Publicación compartida'
         return 'Foto' if self.imagen else ''
 
 

@@ -2,6 +2,8 @@ from django.urls import path
 
 from usuarios.views import (
     EditarPerfilView,
+    amigos_para_enviar,
+    enviar_hilo,
     editar_perfil_viejo,
     PerfilView, 
     RegistroUsuarioView,
@@ -67,6 +69,8 @@ urlpatterns = [
     #urls para el lanzamiento y recibimiento de mensajes
     path('mensajes/', BandejaMensajesView.as_view(), name='bandeja_mensajes'),
     path('chat/presencia/', presencia_amigos, name='presencia_amigos'),
+    path('chat/para-enviar/', amigos_para_enviar, name='amigos_para_enviar'),
+    path('hilo/<uuid:public_id>/enviar/', enviar_hilo, name='enviar_hilo'),
     path('mensajes/<str:username>/', ChatView.as_view(), name='chat_usuario'),
     path('mensajes/<str:username>/nuevos/', chat_nuevos, name='chat_nuevos'),
 
