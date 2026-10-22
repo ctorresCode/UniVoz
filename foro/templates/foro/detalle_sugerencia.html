@@ -23,7 +23,7 @@
             <span>· {{ sugerencia.created_at|hace }}{% if sugerencia.editada %} · editada{% endif %}</span>
             {% include 'foro/partials/menu_sugerencia.html' with destino=url_buzon %}
         </div>
-        <p class="mt-4 whitespace-pre-line break-words text-2xl font-semibold leading-snug">{{ sugerencia.contenido|con_menciones }}</p>
+        <p class="mt-4 whitespace-pre-line wrap-anywhere text-2xl font-semibold leading-snug">{{ sugerencia.contenido|con_menciones }}</p>
         <div class="mt-6 flex items-center gap-3 border-t-2 border-dashed border-tinta/25 pt-4">
             {% include 'foro/partials/botones_sugerencia.html' %}
             <span class="text-sm font-bold text-tinta/70">{{ sugerencia.conteo_respuestas|default:"0" }} comentarios</span>

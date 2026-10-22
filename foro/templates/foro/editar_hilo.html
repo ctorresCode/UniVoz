@@ -29,7 +29,7 @@
                     <ul class="flex flex-col gap-2">
                         {% for o in encuesta.lista %}
                             <li class="flex items-center justify-between gap-3 rounded-2xl border-2 border-tinta/25 bg-superficie px-3.5 py-2.5 text-[15px] font-bold">
-                                <span class="break-words">{{ o.texto }}</span>
+                                <span class="wrap-anywhere">{{ o.texto }}</span>
                                 <span class="flex-shrink-0 text-sm text-tinta-suave">{{ o.n_votos }} voto{{ o.n_votos|pluralize }}</span>
                             </li>
                         {% endfor %}

@@ -12,7 +12,7 @@
                 <span class="absolute inset-y-0 left-0 {% if o.mia %}bg-azul-claro{% elif o.gana %}bg-sol-claro{% else %}bg-papel-2{% endif %} transition-[width] duration-500" style="width: {{ o.pct }}%"></span>
                 <span class="relative flex items-center justify-between gap-3 px-3.5 py-2.5 text-[15px] font-bold">
                     <span class="flex min-w-0 items-center gap-2">
-                        <span class="break-words">{{ o.texto }}</span>
+                        <span class="wrap-anywhere">{{ o.texto }}</span>
                         {% if o.mia %}<svg class="h-4 w-4 flex-shrink-0 text-azul" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24" aria-label="Tu voto"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>{% endif %}
                     </span>
                     <span class="flex-shrink-0 font-extrabold">{{ o.pct }}%</span>

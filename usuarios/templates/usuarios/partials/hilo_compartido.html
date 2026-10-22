@@ -13,7 +13,7 @@
                     <span class="truncate text-sm font-extrabold">{{ h.autor.username }}</span>
                     {% if h.universidad %}<span class="uv-chip {{ h.universidad|uni_color }} flex-shrink-0 !px-1.5 !py-0 text-[10px]">{{ h.universidad.nombre }}</span>{% endif %}
                 </span>
-                {% if h.contenido %}<span class="mt-1.5 block whitespace-pre-line break-words text-sm font-medium leading-snug">{{ h.contenido|truncatechars:160 }}</span>{% endif %}
+                {% if h.contenido %}<span class="mt-1.5 block whitespace-pre-line wrap-anywhere text-sm font-medium leading-snug">{{ h.contenido|truncatechars:160 }}</span>{% endif %}
                 <span class="mt-1.5 inline-flex items-center gap-1 text-xs font-extrabold text-azul">Ver publicación {% icono 'flecha' 'h-3.5 w-3.5' %}</span>
             </span>
         </a>

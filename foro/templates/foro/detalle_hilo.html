@@ -23,7 +23,7 @@
             {% endif %}
         </header>
 
-        <p class="mt-5 whitespace-pre-line break-words text-xl font-medium leading-relaxed sm:text-[1.35rem]">{{ hilo.contenido|con_menciones }}</p>
+        <p class="mt-5 whitespace-pre-line wrap-anywhere text-xl font-medium leading-relaxed sm:text-[1.35rem]">{{ hilo.contenido|con_menciones }}</p>
 
         {% include 'foro/partials/encuesta.html' %}
         {% if hilo.imagen or hilo.imagen2 or hilo.imagen3 or hilo.imagen4 %}

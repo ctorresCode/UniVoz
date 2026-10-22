@@ -28,7 +28,7 @@ que solo envía los mensajes nuevos.
             {% endif %}
             {% include 'usuarios/partials/imagenes_mensaje.html' %}
             {% include 'usuarios/partials/hilo_compartido.html' %}
-            {% if msj.contenido %}<span class="whitespace-pre-line break-words px-1 pt-0.5 text-[15px] font-medium leading-relaxed">{{ msj.contenido|enlazar }}</span>{% endif %}
+            {% if msj.contenido %}<span class="whitespace-pre-line wrap-anywhere px-1 pt-0.5 text-[15px] font-medium leading-relaxed">{{ msj.contenido|enlazar }}</span>{% endif %}
             <div class="mt-1 flex items-center gap-1 px-1">
                 <button type="button" onclick="prepararRespuesta('{{ msj.id }}', '{{ msj.remitente.username|escapejs }}', '{{ msj.resumen|default:'Foto adjunta'|escapejs }}')" class="-m-1.5 mr-auto cursor-pointer rounded-md p-1.5 text-white/60 hover:text-white" title="Responder" aria-label="Responder">
                     <svg viewBox="0 0 24 24" class="h-4 w-4 fill-current" style="transform: scaleX(-1);"><path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/></svg>
@@ -55,7 +55,7 @@ que solo envía los mensajes nuevos.
             {% endif %}
             {% include 'usuarios/partials/imagenes_mensaje.html' %}
             {% include 'usuarios/partials/hilo_compartido.html' %}
-            {% if msj.contenido %}<span class="whitespace-pre-line break-words px-1 pt-0.5 text-[15px] font-medium leading-relaxed">{{ msj.contenido|enlazar }}</span>{% endif %}
+            {% if msj.contenido %}<span class="whitespace-pre-line wrap-anywhere px-1 pt-0.5 text-[15px] font-medium leading-relaxed">{{ msj.contenido|enlazar }}</span>{% endif %}
             <div class="mt-1 flex items-center gap-1 px-1">
                 <button type="button" onclick="prepararRespuesta('{{ msj.id }}', '{{ msj.remitente.username|escapejs }}', '{{ msj.resumen|default:'Foto adjunta'|escapejs }}')" class="-m-1.5 mr-auto cursor-pointer rounded-md p-1.5 text-tinta-suave/70 hover:text-azul" title="Responder" aria-label="Responder">
                     <svg viewBox="0 0 24 24" class="h-4 w-4 fill-current" style="transform: scaleX(-1);"><path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/></svg>

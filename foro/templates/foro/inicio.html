@@ -397,7 +397,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (texto) {
             const parrafo = document.createElement('p');
-            parrafo.className = 'text-tinta text-[15.5px] font-medium leading-relaxed whitespace-pre-line break-words';
+            parrafo.className = 'text-tinta text-[15.5px] font-medium leading-relaxed whitespace-pre-line wrap-anywhere';
             parrafo.textContent = texto;  // textContent: sin riesgo de XSS
             cuerpo.appendChild(parrafo);
         }

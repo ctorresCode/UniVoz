@@ -121,7 +121,7 @@
     </div>
     {% else %}
     {# ---------- Pestañas ---------- #}
-    <div class="my-6 flex gap-2" role="tablist">
+    <div class="my-6 flex gap-2 max-[379px]:gap-1.5 max-[379px]:[&>.uv-pastilla]:px-3 max-[359px]:[&_svg]:hidden" role="tablist">
         <button type="button" id="tab-btn-posts" role="tab" onclick="switchTab('posts')" class="uv-pastilla activo">{% icono 'nota' 'h-4 w-4' %} Publicaciones</button>
         <button type="button" id="tab-btn-media" role="tab" onclick="switchTab('media')" class="uv-pastilla">{% icono 'imagen' 'h-4 w-4' %} Galería</button>
         <button type="button" id="tab-btn-ideas" role="tab" onclick="switchTab('ideas')" class="uv-pastilla">{% icono 'idea' 'h-4 w-4' %} Ideas</button>
