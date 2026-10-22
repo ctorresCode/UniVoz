@@ -2,6 +2,7 @@ from django.urls import path
 
 from usuarios.views import (
     EditarPerfilView,
+    editar_perfil_viejo,
     PerfilView, 
     RegistroUsuarioView,
     VerTodasLasImagenesSubidasPorUsuario, 
@@ -57,7 +58,9 @@ urlpatterns = [
     path('mensaje/<int:mensaje_id>/guardar-sticker/', guardar_sticker, name='guardar_sticker'),
     path('stickers/crear/', crear_sticker, name='crear_sticker'),
     path('stickers/<int:sticker_id>/quitar/', quitar_sticker, name='quitar_sticker'),
-    path('editar-perfil/<str:username>/', EditarPerfilView.as_view(), name='editar_perfil'),
+    # Siempre se edita la cuenta con la sesión iniciada: la URL no lleva nombre de usuario.
+    path('editar-perfil/', EditarPerfilView.as_view(), name='editar_perfil'),
+    path('editar-perfil/<str:username>/', editar_perfil_viejo),
     path('confirmar-email/', confirmar_email, name='confirmar_email'),
     path('imagenes-subidas/<str:username>/', VerTodasLasImagenesSubidasPorUsuario.as_view(), name='imagenes_subidas_usuario'),
 

@@ -445,7 +445,7 @@ class RediseñoTest(BaseForoTest):
         urls = [
             reverse('inicio'), reverse('detalle_hilo', args=[hilo.public_id]),
             reverse('detalle_respuesta', args=[respuesta.public_id]), reverse('perfil_usuario', args=['bob']),
-            reverse('editar_perfil', args=['ana']), reverse('imagenes_subidas_usuario', args=['ana']),
+            reverse('editar_perfil'), reverse('imagenes_subidas_usuario', args=['ana']),
             reverse('bandeja_mensajes'), reverse('chat_usuario', args=['bob']), reverse('sugerencias'),
             reverse('detalle_sugerencia', args=[sugerencia.public_id]), reverse('explorar'),
             reverse('notificaciones'), reverse('editar_hilo', args=[hilo.public_id]),

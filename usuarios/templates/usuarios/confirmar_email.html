@@ -3,7 +3,7 @@
 {% block title %} Confirmar correo · UniVoz {% endblock %}
 
 {% block enlace_cabecera %}
-    <a href="{% url 'editar_perfil' request.user.username %}" class="uv-btn uv-btn-sm">{% icono 'flecha_atras' 'h-4 w-4' %} Volver</a>
+    <a href="{% url 'editar_perfil' %}" class="uv-btn uv-btn-sm">{% icono 'flecha_atras' 'h-4 w-4' %} Volver</a>
 {% endblock %}
 
 {% block poster_titulo %}Un último detalle: <span class="uv-subrayado">confirma que el correo es tuyo.</span>{% endblock %}

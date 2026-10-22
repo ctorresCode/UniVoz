@@ -58,12 +58,16 @@ class AccesoAjenoTest(BaseSeguridad):
         self.assertTrue(Respuesta.objects.filter(pk=self.comentario.pk).exists())
 
     def test_editar_perfil_de_otro_solo_edita_el_propio(self):
-        self.client.post(reverse('editar_perfil', args=['victima']), {'username': 'victima_hackeada', 'descripcion': 'x'})
+        # La URL ya no lleva usuario; la antigua con el nombre de otro solo redirige (un POST ahí no guarda nada).
+        r = self.client.post('/editar-perfil/victima/', {'username': 'victima_hackeada', 'descripcion': 'x'})
+        self.assertRedirects(r, reverse('editar_perfil'), status_code=301, fetch_redirect_response=False)
         self.victima.refresh_from_db()
-        self.assertEqual(self.victima.username, 'victima')
+        self.atacante.refresh_from_db()
+        self.assertEqual((self.victima.username, self.atacante.username), ('victima', 'atacante'))
+        self.assertEqual(reverse('editar_perfil'), '/editar-perfil/')
 
     def test_no_se_puede_dar_permisos_de_admin(self):
-        self.client.post(reverse('editar_perfil', args=['atacante']),
+        self.client.post(reverse('editar_perfil'),
                          {'username': 'atacante', 'descripcion': '', 'is_staff': 'on', 'is_superuser': 'on', 'rol': 'admin'})
         self.atacante.refresh_from_db()
         self.assertFalse(self.atacante.is_staff or self.atacante.is_superuser)

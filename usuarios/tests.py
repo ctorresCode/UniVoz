@@ -115,7 +115,7 @@ class PerfilTest(BaseUsuariosTest):
     def editar(self, **datos):
         base = {'username': 'ana', 'descripcion': ''}
         base.update(datos)
-        return self.client.post(reverse('editar_perfil', args=['ana']), base)
+        return self.client.post(reverse('editar_perfil'), base)
 
     def test_perfil_y_seguir(self):
         self.assertEqual(self.client.get(reverse('perfil_usuario', args=['bob'])).status_code, 200)
@@ -178,7 +178,7 @@ class PerfilTest(BaseUsuariosTest):
         self.assertTrue(self.ana.avatar)
 
     def test_formulario_de_perfil_reduce_fotos_en_el_navegador(self):
-        html = self.client.get(reverse('editar_perfil', args=['ana'])).content.decode()
+        html = self.client.get(reverse('editar_perfil')).content.decode()
         self.assertIn('name="avatar" id="id_avatar" accept="image/*" data-comprimir="512"', html)
         self.assertIn('name="banner" id="id_banner" accept="image/*" data-comprimir="1600"', html)
 

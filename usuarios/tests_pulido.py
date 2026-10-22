@@ -39,7 +39,7 @@ class PrimerosPasosTest(TestCase):
     def test_el_paso_del_correo_reemplaza_el_aviso_rojo(self):
         html = self.client.get(reverse('inicio')).content.decode()
         self.assertIn('Añade tu correo', html)
-        self.assertIn(reverse('editar_perfil', args=['nuevo']) + '#id_email', html)
+        self.assertIn(reverse('editar_perfil') + '#id_email', html)
         self.assertNotIn('Protege tu cuenta', html)    # no se repite el aviso arriba
         UsuarioForo.objects.filter(pk=self.nuevo.pk).update(email_pendiente='nuevo@ejemplo.com')
         self.assertEqual(self.pasos()['pasos'][1]['detalle'], 'Falta confirmarlo')
@@ -107,7 +107,7 @@ class NombreSinMayusculasTest(TestCase):
         self.client.force_login(self.yo)
 
     def editar(self, nombre):
-        return self.client.post(reverse('editar_perfil', args=[self.yo.username]), {'username': nombre, 'descripcion': '', 'email': ''})
+        return self.client.post(reverse('editar_perfil'), {'username': nombre, 'descripcion': '', 'email': ''})
 
     def test_editar_no_deja_copiar_otro_nombre_con_otras_mayusculas(self):
         for nombre in ('cubedube', 'CUBEDUBE', 'CubeDube'):

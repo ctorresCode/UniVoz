@@ -40,7 +40,7 @@
             {% else %}
                 <p class="mt-3 text-sm font-semibold text-tinta-suave">Opcional. Con un correo puedes recuperar la cuenta recibiendo un código.</p>
             {% endif %}
-            <a href="{% if request.user.email_pendiente %}{% url 'confirmar_email' %}{% else %}{% url 'editar_perfil' request.user.username %}{% endif %}" class="uv-btn uv-btn-sm mt-4">
+            <a href="{% if request.user.email_pendiente %}{% url 'confirmar_email' %}{% else %}{% url 'editar_perfil' %}{% endif %}" class="uv-btn uv-btn-sm mt-4">
                 {% if request.user.email_pendiente %}Introducir código{% elif request.user.email %}Cambiar correo{% else %}Añadir correo{% endif %}
             </a>
         </div>

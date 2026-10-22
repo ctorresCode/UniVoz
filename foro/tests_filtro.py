@@ -115,7 +115,7 @@ class FiltroEnSubidasTest(TestCase):
 
     def test_editar_perfil_rechazado_no_muestra_la_foto_rota(self):
         with simular(porno=0.99):
-            r = self.client.post(reverse('editar_perfil', args=['ana']),
+            r = self.client.post(reverse('editar_perfil'),
                                  {'username': 'ana', 'descripcion': '', 'avatar': foto()})
         self.assertContains(r, 'parece contenido sexual')
         self.assertFalse(r.context['form'].instance.avatar)  # se enseña la que tenía (ninguna)

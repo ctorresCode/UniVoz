@@ -322,6 +322,11 @@ def actualizar_avatar(request):
     return JsonResponse({'status': 'success'})
 
 
+def editar_perfil_viejo(request, username):
+    """La dirección antigua /editar-perfil/<usuario>/ (enlaces guardados): a /editar-perfil/."""
+    return redirect('editar_perfil', permanent=True)
+
+
 @method_decorator(limite_perfil, name='post')
 class EditarPerfilView(LoginRequiredMixin, UpdateView):
     model = UsuarioForo
@@ -400,14 +405,14 @@ class EditarPerfilView(LoginRequiredMixin, UpdateView):
 def confirmar_email(request):
     usuario = request.user
     if not usuario.email_pendiente:
-        return redirect('editar_perfil', username=usuario.username)
+        return redirect('editar_perfil')
 
     form = CodigoEmailForm(request.POST or None)
     if request.method == 'POST':
         if request.POST.get('accion') == 'cancelar':
             usuario.cancelar_cambio_email()
             messages.info(request, 'Cambio de correo cancelado.')
-            return redirect('editar_perfil', username=usuario.username)
+            return redirect('editar_perfil')
 
         if is_ratelimited(request, group='confirmar_email', key='user', rate='20/h', method='POST', increment=True):
             messages.error(request, 'Demasiados intentos. Espera unos minutos.')

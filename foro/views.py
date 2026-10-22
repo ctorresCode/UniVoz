@@ -132,10 +132,10 @@ def primeros_pasos(usuario):
     n_seguidos = fila.get('n_seguidos', 0)
     pasos = [
         {'clave': 'foto', 'texto': 'Pon tu foto de carnet', 'hecho': bool(usuario.avatar),
-         'url': reverse('editar_perfil', kwargs={'username': usuario.username})},
+         'url': reverse('editar_perfil')},
         {'clave': 'correo', 'texto': 'Añade tu correo', 'hecho': bool(usuario.email),
          'detalle': 'Falta confirmarlo' if usuario.email_pendiente else 'Para recuperar tu cuenta',
-         'url': reverse('editar_perfil', kwargs={'username': usuario.username}) + '#id_email'},
+         'url': reverse('editar_perfil') + '#id_email'},
         {'clave': 'seguir', 'texto': 'Sigue a 3 personas', 'detalle': f'{min(n_seguidos, 3)} de 3',
          'hecho': n_seguidos >= 3, 'url': reverse('explorar')},
         {'clave': 'publicar', 'texto': 'Publica tu primer hilo', 'hecho': bool(fila.get('tiene_hilo')), 'url': '#publicar'},
