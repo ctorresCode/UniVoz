@@ -1,6 +1,7 @@
 import json
 import logging
 from datetime import timedelta
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -162,6 +163,16 @@ class InicioView(LoginRequiredMixin, TemplateView):
 
     def get(self, request, *args, **kwargs):
         busqueda = request.GET.get('q', '').strip()[:50]
+        if 'universidad' in request.GET:
+            # Buscador de universidades sin JavaScript (con JS la página va directa a ?uni=<id>).
+            from usuarios.universidades import buscar
+            uni = buscar(request.GET['universidad'][:80], Universidad.cacheadas())
+            if uni is None:
+                messages.info(request, 'No encontramos esa universidad. Prueba con su sigla, por ejemplo INTEC.')
+            destino = reverse('inicio') + (f'?uni={uni.id}' if uni else '')
+            if busqueda:
+                destino += ('&' if uni else '?') + urlencode({'q': busqueda})
+            return redirect(destino)
         universidad_id = a_int(request.GET.get('uni'))
         # Paginación por cursor ("los anteriores a este id"): cuesta lo mismo en la página 1 que en
         # la 100, a diferencia de OFFSET, que obliga a la BD a recorrer todo lo anterior.

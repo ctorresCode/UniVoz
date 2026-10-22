@@ -20,6 +20,13 @@ def uni_color(universidad):
 
 
 @register.filter
+def buscar_uni(universidad):
+    """Sigla + nombre completo sin tildes, para el buscador de universidades del tablón."""
+    from usuarios.universidades import texto_de_busqueda
+    return texto_de_busqueda(universidad)
+
+
+@register.filter
 def nota_color(pk):
     """Color de nota adhesiva para las sugerencias."""
     try:

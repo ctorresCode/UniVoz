@@ -23,8 +23,22 @@
         </a>
         {% endif %}
 
+        {# Buscar tu universidad (sin recorrer el carrusel): filtra las pastillas al escribir; Enter o «Buscar» entra. #}
+        <form method="get" action="{% url 'inicio' %}" class="mb-3 flex gap-2" role="search" data-buscar-uni>
+            {% if busqueda_actual %}<input type="hidden" name="q" value="{{ busqueda_actual }}">{% endif %}
+            <label class="relative min-w-0 flex-1">
+                <span class="sr-only">Buscar universidad</span>
+                <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-tinta-suave">{% icono 'edificio' 'h-4 w-4' %}</span>
+                <input type="search" name="universidad" autocomplete="off" enterkeyhint="search" maxlength="80"
+                       placeholder="Busca tu universidad: UNAPEC, INTEC, ..."
+                       class="uv-input rounded-full py-2.5 pl-10 pr-4 text-sm" data-buscar-uni-campo>
+            </label>
+            <button type="submit" class="uv-btn uv-btn-sm uv-btn-tinta flex-shrink-0">{% icono 'buscar' 'h-4 w-4' %}<span class="max-[379px]:sr-only">Buscar</span></button>
+        </form>
+        <p class="-mt-1 mb-3 hidden px-2 text-sm font-bold text-tinta-suave" data-buscar-uni-nada>Ninguna universidad coincide. Prueba con su sigla, por ejemplo INTEC.</p>
+
         {# Stickers de universidades: filtro del tablón #}
-        {% cache 86400 universidades_carrusel busqueda_actual uni_actual %}
+        {% cache 86400 universidades_carrusel2 busqueda_actual uni_actual %}
         <div class="mb-5 flex items-start gap-2" data-carrusel>
             <button type="button" data-carrusel-izq aria-label="Ver universidades anteriores"
                     class="uv-btn-icono mt-1 hidden h-9 w-9 flex-shrink-0 md:inline-flex">
@@ -35,7 +49,7 @@
                  class="uv-scroll-oculto -mx-4 flex min-w-0 flex-1 cursor-grab gap-2 overflow-x-auto px-4 pb-2 pt-1 active:cursor-grabbing sm:mx-0 sm:px-0">
                 <a href="?q={{ busqueda_actual }}" role="listitem" class="uv-pastilla {% if not uni_actual %}activo{% endif %}">{% icono 'mundo' 'h-4 w-4' %} Todo el campus</a>
                 {% for uni in universidades %}
-                    <a href="?uni={{ uni.id }}&q={{ busqueda_actual }}" role="listitem" class="uv-pastilla {% if uni_actual == uni.id %}activo{% endif %}">
+                    <a href="?uni={{ uni.id }}&q={{ busqueda_actual }}" role="listitem" data-buscar="{{ uni|buscar_uni }}" class="uv-pastilla {% if uni_actual == uni.id %}activo{% endif %}">
                         <span class="h-3.5 w-3.5 rounded-full border-[1.5px] border-tinta {{ uni|uni_color }}"></span>{{ uni.nombre }}
                     </a>
                 {% endfor %}
