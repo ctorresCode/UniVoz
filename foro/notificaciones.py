@@ -80,10 +80,12 @@ def contadores_usuario(usuario):
         .values('_n_notificaciones', '_n_mensajes', '_ultimo_recibido', '_ultimo_enviado')
         .first()
     ) or {}
+    from usuarios.grupos import contadores as contadores_grupos
+    ultimo_grupo, sin_leer_grupos = contadores_grupos(usuario)
     return {
         'notificaciones': fila.get('_n_notificaciones', 0),
-        'mensajes': fila.get('_n_mensajes', 0),
-        'ultimo_mensaje_id': max(fila.get('_ultimo_recibido', 0), fila.get('_ultimo_enviado', 0)),
+        'mensajes': fila.get('_n_mensajes', 0) + sin_leer_grupos,
+        'ultimo_mensaje_id': max(fila.get('_ultimo_recibido', 0), fila.get('_ultimo_enviado', 0), ultimo_grupo),
         # Sube cuando se edita o elimina un mensaje de sus chats: el chat abierto se refresca.
         'cambios_chat': cache.get(clave_cambios_chat(usuario.pk), 0),
         # Sube cuando el otro lee tus mensajes: solo se actualizan los checks (sin recargar el chat).

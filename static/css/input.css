@@ -130,6 +130,52 @@ html[data-tema="oscuro"] {
     color: var(--color-tinta);
   }
 
+  /* ---------- Fondo del chat elegido por cada quien (usuarios/fondos.py PRESETS) ----------
+     Con los colores del tema: en modo oscuro se oscurecen solos. Van en #chat-container, que es el que
+     hace scroll: el fondo se queda quieto mientras pasan los mensajes. */
+  [class*="uv-fondo-chat-"] { color: var(--color-tinta); background-color: var(--color-papel); }
+  .uv-fondo-chat-cuaderno {
+    background-color: var(--color-superficie);
+    background-image:
+      linear-gradient(90deg, transparent 30px, color-mix(in srgb, var(--color-coral) 40%, transparent) 30px 32px, transparent 32px),
+      repeating-linear-gradient(to bottom, transparent 0 27px, color-mix(in srgb, var(--color-azul) 20%, transparent) 27px 28px);
+  }
+  .uv-fondo-chat-cuadricula {
+    background-color: var(--color-superficie);
+    background-image:
+      linear-gradient(color-mix(in srgb, var(--color-azul) 13%, transparent) 1px, transparent 1px),
+      linear-gradient(90deg, color-mix(in srgb, var(--color-azul) 13%, transparent) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+  .uv-fondo-chat-sol, .uv-fondo-chat-menta {
+    background-image: radial-gradient(var(--uv-puntos) 1.1px, transparent 1.3px);
+    background-size: 22px 22px;
+  }
+  .uv-fondo-chat-sol { background-color: var(--color-sol-claro); }
+  .uv-fondo-chat-menta { background-color: var(--color-menta-claro); }
+  .uv-fondo-chat-cielo { background-image: linear-gradient(170deg, var(--color-cielo-claro), var(--color-azul-claro)); }
+  .uv-fondo-chat-lila { background-image: linear-gradient(160deg, var(--color-lila-claro), var(--color-coral-claro)); }
+  .uv-fondo-chat-atardecer { background-image: linear-gradient(165deg, var(--color-sol-claro), var(--color-coral-claro) 65%, var(--color-lila-claro)); }
+  .uv-fondo-chat-noche {
+    background-color: var(--color-noche);
+    background-image:
+      radial-gradient(rgb(255 255 255 / .45) 1px, transparent 1.5px),
+      radial-gradient(rgb(255 210 63 / .5) 1.2px, transparent 1.7px);
+    background-size: 34px 34px, 34px 34px;
+    background-position: 0 0, 17px 17px;
+  }
+  /* Foto propia, con un velo del color del papel (--uv-velo, 0–80 %) para que se lean los mensajes */
+  .uv-fondo-chat-foto {
+    --uv-velo-color: color-mix(in srgb, var(--color-papel) var(--uv-velo, 25%), transparent);
+    background-image: linear-gradient(var(--uv-velo-color), var(--uv-velo-color)), var(--uv-fondo-img);
+    background-size: cover;
+    background-position: center;
+  }
+  /* Lo que va sin tarjeta (nombre de quien habla en un grupo, avisos de mensaje borrado…) se pone
+     una pastilla para leerse sobre cualquier fondo */
+  .uv-chat-fondo-propio .uv-sobre-fondo { background-color: color-mix(in srgb, var(--color-superficie) 92%, transparent); }
+  .uv-fondo-chat-noche .uv-sobre-fondo { color: var(--color-tinta); }
+
   /* ---------- Tarjetas con borde de tinta y sombra sólida ---------- */
   .uv-card {
     background: var(--color-superficie);

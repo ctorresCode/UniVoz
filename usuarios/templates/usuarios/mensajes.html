@@ -1,21 +1,27 @@
 {% extends 'foro/app_base.html' %}
 {% load static univoz %}
-{% block title %} {% if chat_activo %}{{ chat_activo.username }} · {% endif %}Mensajes · UniVoz {% endblock %}
+{% block title %} {% if chat_activo %}{{ chat_activo.username }} · {% elif grupo_activo %}{{ grupo_activo.nombre }} · {% endif %}Mensajes · UniVoz {% endblock %}
 
 {# En el móvil, con una conversación abierta, la página no se desplaza: solo los mensajes. #}
-{% block body_class %}uv-fondo antialiased uv-pagina-mensajes{% if chat_activo %} uv-chat-abierto{% endif %}{% endblock %}
+{% block body_class %}uv-fondo antialiased uv-pagina-mensajes{% if chat_activo or grupo_activo %} uv-chat-abierto{% endif %}{% endblock %}
 
 {% block adsense %}{% endblock %}{# en el chat no hay anuncios #}
-{% block dock %}{% if not chat_activo %}{% include 'foro/partials/dock.html' %}{% endif %}{% endblock %}
+{% block dock %}{% if not chat_activo and not grupo_activo %}{% include 'foro/partials/dock.html' %}{% endif %}{% endblock %}
 
 {% block app %}
 <div class="grid gap-5 md:h-[calc(100dvh-150px)] md:grid-cols-[320px_minmax(0,1fr)]">
 
     {# ---------- Lista de amigos ---------- #}
-    <section class="uv-card flex min-h-0 flex-col overflow-hidden {% if chat_activo %}hidden md:flex{% endif %}">
-        <div class="border-b-2 border-tinta bg-sol px-5 py-4">
-            <h1 class="uv-titulo text-2xl">Mensajes</h1>
-            <p class="text-xs font-bold text-tinta/70">Chatea con quien te sigue de vuelta</p>
+    <section class="uv-card flex min-h-0 flex-col overflow-hidden {% if chat_activo or grupo_activo %}hidden md:flex{% endif %}">
+        <div class="flex items-center gap-3 border-b-2 border-tinta bg-sol px-5 py-4">
+            <div class="min-w-0 flex-1">
+                <h1 class="uv-titulo text-2xl">Mensajes</h1>
+                <p class="text-xs font-bold text-tinta/70">Chatea con quien te sigue de vuelta</p>
+            </div>
+            {# Nuevo grupo (usuarios/grupos.py · static/js/grupos.js) #}
+            <button type="button" data-grupo-nuevo class="uv-btn uv-btn-sm uv-btn-tinta flex-shrink-0" title="Crear un grupo con tus amigos">
+                {% icono 'amigos' 'h-4 w-4' %}<span>Grupo</span>
+            </button>
         </div>
 
         {% if amigos %}
@@ -33,8 +39,8 @@
     </section>
 
     {# ---------- Conversación ---------- #}
-    <section class="uv-card relative flex min-h-0 flex-col overflow-hidden {% if chat_activo %}h-[calc(100dvh-110px)] md:h-auto{% else %}hidden md:flex{% endif %}">
-        {% if chat_activo %}
+    <section class="uv-card relative flex min-h-0 flex-col overflow-hidden {% if chat_activo or grupo_activo %}h-[calc(100dvh-110px)] md:h-auto{% else %}hidden md:flex{% endif %}">
+        {% if chat_activo or grupo_activo %}
             {# Barra que aparece al mantener presionado (o clic derecho en) un mensaje #}
             <div id="barra-mensaje" role="toolbar" aria-label="Opciones del mensaje"
                  class="absolute inset-x-0 top-0 z-30 hidden items-center gap-1 border-b-2 border-tinta bg-azul px-2 text-white sm:px-3">
@@ -59,6 +65,20 @@
                 <a href="{% url 'bandeja_mensajes' %}" class="uv-btn-icono h-9 w-9 md:hidden" aria-label="Volver a mensajes">
                     <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
                 </a>
+                {% if grupo_activo %}
+                <button type="button" data-grupo-info class="group flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left" aria-label="Información del grupo">
+                    <span class="uv-avatar h-10 w-10 flex-shrink-0 bg-sol-claro text-sm text-tinta">
+                        {% if grupo_activo.foto %}<img src="{{ grupo_activo.foto.url }}" alt="">{% else %}{% icono 'amigos' 'h-5 w-5' %}{% endif %}
+                    </span>
+                    <span class="min-w-0">
+                        <span class="block truncate text-lg font-extrabold leading-tight group-hover:underline">{{ grupo_activo.nombre }}</span>
+                        <span id="chat-estado" aria-live="polite" data-presencia="{{ integrantes|length }} integrantes" class="block truncate text-xs font-bold text-tinta-suave">{{ integrantes|length }} integrantes</span>
+                    </span>
+                </button>
+                {# Fondo del chat: solo lo ve quien lo elige (usuarios/fondos.py) #}
+                <button type="button" data-fondo-abrir class="uv-btn-icono h-9 w-9 flex-shrink-0" aria-label="Fondo del chat" title="Fondo del chat">{% icono 'paleta' 'h-5 w-5' %}</button>
+                <button type="button" data-grupo-info class="uv-btn-icono h-9 w-9 flex-shrink-0" aria-label="Información del grupo" title="Información del grupo">{% icono 'puntos' 'h-5 w-5' %}</button>
+                {% else %}
                 <a href="{% url 'perfil_usuario' chat_activo.username %}" class="group flex min-w-0 items-center gap-3">
                     <span class="relative flex-shrink-0">
                         <span class="uv-avatar h-10 w-10 text-sm">
@@ -76,9 +96,13 @@
                         </span>
                     </span>
                 </a>
+                {# Fondo del chat: solo lo ve quien lo elige (usuarios/fondos.py) #}
+                <button type="button" data-fondo-abrir class="uv-btn-icono h-9 w-9 flex-shrink-0 ml-auto" aria-label="Fondo del chat" title="Fondo del chat">{% icono 'paleta' 'h-5 w-5' %}</button>
+                {% endif %}
             </div>
 
-            <div id="chat-container" class="uv-fondo flex flex-1 flex-col gap-3 overflow-y-auto p-4 sm:p-5">
+            <div id="chat-container" class="{{ fondo.clase|default:'uv-fondo' }} flex flex-1 flex-col gap-3 overflow-y-auto p-4 sm:p-5"
+                 data-fondo-clase="{{ fondo.clase|default:'uv-fondo' }}" style="--uv-velo: {{ fondo.velo|default_if_none:25 }}%;{% if fondo.imagen %} --uv-fondo-img: url('{{ fondo.imagen }}');{% endif %}">
                 {% if hay_anteriores %}
                     <button type="button" id="cargar-anteriores" data-antes="{{ primer_id }}"
                             class="mx-auto mb-1 rounded-full border-2 border-tinta bg-superficie px-4 py-1.5 text-xs font-extrabold shadow-[2px_2px_0_var(--color-sombra)] hover:bg-papel">
@@ -88,9 +112,12 @@
                 {% for msj in mensajes %}
                     {% include 'usuarios/partials/mensaje_chat.html' %}
                 {% empty %}
-                    <div data-chat-vacio class="mx-auto mt-10 max-w-xs text-center">
+                    <div data-chat-vacio class="uv-sobre-fondo mx-auto mt-10 max-w-xs rounded-3xl p-4 text-center">
                         <span class="uv-icono-sticker bg-sol-claro">{% icono 'mensaje' %}</span>
-                        {% if puede_escribir %}
+                        {% if grupo_activo %}
+                            <p class="mt-2 font-extrabold">¡Saluden en «{{ grupo_activo.nombre }}»!</p>
+                            <p class="text-sm font-semibold text-tinta-suave">Todo lo que escribas aquí lo ven los integrantes del grupo.</p>
+                        {% elif puede_escribir %}
                             <p class="mt-2 font-extrabold">Saluda a {{ chat_activo.username }}</p>
                             <p class="text-sm font-semibold text-tinta-suave">Un “¿qué tal la U?” siempre funciona.</p>
                         {% else %}
@@ -101,7 +128,7 @@
                 {% endfor %}
             </div>
 
-            {% if not puede_escribir %}
+            {% if not puede_escribir and chat_activo %}
                 <div class="border-t-2 border-tinta bg-sol-claro px-4 py-4 text-center text-sm font-bold">
                     {% if lo_sigo %}
                         Ya sigues a {{ chat_activo.username }}. Podrán chatear cuando te siga de vuelta.
@@ -154,7 +181,7 @@
                 </div>
             </div>
 
-            <form id="chat-form" data-hx-disable="true" {% if not puede_escribir %}hidden {% endif %}method="post" action="{% url 'chat_usuario' chat_activo.username %}" enctype="multipart/form-data" class="z-10 border-t-2 border-tinta bg-superficie p-3">
+            <form id="chat-form" data-hx-disable="true" {% if not puede_escribir %}hidden {% endif %}method="post" action="{% if grupo_activo %}{% url 'chat_grupo' grupo_activo.pk %}{% else %}{% url 'chat_usuario' chat_activo.username %}{% endif %}" enctype="multipart/form-data" class="z-10 border-t-2 border-tinta bg-superficie p-3">
                 {% csrf_token %}
                 <input type="hidden" name="mensaje_respondido_id" id="reply-id-input" value="">
 
@@ -203,7 +230,7 @@
                     </div>
                 </div>
             </form>
-            {% if chat_activo %}
+            {% if chat_activo or grupo_activo %}
             {# El chat baja al último mensaje antes de que el navegador pinte la página (ver base.html). #}
             <script>(function () { var c = document.getElementById('chat-container'); if (c) c.scrollTop = c.scrollHeight; })();</script>
             {% endif %}
@@ -223,7 +250,15 @@
 {% include 'usuarios/partials/dialogos_chat.html' %}
 <script defer src="{% static 'js/chat_opciones.js' %}"></script>
 
-{% if chat_activo %}
+{# Grupos: «Nuevo grupo» siempre; «Información del grupo» con uno abierto #}
+{% include 'usuarios/partials/dialogos_grupo.html' %}
+<script defer src="{% static 'js/grupos.js' %}"></script>
+{% if chat_activo or grupo_activo %}
+{% include 'usuarios/partials/dialogo_fondo.html' %}
+<script defer src="{% static 'js/fondo_chat.js' %}"></script>
+{% endif %}
+
+{% if chat_activo or grupo_activo %}
 <script defer src="{% static 'js/editor-fotos.js' %}"></script>
 <script>
     window.prepararRespuesta = function(id, username, content) {
@@ -817,6 +852,7 @@
 window.UNIVOZ_INTERVALO_ESTADO = 4000;
 (function () {
     const chatUsuario = "{{ chat_activo.username|default:''|escapejs }}";
+    const grupoId = Number("{{ grupo_activo.pk|default:0 }}") || 0;
     let visto = null;  // último estado conocido: {id, cambios, leidos}
 
     async function refrescarChat() {
@@ -853,7 +889,7 @@ window.UNIVOZ_INTERVALO_ESTADO = 4000;
     function pintarEstado() {
         if (!estado) return;
         const escribiendo = Date.now() < escribiendoHasta;
-        const texto = escribiendo ? 'escribiendo…' : (estado.dataset.presencia || '');
+        const texto = escribiendo ? (grupoId ? quienEscribe + ' está escribiendo…' : 'escribiendo…') : (estado.dataset.presencia || '');
         if (estado.textContent !== texto) estado.textContent = texto;
         estado.classList.toggle('text-azul', escribiendo);
         estado.classList.toggle('italic', escribiendo);
@@ -869,10 +905,16 @@ window.UNIVOZ_INTERVALO_ESTADO = 4000;
     }
     if (estado) estado.dataset.enLinea = punto && !punto.classList.contains('hidden') ? '1' : '';
 
+    let quienEscribe = '';
     document.addEventListener('univoz:escribiendo', function (e) {
-        if (!chatUsuario || e.detail.de !== chatUsuario) return;
+        if (grupoId) {
+            if (Number(e.detail.grupo) !== grupoId) return;  // en un grupo: «Ana está escribiendo…»
+            quienEscribe = e.detail.de;
+        } else if (!chatUsuario || e.detail.grupo || e.detail.de !== chatUsuario) {
+            return;
+        }
         escribiendoHasta = Date.now() + 4000;  // se apaga solo si deja de escribir
-        if (punto && estado && estado.dataset.presencia) pintarPresencia({ en_linea: true, texto: 'En línea' });
+        if (!grupoId && punto && estado && estado.dataset.presencia) pintarPresencia({ en_linea: true, texto: 'En línea' });
         pintarEstado();
         clearTimeout(temporizadorEscribiendo);
         temporizadorEscribiendo = setTimeout(pintarEstado, 4100);
@@ -880,11 +922,11 @@ window.UNIVOZ_INTERVALO_ESTADO = 4000;
 
     const entrada = document.getElementById('chat-input');
     let ultimoAvisoEscribiendo = 0;
-    if (entrada && chatUsuario) {
+    if (entrada && (chatUsuario || grupoId)) {
         entrada.addEventListener('input', function () {
             if (!entrada.value.trim() || Date.now() - ultimoAvisoEscribiendo < 2500) return;
             ultimoAvisoEscribiendo = Date.now();
-            if (window.UNIVOZ && UNIVOZ.enviarPrivado) UNIVOZ.enviarPrivado({ t: 'escribiendo', a: chatUsuario });
+            if (window.UNIVOZ && UNIVOZ.enviarPrivado) UNIVOZ.enviarPrivado(grupoId ? { t: 'escribiendo', g: grupoId } : { t: 'escribiendo', a: chatUsuario });
         });
     }
 
@@ -892,14 +934,21 @@ window.UNIVOZ_INTERVALO_ESTADO = 4000;
     let trayendo = false, otraVez = false;
     async function traerNuevos(opciones) {
         const c = document.getElementById('chat-container');
-        if (!chatUsuario || !c) return refrescarChat();
+        if ((!chatUsuario && !grupoId) || !c) return refrescarChat();
         if (trayendo) { otraVez = true; return; }
         trayendo = true;
         try {
             const ids = [...c.querySelectorAll('[id^=msg-]')].map(function (m) { return parseInt(m.id.slice(4), 10); }).filter(Number.isFinite);
             const despues = ids.length ? Math.max.apply(null, ids) : 0;
-            const url = '/mensajes/' + encodeURIComponent(chatUsuario) + '/nuevos/?despues=' + despues + '&leer=' + (document.hidden ? 0 : 1);
+            const base = grupoId ? '/mensajes/grupo/' + grupoId + '/nuevos/' : '/mensajes/' + encodeURIComponent(chatUsuario) + '/nuevos/';
+            const url = base + '?despues=' + despues + '&leer=' + (document.hidden ? 0 : 1);
             const res = await fetch(url, { cache: 'no-store' });
+            if (grupoId && res.status === 404) {
+                // Te quitaron del grupo (o se borró) con el chat abierto: de vuelta a la bandeja
+                try { sessionStorage.setItem('univoz:aviso-grupo', 'Ya no eres parte de este grupo.'); } catch (_) {}
+                location.href = '/mensajes/';
+                return;
+            }
             if (!res.ok) return;
             const d = await res.json();
             if (d.mensajes) {
@@ -962,14 +1011,14 @@ window.UNIVOZ_INTERVALO_ESTADO = 4000;
                 const p = amigos[punto.dataset.enLinea];
                 punto.classList.toggle('hidden', !(p && p.en_linea));
             });
-            if (chatUsuario) pintarPresencia(amigos[chatUsuario] || { en_linea: false, texto: '' });
+            if (chatUsuario && !grupoId) pintarPresencia(amigos[chatUsuario] || { en_linea: false, texto: '' });
         } catch (_) {}
     }
     setInterval(actualizarPresencias, 15000);
     document.addEventListener('visibilitychange', function () {
         if (document.hidden) return;
         actualizarPresencias();   // al volver a la ventana, al día al momento
-        if (chatUsuario) traerNuevos();
+        if (chatUsuario || grupoId) traerNuevos();
     });
     // Alguien se acaba de conectar: el servidor lo avisa por el websocket privado.
     document.addEventListener('univoz:presencia', function (e) {

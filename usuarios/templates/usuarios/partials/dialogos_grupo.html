@@ -1,0 +1,150 @@
+{% load univoz %}
+{# Grupos de chat (usuarios/grupos.py): «Nuevo grupo» y, con un grupo abierto, «Información del grupo». Ver static/js/grupos.js. #}
+<dialog id="dialogo-grupo-nuevo" class="uv-dialogo uv-card m-auto w-[min(460px,calc(100vw-24px))] p-0" aria-labelledby="grupo-nuevo-titulo">
+    <form class="flex max-h-[90dvh] flex-col" data-url="{% url 'crear_grupo' %}" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="flex items-center justify-between gap-3 border-b-2 border-tinta bg-sol px-5 py-4">
+            <div class="flex min-w-0 items-center gap-3">
+                <span class="uv-icono-sticker uv-icono-sticker-sm bg-superficie">{% icono 'amigos' %}</span>
+                <h2 id="grupo-nuevo-titulo" class="uv-titulo truncate text-xl">Nuevo grupo</h2>
+            </div>
+            <button type="button" data-cerrar-dialogo class="uv-btn-icono h-9 w-9 flex-shrink-0" aria-label="Cerrar">
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+
+        <div class="flex items-center gap-3 px-5 pt-4">
+            <label class="relative grid h-14 w-14 flex-shrink-0 cursor-pointer place-items-center overflow-hidden rounded-2xl border-2 border-dashed border-tinta/40 bg-papel text-tinta-suave hover:border-tinta" title="Foto del grupo (opcional)">
+                <img data-grupo-foto-vista alt="" class="absolute inset-0 hidden h-full w-full object-cover">
+                {% icono 'imagen' 'h-6 w-6' %}
+                <input type="file" name="foto" accept="image/jpeg,image/png,image/webp" class="sr-only" data-grupo-foto>
+            </label>
+            <label class="min-w-0 flex-1">
+                <span class="text-sm font-extrabold">Nombre del grupo</span>
+                <input type="text" name="nombre" maxlength="40" required placeholder="Ej.: Cálculo II · Sección 3" autocomplete="off" class="uv-input mt-1 py-2.5" data-grupo-nombre>
+            </label>
+        </div>
+
+        {% if amigos_grupo %}
+        <div class="px-5 pt-4">
+            <p class="text-sm font-extrabold">Integrantes <span class="font-semibold text-tinta-suave">· tus amigos (quienes se siguen contigo)</span></p>
+            <label class="relative mt-2 block">
+                <span class="sr-only">Buscar amigos</span>
+                <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-tinta-suave">{% icono 'buscar' 'h-4 w-4' %}</span>
+                <input type="search" data-grupo-buscar placeholder="Buscar…" autocomplete="off" class="uv-input py-2.5 pl-10 text-sm">
+            </label>
+        </div>
+        <div class="flex min-h-[120px] flex-1 flex-col gap-2 overflow-y-auto overscroll-contain px-3 py-3">
+            {% for a in amigos_grupo %}
+            <label data-grupo-persona="{{ a.username|lower }}"
+                   class="flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-transparent p-2 transition-colors hover:bg-papel has-[:checked]:border-tinta has-[:checked]:bg-azul-claro">
+                <span class="uv-avatar h-10 w-10 flex-shrink-0 text-sm">{% if a.avatar %}<img loading="lazy" src="{{ a.avatar.url }}" alt="">{% else %}{{ a.username|inicial }}{% endif %}</span>
+                <span class="min-w-0 flex-1 truncate font-extrabold">{{ a.username }}</span>
+                <input type="checkbox" name="integrante" value="{{ a.username }}" class="h-5 w-5 flex-shrink-0 accent-[var(--color-azul)]">
+            </label>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="px-5 py-8 text-center text-sm font-bold text-tinta-suave">Para crear un grupo necesitas amigos: personas que te siguen y a las que sigues.</p>
+        {% endif %}
+
+        <p data-grupo-error role="alert" class="hidden border-t-2 border-coral bg-coral-claro px-5 py-2.5 text-sm font-bold text-coral"></p>
+        <div class="flex items-center justify-between gap-3 border-t-2 border-dashed border-tinta/20 px-5 py-4">
+            <span class="text-xs font-bold text-tinta-suave"><span data-grupo-cuenta>0</span> elegidos · mínimo 2</span>
+            <button type="submit" data-grupo-crear disabled class="uv-btn uv-btn-sm uv-btn-tinta disabled:cursor-not-allowed disabled:opacity-50">Crear grupo</button>
+        </div>
+    </form>
+</dialog>
+
+{% if grupo_activo %}
+<dialog id="dialogo-grupo-info" class="uv-dialogo uv-card m-auto w-[min(460px,calc(100vw-24px))] p-0" aria-labelledby="grupo-info-titulo"
+        data-url-acciones="{% url 'accion_grupo' grupo_activo.pk 'ACCION' %}">
+    <div class="flex max-h-[90dvh] flex-col">
+        <div class="flex items-center gap-3 border-b-2 border-tinta bg-sol-claro px-5 py-4">
+            <span class="uv-avatar h-12 w-12 flex-shrink-0 bg-sol text-tinta">
+                {% if grupo_activo.foto %}<img src="{{ grupo_activo.foto.url }}" alt="">{% else %}{% icono 'amigos' 'h-6 w-6' %}{% endif %}
+            </span>
+            <div class="min-w-0 flex-1">
+                <h2 id="grupo-info-titulo" class="uv-titulo truncate text-xl">{{ grupo_activo.nombre }}</h2>
+                <p class="text-xs font-bold text-tinta-suave">Grupo · {{ integrantes|length }} de {{ max_integrantes }} integrantes</p>
+            </div>
+            <button type="button" data-cerrar-dialogo class="uv-btn-icono h-9 w-9 flex-shrink-0" aria-label="Cerrar">
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+
+        <div class="overflow-y-auto px-5 py-4">
+            {% if yo_integrante.admin %}
+            {# Solo administradores: nombre y foto #}
+            <form class="flex items-end gap-2" data-grupo-accion="renombrar">
+                <label class="min-w-0 flex-1">
+                    <span class="text-sm font-extrabold">Nombre</span>
+                    <input type="text" name="nombre" maxlength="40" value="{{ grupo_activo.nombre }}" required class="uv-input mt-1 py-2.5">
+                </label>
+                <button type="submit" class="uv-btn uv-btn-sm">Guardar</button>
+            </form>
+            <label class="uv-btn uv-btn-sm mt-3 cursor-pointer">
+                {% icono 'imagen' 'h-4 w-4' %} Cambiar foto
+                <input type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" data-grupo-cambiar-foto>
+            </label>
+            {% endif %}
+
+            <p class="mt-5 text-sm font-extrabold">Integrantes</p>
+            <ul class="mt-2 flex flex-col gap-1.5">
+                {% for i in integrantes %}
+                <li class="flex items-center gap-3 rounded-2xl border-2 border-tinta/10 p-2">
+                    <a href="{% url 'perfil_usuario' i.usuario.username %}" class="uv-avatar h-10 w-10 flex-shrink-0 text-sm">{% if i.usuario.avatar %}<img loading="lazy" src="{{ i.usuario.avatar.url }}" alt="">{% else %}{{ i.usuario.username|inicial }}{% endif %}</a>
+                    {# El nombre ocupa todo el ancho; debajo, «Administrador» y (para admins) Hacer admin · Quitar #}
+                    <span class="min-w-0 flex-1">
+                        <span class="block truncate font-extrabold">{{ i.usuario.username }}{% if i.usuario_id == request.user.id %} <span class="text-xs font-bold text-tinta-suave">(tú)</span>{% endif %}</span>
+                        <span class="flex flex-wrap items-center gap-x-2 text-xs font-extrabold">
+                            {% if i.admin %}<span class="text-[11px] uppercase tracking-wider text-azul">Administrador</span>{% endif %}
+                            {% if yo_integrante.admin and i.usuario_id != request.user.id %}
+                                {% if not i.admin %}
+                                <button type="button" data-grupo-accion-boton="admin" data-usuario="{{ i.usuario.username }}" class="-ml-1 rounded-lg px-1 py-0.5 text-azul hover:bg-azul-claro">Hacer admin</button>
+                                {% endif %}
+                                <button type="button" data-grupo-accion-boton="quitar" data-usuario="{{ i.usuario.username }}" data-confirmar="¿Quitar a {{ i.usuario.username }} del grupo?"
+                                        class="{% if not i.admin %}-ml-1{% endif %} rounded-lg px-1 py-0.5 text-coral hover:bg-coral-claro">Quitar</button>
+                            {% endif %}
+                        </span>
+                    </span>
+                    {% if i.usuario_id != request.user.id %}
+                        <button type="button" data-grupo-denunciar="{{ i.usuario.username }}" data-url="{% url 'denunciar_usuario' i.usuario.username %}?grupo={{ grupo_activo.pk }}"
+                                class="grid h-8 w-8 place-items-center rounded-xl text-tinta-suave hover:bg-coral-claro hover:text-coral" title="Denunciar a {{ i.usuario.username }}" aria-label="Denunciar a {{ i.usuario.username }}">
+                            {% icono 'bandera' 'h-4 w-4' %}
+                        </button>
+                    {% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+
+            {% if yo_integrante.admin %}
+            <form class="mt-5" data-grupo-accion="anadir">
+                <p class="text-sm font-extrabold">Añadir personas</p>
+                {% if amigos_para_anadir %}
+                <div class="mt-2 flex max-h-48 flex-col gap-1.5 overflow-y-auto">
+                    {% for a in amigos_para_anadir %}
+                    <label class="flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-transparent p-1.5 hover:bg-papel has-[:checked]:border-tinta has-[:checked]:bg-azul-claro">
+                        <span class="uv-avatar h-8 w-8 flex-shrink-0 text-xs">{% if a.avatar %}<img loading="lazy" src="{{ a.avatar.url }}" alt="">{% else %}{{ a.username|inicial }}{% endif %}</span>
+                        <span class="min-w-0 flex-1 truncate text-sm font-extrabold">{{ a.username }}</span>
+                        <input type="checkbox" name="integrante" value="{{ a.username }}" class="h-5 w-5 accent-[var(--color-azul)]">
+                    </label>
+                    {% endfor %}
+                </div>
+                <button type="submit" class="uv-btn uv-btn-sm uv-btn-tinta mt-2">Añadir</button>
+                {% else %}
+                <p class="mt-1 text-xs font-semibold text-tinta-suave">Todos tus amigos ya están en el grupo.</p>
+                {% endif %}
+            </form>
+            {% endif %}
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 border-t-2 border-dashed border-tinta/20 px-5 py-4">
+            <button type="button" data-grupo-accion-boton="silenciar" class="uv-btn uv-btn-sm">
+                {% icono 'silencio' 'h-4 w-4' %}{% if yo_integrante.silenciado %}Activar avisos{% else %}Silenciar{% endif %}
+            </button>
+            <button type="button" data-grupo-accion-boton="salir" data-confirmar="¿Salir de «{{ grupo_activo.nombre }}»? Ya no podrás leer el grupo." class="uv-btn uv-btn-sm ml-auto bg-coral text-white">Salir del grupo</button>
+        </div>
+    </div>
+</dialog>
+{% endif %}

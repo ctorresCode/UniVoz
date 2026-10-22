@@ -95,7 +95,12 @@ def invalidar_cache_avisos(sender, **kwargs):
 
 @receiver(post_save, sender=Mensaje, dispatch_uid='aviso_vivo_mensaje')
 def avisar_mensaje_nuevo(sender, instance, created, **kwargs):
-    if created:  # a quien lo recibe y a quien lo envía (puede tener el chat abierto en otro dispositivo)
+    if not created:
+        return
+    if instance.grupo_id:  # todo el grupo
+        from usuarios.grupos import avisar_integrantes
+        avisar_integrantes(instance.grupo)
+    else:  # a quien lo recibe y a quien lo envía (puede tener el chat abierto en otro dispositivo)
         avisar_en_vivo(grupo_usuario(instance.destinatario_id), grupo_usuario(instance.remitente_id))
 
 
@@ -208,3 +213,33 @@ from foro.models import VotoEncuesta  # noqa: E402
 for _modelo in (Hilo, Respuesta, VotoEncuesta):
     post_save.connect(_guerra_cambio, sender=_modelo, dispatch_uid=f'guerra_save_{_modelo.__name__}')
     post_delete.connect(_guerra_cambio, sender=_modelo, dispatch_uid=f'guerra_del_{_modelo.__name__}')
+
+
+# ---------- Grupos de chat: «¿tiene grupos?» en caché (usuarios/grupos.py tiene_grupos) ----------
+
+def _olvidar_si_tiene_grupos(sender, instance, **kwargs):
+    from django.core.cache import cache
+
+    from usuarios.grupos import clave_tiene_grupos
+    cache.delete(clave_tiene_grupos(instance.usuario_id))
+
+
+from usuarios.models import Integrante  # noqa: E402
+post_save.connect(_olvidar_si_tiene_grupos, sender=Integrante, dispatch_uid='grupos_tiene_save')
+post_delete.connect(_olvidar_si_tiene_grupos, sender=Integrante, dispatch_uid='grupos_tiene_delete')
+
+
+# ---------- Fondo del chat (usuarios/fondos.py): su foto se va con la fila (también al borrar un grupo o una cuenta) ----------
+
+def _borrar_foto_de_fondo(sender, instance, **kwargs):
+    from usuarios.fondos import olvidar_tiene_fondos
+    olvidar_tiene_fondos(instance.usuario_id)
+    if instance.imagen:
+        try:
+            instance.imagen.delete(save=False)
+        except Exception:  # un archivo que ya no está no debe impedir borrar
+            pass
+
+
+from usuarios.models import FondoChat  # noqa: E402
+post_delete.connect(_borrar_foto_de_fondo, sender=FondoChat, dispatch_uid='fondo_chat_borrar_foto')

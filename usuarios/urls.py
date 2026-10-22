@@ -1,5 +1,7 @@
 from django.urls import path
 
+from usuarios import fondos, grupos
+
 from usuarios.views import (
     EditarPerfilView,
     amigos_para_enviar,
@@ -70,6 +72,11 @@ urlpatterns = [
 
     #urls para el lanzamiento y recibimiento de mensajes
     path('mensajes/', BandejaMensajesView.as_view(), name='bandeja_mensajes'),
+    path('mensajes/grupos/crear/', grupos.crear_grupo, name='crear_grupo'),
+    path('mensajes/fondo/guardar/', fondos.guardar_fondo, name='guardar_fondo'),
+    path('mensajes/grupo/<int:pk>/', grupos.GrupoView.as_view(), name='chat_grupo'),
+    path('mensajes/grupo/<int:pk>/nuevos/', grupos.grupo_nuevos, name='grupo_nuevos'),
+    path('mensajes/grupo/<int:pk>/<str:accion>/', grupos.accion_grupo, name='accion_grupo'),
     path('chat/presencia/', presencia_amigos, name='presencia_amigos'),
     path('chat/para-enviar/', amigos_para_enviar, name='amigos_para_enviar'),
     path('hilo/<uuid:public_id>/enviar/', enviar_hilo, name='enviar_hilo'),

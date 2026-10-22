@@ -496,7 +496,9 @@ class BandejaMensajesView(LoginRequiredMixin, TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['amigos'] = presencia.anotar_lista(self.request.user, amigos_para_chatear(self.request.user))
+        from usuarios.grupos import amigos_de, conversaciones
+        context['amigos'] = conversaciones(self.request.user)
+        context['amigos_grupo'] = list(amigos_de(self.request.user).order_by('username'))
         return context
 
 
@@ -525,8 +527,9 @@ def chat_nuevos(request, username):
     marcar_fechas(nuevos, timezone.localtime(anterior).date() if anterior else None)
     con_hilos_compartidos(nuevos, request.user)
     html = ''.join(render_to_string('usuarios/partials/mensaje_chat.html', {'msj': m}, request) for m in nuevos)
+    from usuarios.grupos import conversaciones
     amigos = render_to_string('usuarios/partials/lista_chats.html', {
-        'amigos': presencia.anotar_lista(request.user, amigos_para_chatear(request.user)), 'chat_activo': otro,
+        'amigos': conversaciones(request.user), 'chat_activo': otro,
     }, request)
     return JsonResponse({
         'mensajes': html, 'ultimo_id': nuevos[-1].id if nuevos else despues,
@@ -665,8 +668,13 @@ class ChatView(LoginRequiredMixin, TemplateView):
 
         leer_conversacion(self.request.user, otro_usuario)
 
-        context['amigos'] = presencia.anotar_lista(self.request.user, amigos_para_chatear(self.request.user))
+        from usuarios.grupos import amigos_de, conversaciones
+        context['amigos'] = conversaciones(self.request.user)
+        context['amigos_grupo'] = list(amigos_de(self.request.user).order_by('username'))
         context['chat_activo'] = otro_usuario
+        from usuarios.fondos import PRESETS, fondo_para
+        context['fondo'] = fondo_para(self.request.user, amigo=otro_usuario)
+        context['fondos_presets'] = PRESETS
         context['presencia'] = presencia.de(self.request.user, otro_usuario)
         context['lo_sigo'] = self.request.user.seguidos.filter(pk=otro_usuario.pk).exists()
         context['me_sigue'] = otro_usuario.seguidos.filter(pk=self.request.user.pk).exists()
@@ -708,88 +716,91 @@ class ChatView(LoginRequiredMixin, TemplateView):
         if not son_amigos:
             return JsonResponse({'error': 'No tienen permisos para chatear.'}, status=403)
 
-        contenido, error = limpiar_texto(
-            request.POST.get('contenido'), MAX_MENSAJE, requerido=False, nombre='El mensaje'
+        conversacion = Mensaje.objects.filter(
+            Q(remitente=request.user, destinatario=otro_usuario) | Q(remitente=otro_usuario, destinatario=request.user)
         )
-        if error:
-            return JsonResponse({'error': error}, status=400)
+        url_chat = reverse('chat_usuario', kwargs={'username': request.user.username})
 
-        mensaje_padre = None
-        mensaje_respondido_id = a_int(request.POST.get('mensaje_respondido_id'))
-        if mensaje_respondido_id:
-            mensaje_padre = Mensaje.objects.filter(eliminado=False).filter(
-                Q(remitente=request.user, destinatario=otro_usuario) |
-                Q(remitente=otro_usuario, destinatario=request.user),
-                id=mensaje_respondido_id,
-            ).first()
+        def notificar(texto):
+            avisar(otro_usuario, f'Mensaje de {request.user.username}', texto, url_chat, clave_antispam=f'chat:{request.user.pk}')
 
-        sticker_id = a_int(request.POST.get('sticker_id'))
-        sticker_univoz = (request.POST.get('sticker_univoz') or '').strip()
-        if sticker_id or sticker_univoz:
-            sticker = None
-            if sticker_id:
-                # Solo se envían stickers propios (los recibidos se copian antes con "Guardar").
-                sticker = Sticker.objects.filter(pk=sticker_id, propietario=request.user).first()
-                if sticker is None:
-                    return JsonResponse({'error': 'Ese sticker ya no existe.'}, status=400)
-            elif sticker_univoz not in CLAVES_UNIVOZ:
-                return JsonResponse({'error': 'Ese sticker ya no existe.'}, status=400)
-            Mensaje.objects.create(
-                remitente=request.user, destinatario=otro_usuario, mensaje_respondido=mensaje_padre,
-                sticker=sticker, sticker_univoz='' if sticker else sticker_univoz,
-            )
-            avisar(
-                otro_usuario, f'Mensaje de {request.user.username}', '🖼️ Sticker',
-                reverse('chat_usuario', kwargs={'username': request.user.username}),
-                clave_antispam=f'chat:{request.user.pk}',
-            )
-            return JsonResponse({'status': 'success'})
-
-        archivos_subidos = request.FILES.getlist('imagen')
-        if len(archivos_subidos) > 4:
-            return JsonResponse({'error': 'No puedes enviar más de 4 imágenes.'}, status=400)
-
-        if archivos_subidos and is_ratelimited(
-            request, group='chat_imagenes', key='user', rate='10/m', method='POST', increment=True
-        ):
-            return JsonResponse({'error': 'Estás enviando imágenes muy rápido. Espera un momento.'}, status=429)
-
-        archivos, error = procesar_imagenes(archivos_subidos, max_mb=5)
-        if error:
-            return JsonResponse({'error': error}, status=400)
-
-        if not contenido and not archivos:
-            return JsonResponse({'error': 'El mensaje está vacío.'}, status=400)
-
-        nuevo_mensaje = Mensaje(
-            remitente=request.user,
-            destinatario=otro_usuario,
-            contenido=contenido or None,
-            mensaje_respondido=mensaje_padre
-        )
-        deshacer_subida = None
-        try:
-            if archivos:
-                deshacer_subida = asignar_imagenes_en_paralelo(
-                    nuevo_mensaje, ('imagen', 'imagen2', 'imagen3', 'imagen4'), archivos
-                )
-            nuevo_mensaje.save()
-        except Exception:
-            logger.exception('Error enviando mensaje (usuario %s)', request.user.id)
-            if deshacer_subida:
-                deshacer_subida()
-            return JsonResponse({'error': 'No se pudo enviar el mensaje. Intenta de nuevo.'}, status=500)
-
-        avisar(
-            otro_usuario, f'Mensaje de {request.user.username}',
-            contenido or '📷 Foto', reverse('chat_usuario', kwargs={'username': request.user.username}),
-            clave_antispam=f'chat:{request.user.pk}',
-        )
-
-        if request.headers.get('x-requested-with') == 'XMLHttpRequest' or request.headers.get('HX-Request'):
-            return JsonResponse({'status': 'success'})
-
+        respuesta = enviar_mensaje(request, conversacion, {'destinatario': otro_usuario}, notificar)
+        if respuesta is not None:
+            return respuesta
         return redirect('chat_usuario', username=otro_usuario.username)
+
+
+def enviar_mensaje(request, conversacion, destino, notificar):
+    """
+    Guarda un mensaje (texto, hasta 4 fotos, sticker y/o respuesta a otro) en un chat de dos o en un
+    grupo (usuarios/grupos.py). `conversacion`: los mensajes de esa conversación (para validar a cuál
+    se responde); `destino`: {'destinatario': u} o {'grupo': g}; `notificar(texto)`: el aviso push.
+    Devuelve el JsonResponse para fetch/htmx, o None si fue un envío normal de formulario.
+    """
+    contenido, error = limpiar_texto(
+        request.POST.get('contenido'), MAX_MENSAJE, requerido=False, nombre='El mensaje'
+    )
+    if error:
+        return JsonResponse({'error': error}, status=400)
+
+    mensaje_padre = None
+    mensaje_respondido_id = a_int(request.POST.get('mensaje_respondido_id'))
+    if mensaje_respondido_id:
+        mensaje_padre = conversacion.filter(eliminado=False, es_aviso=False, id=mensaje_respondido_id).first()
+
+    sticker_id = a_int(request.POST.get('sticker_id'))
+    sticker_univoz = (request.POST.get('sticker_univoz') or '').strip()
+    if sticker_id or sticker_univoz:
+        sticker = None
+        if sticker_id:
+            # Solo se envían stickers propios (los recibidos se copian antes con "Guardar").
+            sticker = Sticker.objects.filter(pk=sticker_id, propietario=request.user).first()
+            if sticker is None:
+                return JsonResponse({'error': 'Ese sticker ya no existe.'}, status=400)
+        elif sticker_univoz not in CLAVES_UNIVOZ:
+            return JsonResponse({'error': 'Ese sticker ya no existe.'}, status=400)
+        Mensaje.objects.create(
+            remitente=request.user, mensaje_respondido=mensaje_padre,
+            sticker=sticker, sticker_univoz='' if sticker else sticker_univoz, **destino,
+        )
+        notificar('🖼️ Sticker')
+        return JsonResponse({'status': 'success'})
+
+    archivos_subidos = request.FILES.getlist('imagen')
+    if len(archivos_subidos) > 4:
+        return JsonResponse({'error': 'No puedes enviar más de 4 imágenes.'}, status=400)
+
+    if archivos_subidos and is_ratelimited(
+        request, group='chat_imagenes', key='user', rate='10/m', method='POST', increment=True
+    ):
+        return JsonResponse({'error': 'Estás enviando imágenes muy rápido. Espera un momento.'}, status=429)
+
+    archivos, error = procesar_imagenes(archivos_subidos, max_mb=5)
+    if error:
+        return JsonResponse({'error': error}, status=400)
+
+    if not contenido and not archivos:
+        return JsonResponse({'error': 'El mensaje está vacío.'}, status=400)
+
+    nuevo_mensaje = Mensaje(remitente=request.user, contenido=contenido or None, mensaje_respondido=mensaje_padre, **destino)
+    deshacer_subida = None
+    try:
+        if archivos:
+            deshacer_subida = asignar_imagenes_en_paralelo(
+                nuevo_mensaje, ('imagen', 'imagen2', 'imagen3', 'imagen4'), archivos
+            )
+        nuevo_mensaje.save()
+    except Exception:
+        logger.exception('Error enviando mensaje (usuario %s)', request.user.id)
+        if deshacer_subida:
+            deshacer_subida()
+        return JsonResponse({'error': 'No se pudo enviar el mensaje. Intenta de nuevo.'}, status=500)
+
+    notificar(contenido or '📷 Foto')
+
+    if request.headers.get('x-requested-with') == 'XMLHttpRequest' or request.headers.get('HX-Request'):
+        return JsonResponse({'status': 'success'})
+    return None
 
 
 def key_email(group, request):
@@ -1100,8 +1111,17 @@ def denunciar_usuario(request, username):
         except Exception:
             logger.exception('No se pudo procesar una prueba de denuncia')
             return JsonResponse({'error': 'No se pudo procesar una de las fotos. Prueba con otra.'}, status=400)
+    # Desde un grupo: se adjuntan los últimos mensajes del grupo (si los dos son integrantes)
+    copia = None
+    grupo_id = a_int(request.GET.get('grupo'))
+    if grupo_id:
+        from usuarios.grupos import copia_de_grupo
+        from usuarios.models import Integrante
+        mia = Integrante.objects.filter(grupo_id=grupo_id, usuario=request.user).select_related('grupo').first()
+        if mia and Integrante.objects.filter(grupo_id=grupo_id, usuario=otro).exists():
+            copia = f'[Grupo «{mia.grupo.nombre}»]\n' + copia_de_grupo(mia.grupo, desde=mia.desde)
     try:
-        crear_denuncia(request, otro, pruebas)
+        crear_denuncia(request, otro, pruebas, copia=copia)
     except Exception:
         logger.exception('No se pudo guardar la denuncia (usuario %s)', request.user.id)
         return JsonResponse({'error': 'No se pudo enviar la denuncia. Intenta de nuevo.'}, status=500)
@@ -1160,7 +1180,9 @@ def guardar_sticker(request, mensaje_id):
         return JsonResponse({'error': 'Estás guardando stickers muy rápido. Espera un rato.'}, status=429)
     mensaje = get_object_or_404(
         Mensaje.objects.select_related('sticker'),
-        Q(remitente=request.user) | Q(destinatario=request.user), pk=mensaje_id, sticker__isnull=False,
+        Q(remitente=request.user) | Q(destinatario=request.user)
+        | Q(grupo__integrantes__usuario=request.user, id__gt=F('grupo__integrantes__desde')),
+        pk=mensaje_id, sticker__isnull=False,
     )
     if request.user.stickers.filter(oculto=False).count() >= MAX_STICKERS:
         return JsonResponse({'error': f'Ya tienes {MAX_STICKERS} stickers. Quita alguno para guardar otro.'}, status=400)
@@ -1180,8 +1202,7 @@ def guardar_sticker(request, mensaje_id):
 @require_POST
 def eliminar_mensaje(request, mensaje_id):
     """Elimina para todos un mensaje propio: se borran texto, fotos (también del almacenamiento) y sticker."""
-    from foro.notificaciones import avisar_cambio_en_chat
-    mensaje = get_object_or_404(Mensaje, pk=mensaje_id, remitente=request.user)
+    mensaje = get_object_or_404(Mensaje, pk=mensaje_id, remitente=request.user, es_aviso=False)
     if not mensaje.eliminado:
         mensaje.eliminado = True
         mensaje.contenido = None
@@ -1189,8 +1210,18 @@ def eliminar_mensaje(request, mensaje_id):
         mensaje.sticker = None
         mensaje.sticker_univoz = ''
         mensaje.save()
-        avisar_cambio_en_chat(mensaje.remitente, mensaje.destinatario)
+        avisar_cambio_de_mensaje(mensaje)
     return JsonResponse({'ok': True})
+
+
+def avisar_cambio_de_mensaje(mensaje):
+    """Se editó o borró un mensaje: el chat abierto de los involucrados (los dos, o todo el grupo) se refresca."""
+    from foro.notificaciones import avisar_cambio_en_chat
+    if mensaje.grupo_id:
+        from usuarios.grupos import avisar_integrantes
+        avisar_integrantes(mensaje.grupo, cambio=True)
+    else:
+        avisar_cambio_en_chat(mensaje.remitente, mensaje.destinatario)
 
 
 @login_required
@@ -1198,7 +1229,6 @@ def eliminar_mensaje(request, mensaje_id):
 @ratelimit(key='user', rate='30/m', method='POST', block=False)
 def editar_mensaje(request, mensaje_id):
     """Cambia el texto de un mensaje propio durante los primeros minutos."""
-    from foro.notificaciones import avisar_cambio_en_chat
     if getattr(request, 'limited', False):
         return JsonResponse({'error': 'Estás editando muy rápido. Espera un momento.'}, status=429)
     mensaje = get_object_or_404(Mensaje, pk=mensaje_id, remitente=request.user)
@@ -1211,7 +1241,7 @@ def editar_mensaje(request, mensaje_id):
         mensaje.contenido = contenido
         mensaje.editado = True
         mensaje.save(update_fields=['contenido', 'editado'])
-        avisar_cambio_en_chat(mensaje.remitente, mensaje.destinatario)
+        avisar_cambio_de_mensaje(mensaje)
     return JsonResponse({'ok': True})
 
 

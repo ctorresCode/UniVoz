@@ -10,6 +10,23 @@ que solo envía los mensajes nuevos.
     </div>
 {% endif %}
 
+{% if msj.es_aviso %}
+    {# Aviso del grupo («Ana creó el grupo»): en gris, al centro, sin opciones #}
+    <div class="flex justify-center" id="msg-{{ msj.id }}">
+        <span class="max-w-[85%] rounded-full border-2 border-tinta/15 bg-superficie/80 px-3 py-1 text-center text-xs font-bold text-tinta-suave">{{ msj.contenido }}</span>
+    </div>
+{% elif en_grupo and msj.remitente_id in ocultos %}
+    <div class="flex justify-start" id="msg-{{ msj.id }}">
+        <span class="uv-sobre-fondo rounded-[18px] border-2 border-dashed border-tinta/25 px-3.5 py-2 text-sm font-semibold italic text-tinta-suave">Mensaje de una persona que bloqueaste</span>
+    </div>
+{% else %}
+{% if en_grupo and msj.mostrar_autor and msj.remitente_id != request.user.id %}
+    {# En un grupo: quién habla (solo cuando cambia de persona) #}
+    <div class="uv-sobre-fondo -mb-2 ml-1 flex w-fit items-center gap-1.5 rounded-full pr-2">
+        <span class="uv-avatar h-5 w-5 text-[9px]">{% if msj.remitente.avatar %}<img src="{{ msj.remitente.avatar.url }}" alt="" loading="lazy">{% else %}{{ msj.remitente.username|inicial }}{% endif %}</span>
+        <span class="text-xs font-extrabold {{ msj.remitente_id|color_persona }}">{{ msj.remitente.username }}</span>
+    </div>
+{% endif %}
 {% if msj.eliminado %}
     {% include 'usuarios/partials/mensaje_eliminado.html' %}
 {% elif msj.es_sticker %}
@@ -38,7 +55,7 @@ que solo envía los mensajes nuevos.
                 </button>
                 {% if msj.editado %}<span class="text-[10px] font-semibold italic text-white/70">editado</span>{% endif %}
                 <span class="text-[10px] font-bold text-white/80">{{ msj.fecha_envio|time:"g:i A" }}</span>
-                <svg data-check data-si="text-sol" data-no="text-white/60" viewBox="0 0 24 24" class="h-4 w-4 fill-current {% if msj.leido %}text-sol{% else %}text-white/60{% endif %}" aria-label="{% if msj.leido %}Leído{% else %}Enviado{% endif %}"><path d="M18 7l-1.41-1.41-6.34 6.34 1.41 1.41L18 7zm4.24-1.41L11.66 16.17 7.48 12l-1.41 1.41L11.66 19l12-12-1.42-1.41zM.41 13.41L6 19l1.41-1.41L1.83 12 .41 13.41z"/></svg>
+                <svg data-check data-si="text-sol" data-no="text-white/60" viewBox="0 0 24 24" class="h-4 w-4 fill-current {% if msj.leido or msj.leido_por_todos %}text-sol{% else %}text-white/60{% endif %}" aria-label="{% if msj.leido or msj.leido_por_todos %}Leído{% else %}Enviado{% endif %}"><path d="M18 7l-1.41-1.41-6.34 6.34 1.41 1.41L18 7zm4.24-1.41L11.66 16.17 7.48 12l-1.41 1.41L11.66 19l12-12-1.42-1.41zM.41 13.41L6 19l1.41-1.41L1.83 12 .41 13.41z"/></svg>
             </div>
         </div>
     </div>
@@ -68,4 +85,5 @@ que solo envía los mensajes nuevos.
             </div>
         </div>
     </div>
+{% endif %}
 {% endif %}

@@ -2,6 +2,27 @@
 {# Lista de chats (página de mensajes y /mensajes/<usuario>/nuevos/, que la refresca en vivo). #}
 {# Mantener presionado un chat (celular) o su botón «⋯» (PC) abre Bloquear / Denunciar (static/js/chat_opciones.js). #}
 {% for amigo in amigos %}
+    {% if amigo.es_grupo %}
+    {# Grupo (usuarios/grupos.py): sus opciones están dentro, en «Información del grupo» #}
+    <a href="{% url 'chat_grupo' amigo.pk %}" data-chat-nombre="{{ amigo.nombre|lower }}"
+       class="mb-1 flex items-center gap-3 rounded-2xl border-2 p-2.5 transition-colors {% if grupo_activo.pk == amigo.pk %}border-tinta bg-azul-claro{% else %}border-transparent hover:border-tinta hover:bg-papel{% endif %}">
+        <span class="relative flex-shrink-0">
+            <span class="uv-avatar h-12 w-12 bg-sol-claro text-base text-tinta">
+                {% if amigo.foto %}<img loading="lazy" decoding="async" src="{{ amigo.foto.url }}" alt="">{% else %}{% icono 'amigos' 'h-6 w-6' %}{% endif %}
+            </span>
+            {% if amigo.mensajes_sin_leer > 0 %}<span class="uv-contador">{{ amigo.mensajes_sin_leer }}</span>{% endif %}
+        </span>
+        <span class="min-w-0 flex-1">
+            <span class="flex items-center gap-1.5">
+                <span class="truncate font-extrabold">{{ amigo.nombre }}</span>
+                {% if amigo.silenciado %}<span class="flex-shrink-0 text-tinta-suave" title="Silenciado">{% icono 'silencio' 'h-3.5 w-3.5' %}</span>{% endif %}
+            </span>
+            <span class="block truncate text-xs font-semibold {% if amigo.mensajes_sin_leer > 0 %}text-azul{% else %}text-tinta-suave{% endif %}">
+                {% if amigo.mensajes_sin_leer > 0 %}Mensajes nuevos{% else %}Grupo · {{ amigo.n_integrantes }} integrantes{% endif %}
+            </span>
+        </span>
+    </a>
+    {% else %}
     <div data-chat-nombre="{{ amigo.username|lower }}" data-chat-usuario="{{ amigo.username }}"
          data-chat-avatar="{% if amigo.avatar %}{{ amigo.avatar.url }}{% endif %}"
          data-chat-bloquear="{% url 'bloquear_usuario' amigo.username %}" data-chat-denunciar="{% url 'denunciar_usuario' amigo.username %}"
@@ -29,6 +50,7 @@
             {% icono 'puntos' 'h-5 w-5' %}
         </button>
     </div>
+    {% endif %}
 {% empty %}
     <div class="px-4 py-10 text-center">
         <span class="uv-icono-sticker bg-menta-claro">{% icono 'amigos' %}</span>

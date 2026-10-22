@@ -59,6 +59,18 @@ def buscar_uni(universidad):
     return texto_de_busqueda(universidad)
 
 
+COLORES_PERSONA = ('text-azul', 'text-coral', 'text-menta-oscuro', 'text-lila')
+
+
+@register.filter
+def color_persona(usuario_id):
+    """Color del nombre de cada persona en un grupo de chat (siempre el mismo para la misma persona)."""
+    try:
+        return COLORES_PERSONA[int(usuario_id) % len(COLORES_PERSONA)]
+    except (TypeError, ValueError):
+        return COLORES_PERSONA[0]
+
+
 @register.filter
 def nota_color(pk):
     """Color de nota adhesiva para las sugerencias."""
@@ -161,6 +173,7 @@ ICONOS = {
     'mascaras': 'M10 11h.01M14 6h.01M18 6h.01M6.5 13.1h.01M22 5c0 9-4 12-6 12s-6-3-6-12c0-2 2-3 6-3s6 1 6 3M17.4 9.9c-.8.8-2 .8-2.8 0M10.1 7.1C9 7.2 7.7 7.7 6 8.6c-3.5 2-4.7 3.9-3.7 5.6 4.5 7.8 9.5 8.4 11.2 7.4.9-.5 1.9-2.1 1.9-4.7M9.1 16.5c.3-1.1 1.4-1.7 2.4-1.4',
     'trofeo': 'M6 9H4.5a2.5 2.5 0 010-5H6M18 9h1.5a2.5 2.5 0 000-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0012 0V2z',
     'corona': 'M11.56 3.27a.5.5 0 01.88 0l2.95 5.6a1 1 0 001.52.3l4.27-3.67a.5.5 0 01.8.52l-2.83 10.25a1 1 0 01-.96.73H5.81a1 1 0 01-.96-.73L2.02 6.02a.5.5 0 01.8-.52l4.27 3.67a1 1 0 001.52-.3zM5 21h14',
+    'silencio': 'M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6',
     'enviar': 'M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z',
     'enlace': 'M13.83 10.17a4 4 0 00-5.66 0l-4 4a4 4 0 105.66 5.66l1.1-1.1m-.76-4.9a4 4 0 005.66 0l4-4a4 4 0 00-5.66-5.66l-1.1 1.1',
     'flecha_atras': 'M10 19l-7-7m0 0l7-7m-7 7h18',
@@ -169,6 +182,7 @@ ICONOS = {
     'papelera': 'M19 7l-.87 12.14A2 2 0 0116.14 21H7.86a2 2 0 01-1.99-1.86L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16',
     'bloquear': 'M18.36 5.64A9 9 0 015.64 18.36M18.36 5.64A9 9 0 005.64 18.36M18.36 5.64L5.64 18.36',
     'puntos': 'M5 12h.01M12 12h.01M19 12h.01',
+    'paleta': 'M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01',
     'sol': 'M12 3v1m0 16v1m9-9h-1M4 12H3m15.36 6.36l-.71-.71M6.34 6.34l-.71-.71m12.73 0l-.71.71M6.34 17.66l-.71.71M16 12a4 4 0 11-8 0 4 4 0 018 0z',
     'pantalla': 'M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z',
 }

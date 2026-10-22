@@ -218,9 +218,76 @@ class UsuarioForo(AbstractUser):
         self.reset_password_intentos = 0
         self.save(update_fields=['reset_password_codigo_hash', 'reset_password_expira', 'reset_password_intentos'])
 
+class Grupo(models.Model):
+    """
+    Chat de grupo entre amigos (quienes se siguen mutuamente). Sus mensajes son Mensaje con `grupo`
+    (y sin destinatario): así tienen fotos privadas, stickers, responder, editar, borrar… como un chat
+    normal. Reglas y vistas en usuarios/grupos.py.
+    """
+    MAX_INTEGRANTES = 50
+    MAX_NOMBRE = 40
+
+    nombre = models.CharField(max_length=MAX_NOMBRE)
+    foto = models.ImageField(upload_to='grupos/', storage=almacen_chat, blank=True, null=True)  # privada, como las del chat
+    creador = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='+')
+    creado = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.nombre
+
+
+class Integrante(models.Model):
+    grupo = models.ForeignKey(Grupo, on_delete=models.CASCADE, related_name='integrantes')
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='grupos_integrante')
+    admin = models.BooleanField(default=False)
+    silenciado = models.BooleanField(default=False)   # sin notificaciones push de este grupo
+    desde = models.PositiveBigIntegerField(default=0)  # solo ve los mensajes posteriores a este id (no el historial previo)
+    leido_hasta = models.PositiveBigIntegerField(default=0)  # último mensaje del grupo que leyó
+    unido = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['unido', 'id']
+        constraints = [models.UniqueConstraint(fields=['grupo', 'usuario'], name='integrante_unico')]
+
+    def __str__(self):
+        return f'{self.usuario_id} en {self.grupo_id}'
+
+
+class FondoChat(models.Model):
+    """
+    Fondo del chat elegido por `usuario`: solo lo ve él. Con `amigo` o `grupo` es el de ese chat; sin
+    ninguno de los dos, el de todos sus chats. `preset` es un fondo de UniVoz, 'foto' (su `imagen`) o
+    vacío (el de siempre). Ver usuarios/fondos.py.
+    """
+    MAX_VELO = 80
+
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='fondos_chat')
+    amigo = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, null=True, blank=True, related_name='+')
+    grupo = models.ForeignKey(Grupo, on_delete=models.CASCADE, null=True, blank=True, related_name='+')
+    preset = models.CharField(max_length=20, blank=True)
+    imagen = models.ImageField(upload_to='fondos_chat/', storage=almacen_chat, blank=True, null=True)  # privada
+    velo = models.PositiveSmallIntegerField(default=25)  # % de papel encima de la foto, para que se lean los mensajes
+    actualizado = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['usuario'], condition=models.Q(amigo__isnull=True, grupo__isnull=True), name='fondo_general_unico'),
+            models.UniqueConstraint(fields=['usuario', 'amigo'], condition=models.Q(amigo__isnull=False), name='fondo_amigo_unico'),
+            models.UniqueConstraint(fields=['usuario', 'grupo'], condition=models.Q(grupo__isnull=False), name='fondo_grupo_unico'),
+        ]
+
+    def __str__(self):
+        return f'Fondo de {self.usuario_id}: {self.preset or "predeterminado"}'
+
+
 class Mensaje(models.Model):
     remitente = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='mensajes_enviados', on_delete=models.CASCADE, db_index=True)
-    destinatario = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='mensajes_recibidos', on_delete=models.CASCADE, db_index=True)
+    # En un chat de dos: a quién va. En un grupo: vacío (va al `grupo`).
+    destinatario = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='mensajes_recibidos', on_delete=models.CASCADE, db_index=True,
+                                     null=True, blank=True)
+    grupo = models.ForeignKey(Grupo, null=True, blank=True, on_delete=models.CASCADE, related_name='mensajes')
+    # Aviso del grupo («Ana creó el grupo», «Bob salió»): se pinta en gris en el centro, sin opciones.
+    es_aviso = models.BooleanField(default=False)
     mensaje_respondido = models.ForeignKey('self', null=True, blank=True, on_delete=models.SET_NULL, related_name='respuestas')
     contenido = models.TextField(null=True, blank=True)
     imagen = models.ImageField(upload_to='chat_imagenes/', storage=almacen_chat, blank=True, null=True)
@@ -247,9 +314,12 @@ class Mensaje(models.Model):
             models.Index(fields=['remitente', 'destinatario', '-fecha_envio'], name='mensaje_conversacion'),
             # Contador de mensajes sin leer (se consulta en cada página y en /estado/).
             models.Index(fields=['destinatario'], condition=models.Q(leido=False), name='mensaje_no_leidos'),
+            models.Index(fields=['grupo', '-id'], name='mensaje_grupo'),
         ]
 
     def __str__(self):
+        if self.grupo_id:
+            return f"{self.remitente.username} en el grupo {self.grupo_id}"
         return f"{self.remitente.username} a {self.destinatario.username}"
 
     @property

@@ -102,6 +102,29 @@ class PrivadoConsumer(AsyncWebsocketConsumer):
             await self.latido()
         elif datos.get('t') == 'escribiendo' and isinstance(datos.get('a'), str):
             await self.escribiendo(datos['a'][:150])
+        elif datos.get('t') == 'escribiendo' and isinstance(datos.get('g'), int):
+            await self.escribiendo_en_grupo(datos['g'])
+
+    async def escribiendo_en_grupo(self, grupo_id):
+        """«Ana está escribiendo…» a los demás integrantes (solo si de verdad es del grupo)."""
+        ahora = time.monotonic()
+        clave = f'g{grupo_id}'
+        if ahora - self.ultimo_escribiendo.get(clave, 0) < 2:
+            return
+        self.ultimo_escribiendo[clave] = ahora
+        otros, hasta = self.permisos.get(clave, (None, 0))
+        if ahora > hasta:
+            otros = await self.otros_del_grupo(grupo_id)
+            self.permisos[clave] = (otros, ahora + 60)
+        for uid in otros or ():
+            await self.channel_layer.group_send(grupo_usuario(uid), {'type': 'privado.escribiendo', 'de': self.usuario_nombre, 'grupo': grupo_id})
+
+    @database_sync_to_async
+    def otros_del_grupo(self, grupo_id):
+        from usuarios.models import Integrante
+        if not Integrante.objects.filter(grupo_id=grupo_id, usuario_id=self.usuario_id).exists():
+            return []
+        return list(Integrante.objects.filter(grupo_id=grupo_id).exclude(usuario_id=self.usuario_id).values_list('usuario_id', flat=True))
 
     async def escribiendo(self, nombre):
         ahora = time.monotonic()
@@ -137,7 +160,10 @@ class PrivadoConsumer(AsyncWebsocketConsumer):
             await self.send(text_data=json.dumps({'t': 'presencia', 'de': mensaje['de'], 'en_linea': True}))
 
     async def privado_escribiendo(self, mensaje):
-        await self.send(text_data=json.dumps({'t': 'escribiendo', 'de': mensaje['de']}))
+        datos = {'t': 'escribiendo', 'de': mensaje['de']}
+        if mensaje.get('grupo'):
+            datos['grupo'] = mensaje['grupo']
+        await self.send(text_data=json.dumps(datos))
 
 
 class SaludConsumer(AsyncWebsocketConsumer):

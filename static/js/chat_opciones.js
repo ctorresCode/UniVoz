@@ -120,6 +120,19 @@
   document.addEventListener('click', function (e) {
     if (!e.target.closest('#dialogo-chat-opciones [data-opcion="denunciar"]') || !fila) return;
     opciones().close();
+    abrirDenuncia();
+  });
+
+  // Denunciar a alguien desde fuera de la lista de chats (p. ej. la información de un grupo, static/js/grupos.js)
+  window.denunciarA = function (usuario, url) {
+    const f = document.createElement('div');
+    f.dataset.chatUsuario = usuario;
+    f.dataset.chatDenunciar = url;
+    fila = f;
+    abrirDenuncia();
+  };
+
+  function abrirDenuncia() {
     const d = denuncia(), form = d.querySelector('form');
     form.reset();
     fotos = [];
@@ -129,7 +142,7 @@
     d.querySelector('[data-denuncia-titulo]').textContent = 'Denunciar a ' + nombre();
     d.querySelector('[data-denuncia-nombre]').textContent = nombre();
     d.showModal();
-  });
+  }
 
   document.addEventListener('input', function (e) {
     if (e.target.matches('#dialogo-denuncia [data-denuncia-texto]')) {

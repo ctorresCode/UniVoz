@@ -56,7 +56,7 @@ def copia_de_conversacion(usuario, otro):
     return '\n'.join(lineas)
 
 
-def crear_denuncia(request, reportado, pruebas):
+def crear_denuncia(request, reportado, pruebas, copia=None):
     """
     Denuncia de una persona desde el chat: motivo, texto largo, fotos de prueba (ya validadas) y los
     últimos mensajes de la conversación. Si ya la habías denunciado, se suma a esa denuncia (con su
@@ -64,7 +64,8 @@ def crear_denuncia(request, reportado, pruebas):
     """
     from foro.models import PruebaReporte
     motivo, detalle = leer_motivo(request, MAX_DETALLE_DENUNCIA)
-    copia = copia_de_conversacion(request.user, reportado)
+    if copia is None:
+        copia = copia_de_conversacion(request.user, reportado)
     with transaction.atomic():
         reporte = Reporte.objects.select_for_update().filter(
             tipo=Reporte.TIPO_USUARIO, reportante=request.user, reportado=reportado).first()

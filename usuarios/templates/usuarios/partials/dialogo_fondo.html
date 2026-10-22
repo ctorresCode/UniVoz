@@ -1,0 +1,86 @@
+{% load univoz %}
+{# Fondo del chat (usuarios/fondos.py · static/js/fondo_chat.js): solo lo ve quien lo elige. #}
+{{ fondo|json_script:"fondo-actual" }}
+<dialog id="dialogo-fondo" class="uv-dialogo uv-card m-auto w-[min(460px,calc(100vw-24px))] p-0" aria-labelledby="fondo-titulo"
+        data-url="{% url 'guardar_fondo' %}" data-chat="{{ chat_activo.username|default:'' }}" data-grupo="{{ grupo_activo.pk|default:'' }}">
+    <form class="flex max-h-[90dvh] flex-col" enctype="multipart/form-data">
+        <div class="flex items-center justify-between gap-3 border-b-2 border-tinta bg-lila-claro px-5 py-4">
+            <div class="flex min-w-0 items-center gap-3">
+                <span class="uv-icono-sticker uv-icono-sticker-sm bg-superficie">{% icono 'paleta' %}</span>
+                <div class="min-w-0">
+                    <h2 id="fondo-titulo" class="uv-titulo truncate text-xl">Fondo del chat</h2>
+                    <p class="text-xs font-bold text-tinta-suave">Solo lo ves tú</p>
+                </div>
+            </div>
+            <button type="button" data-cerrar-dialogo class="uv-btn-icono h-9 w-9 flex-shrink-0" aria-label="Cerrar">
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+
+        <div class="overflow-y-auto px-5 py-4">
+            {# Vista previa: así se verá el chat #}
+            <div data-fondo-vista class="uv-fondo flex h-36 flex-col justify-center gap-2 overflow-hidden rounded-2xl border-2 border-tinta px-3" aria-hidden="true">
+                <span class="w-fit max-w-[75%] rounded-[16px] rounded-bl-md border-2 border-tinta bg-superficie px-3 py-1.5 text-sm font-semibold text-tinta shadow-[2px_2px_0_var(--color-sombra)]">¿Estudiamos para el parcial?</span>
+                <span class="ml-auto w-fit max-w-[75%] rounded-[16px] rounded-br-md border-2 border-tinta bg-azul px-3 py-1.5 text-sm font-semibold text-white shadow-[2px_2px_0_var(--color-sombra)]">¡Dale, nos vemos!</span>
+            </div>
+
+            <fieldset class="mt-4">
+                <legend class="text-sm font-extrabold">Elige un fondo</legend>
+                <div class="mt-2 grid grid-cols-5 gap-x-1.5 gap-y-2.5">
+                    <label class="group flex cursor-pointer flex-col items-center gap-1" title="El de siempre">
+                        <input type="radio" name="preset" value="" class="peer sr-only">
+                        <span class="uv-fondo block aspect-square w-full rounded-xl border-2 border-tinta/30 transition peer-checked:border-tinta peer-checked:ring-2 peer-checked:ring-azul peer-checked:ring-offset-2 peer-checked:ring-offset-superficie peer-focus-visible:ring-2 peer-focus-visible:ring-azul"></span>
+                        <span class="w-full truncate text-center text-[10px] font-extrabold text-tinta-suave peer-checked:text-tinta">UniVoz</span>
+                    </label>
+                    {% for clave, nombre in fondos_presets.items %}
+                    <label class="group flex cursor-pointer flex-col items-center gap-1" title="{{ nombre }}">
+                        <input type="radio" name="preset" value="{{ clave }}" class="peer sr-only">
+                        <span class="uv-fondo-chat-{{ clave }} block aspect-square w-full rounded-xl border-2 border-tinta/30 transition peer-checked:border-tinta peer-checked:ring-2 peer-checked:ring-azul peer-checked:ring-offset-2 peer-checked:ring-offset-superficie peer-focus-visible:ring-2 peer-focus-visible:ring-azul"></span>
+                        <span class="w-full truncate text-center text-[10px] font-extrabold text-tinta-suave peer-checked:text-tinta">{{ nombre }}</span>
+                    </label>
+                    {% endfor %}
+                    <label class="group flex cursor-pointer flex-col items-center gap-1" title="Una foto tuya">
+                        <input type="radio" name="preset" value="foto" class="peer sr-only" data-fondo-opcion-foto>
+                        <span data-fondo-miniatura class="relative grid aspect-square w-full place-items-center overflow-hidden rounded-xl border-2 border-dashed border-tinta/40 bg-papel bg-cover bg-center text-tinta-suave transition peer-checked:border-solid peer-checked:border-tinta peer-checked:ring-2 peer-checked:ring-azul peer-checked:ring-offset-2 peer-checked:ring-offset-superficie peer-focus-visible:ring-2 peer-focus-visible:ring-azul">
+                            <span data-fondo-miniatura-icono>{% icono 'imagen' 'h-5 w-5' %}</span>
+                        </span>
+                        <span class="w-full truncate text-center text-[10px] font-extrabold text-tinta-suave peer-checked:text-tinta">Tu foto</span>
+                    </label>
+                </div>
+            </fieldset>
+
+            {# Solo con «Tu foto» #}
+            <div data-fondo-foto-opciones class="mt-4 hidden rounded-2xl border-2 border-tinta/15 p-3">
+                <label class="uv-btn uv-btn-sm cursor-pointer">
+                    {% icono 'imagen' 'h-4 w-4' %} <span data-fondo-elegir-texto>Elegir foto</span>
+                    <input type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" data-fondo-archivo>
+                </label>
+                <label class="mt-3 block">
+                    <span class="flex items-center justify-between text-sm font-extrabold">Atenuar la foto <span data-fondo-velo-valor class="text-xs font-bold text-tinta-suave">25 %</span></span>
+                    <input type="range" name="velo" min="0" max="80" step="5" value="25" data-fondo-velo class="mt-2 w-full accent-[var(--color-azul)]">
+                </label>
+                <p class="mt-1 text-xs font-semibold text-tinta-suave">Más atenuada = los mensajes se leen mejor.</p>
+            </div>
+
+            <fieldset class="mt-4">
+                <legend class="text-sm font-extrabold">Usarlo en</legend>
+                <div class="mt-2 grid grid-cols-2 gap-2">
+                    <label class="cursor-pointer">
+                        <input type="radio" name="alcance" value="chat" class="peer sr-only" checked>
+                        <span class="block rounded-2xl border-2 border-tinta/20 px-3 py-2.5 text-center text-sm font-extrabold transition peer-checked:border-tinta peer-checked:bg-azul-claro peer-focus-visible:ring-2 peer-focus-visible:ring-azul">Solo este chat</span>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="alcance" value="todos" class="peer sr-only">
+                        <span class="block rounded-2xl border-2 border-tinta/20 px-3 py-2.5 text-center text-sm font-extrabold transition peer-checked:border-tinta peer-checked:bg-azul-claro peer-focus-visible:ring-2 peer-focus-visible:ring-azul">Todos mis chats</span>
+                    </label>
+                </div>
+            </fieldset>
+        </div>
+
+        <p data-fondo-error role="alert" class="hidden border-t-2 border-coral bg-coral-claro px-5 py-2.5 text-sm font-bold text-coral"></p>
+        <div class="flex items-center justify-end gap-2 border-t-2 border-dashed border-tinta/20 px-5 py-4">
+            <button type="button" data-cerrar-dialogo class="uv-btn uv-btn-sm">Cancelar</button>
+            <button type="submit" data-fondo-guardar class="uv-btn uv-btn-sm uv-btn-tinta disabled:opacity-60">Guardar</button>
+        </div>
+    </form>
+</dialog>

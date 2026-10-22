@@ -73,7 +73,7 @@
       let datos = null;
       try { datos = JSON.parse(e.data); } catch (_) { return; }
       if (datos && datos.t === 'escribiendo') {
-        document.dispatchEvent(new CustomEvent('univoz:escribiendo', { detail: { de: datos.de } }));
+        document.dispatchEvent(new CustomEvent('univoz:escribiendo', { detail: { de: datos.de, grupo: datos.grupo || null } }));
       } else if (datos && datos.t === 'presencia') {
         document.dispatchEvent(new CustomEvent('univoz:presencia', { detail: datos }));
       }

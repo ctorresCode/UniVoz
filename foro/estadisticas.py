@@ -250,7 +250,7 @@ def calcular(dias_periodo):
     seguimientos = Seguimiento.objects.count()
     con_seguidores = Seguimiento.objects.values('to_usuarioforo_id').distinct().count()
     pares = set()
-    for a, b in Mensaje.objects.filter(fecha_envio__gte=t0).values_list('remitente_id', 'destinatario_id').distinct():
+    for a, b in Mensaje.objects.filter(fecha_envio__gte=t0, destinatario__isnull=False).values_list('remitente_id', 'destinatario_id').distinct():
         pares.add(tuple(sorted((a, b))))
     comunidad = [
         ('Relaciones de seguimiento', seguimientos, f'{seguimientos / total:.1f} por persona'.replace('.', ',') if total else ''),
