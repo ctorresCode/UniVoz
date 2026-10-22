@@ -90,10 +90,10 @@ def calcular(usuario):
 
     # Te interesa lo que publica: le diste like o comentaste sus hilos
     interes = Counter()
-    for uid, n in (Hilo.objects.filter(likes=usuario, fecha_creacion__gte=hace_90).exclude(autor_id=None)
+    for uid, n in (Hilo.objects.filter(likes=usuario, fecha_creacion__gte=hace_90, anonimo=False).exclude(autor_id=None)
                    .values('autor_id').annotate(n=Count('id')).values_list('autor_id', 'n')):
         interes[uid] += n
-    for uid, n in (Respuesta.objects.filter(autor_id=usuario.pk, fecha_creacion__gte=hace_90).exclude(hilo__autor_id=None)
+    for uid, n in (Respuesta.objects.filter(autor_id=usuario.pk, fecha_creacion__gte=hace_90, hilo__anonimo=False).exclude(hilo__autor_id=None)
                    .values('hilo__autor_id').annotate(n=Count('id')).values_list('hilo__autor_id', 'n')):
         interes[uid] += n
     for uid, n in interes.items():

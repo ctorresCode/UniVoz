@@ -88,6 +88,7 @@ html[data-tema="oscuro"] {
   --color-papel-2: #eee7d7;
   --color-superficie: #ffffff;
   --color-sombra: #0f1b3d;
+  --color-lila-claro: #ebe7ff;  /* la nota en modo anónimo: lila claro con tinta oscura */
   --uv-cinta: rgb(255 255 255 / .7);
   color: var(--color-tinta);
 }
@@ -165,6 +166,8 @@ html[data-tema="oscuro"] {
   @media (max-width: 359px) { .uv-accion { padding: .4rem .5rem; gap: .3rem; } }
 
   /* ---------- Avatares "squircle" ---------- */
+  /* Publicación anónima: las máscaras (negras) sobre lila claro, igual en tema claro y oscuro */
+  .uv-avatar-anonimo { background: #ebe7ff !important; color: #0f1b3d !important; }
   .uv-avatar {
     flex-shrink: 0; overflow: hidden; display: flex; align-items: center; justify-content: center;
     border: 2px solid var(--color-tinta); border-radius: 30%; background: var(--color-azul);

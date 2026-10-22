@@ -12,7 +12,7 @@
     {# Contexto: el hilo original, en pequeño #}
     <a href="{{ url_hilo }}" class="mb-3 flex items-center gap-2 rounded-2xl border-2 border-dashed border-tinta/30 px-4 py-2.5 text-sm font-semibold text-tinta-suave transition-colors hover:border-tinta hover:text-tinta">
         <svg class="h-4 w-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
-        <span class="truncate">En respuesta a <strong class="text-tinta">{{ respuesta.hilo.autor.username }}</strong>: “{{ respuesta.hilo.contenido|truncatechars:70 }}”</span>
+        <span class="truncate">En respuesta a <strong class="text-tinta">{% if respuesta.hilo.anonimo %}Anónimo{% else %}{{ respuesta.hilo.autor.username }}{% endif %}</strong>: “{{ respuesta.hilo.contenido|truncatechars:70 }}”</span>
     </a>
 
     <article class="uv-card p-5 sm:p-7" data-vivo-respuesta="{{ respuesta.id }}">

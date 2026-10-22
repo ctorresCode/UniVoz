@@ -1,6 +1,6 @@
 {% extends 'foro/app_base.html' %}
 {% load univoz %}
-{% block title %} Hilo de {{ hilo.autor.username }} · UniVoz {% endblock %}
+{% block title %} {% if hilo.anonimo %}Hilo anónimo{% else %}Hilo de {{ hilo.autor.username }}{% endif %} · UniVoz {% endblock %}
 
 {% block app %}
 <div class="mx-auto max-w-2xl">
@@ -11,6 +11,13 @@
 
     <article class="uv-card p-5 sm:p-7" data-vivo-hilo="{{ hilo.id }}">
         <header class="flex items-center gap-3.5">
+            {% if hilo.anonimo %}
+            <span class="uv-avatar h-14 w-14 uv-avatar-anonimo" aria-hidden="true">{% icono 'mascaras' 'h-8 w-8' %}</span>
+            <div class="min-w-0 flex-1">
+                <p class="block truncate text-lg font-extrabold">Anónimo{% if hilo.universidad %} de {{ hilo.universidad.nombre }}{% endif %}</p>
+                <p class="text-sm font-semibold text-tinta-suave">{% if request.user.pk == hilo.autor_id %}Lo publicaste tú: nadie más lo sabe{% else %}Publicación anónima{% endif %}</p>
+            </div>
+            {% else %}
             <a href="{% url 'perfil_usuario' hilo.autor.username %}" class="uv-avatar h-14 w-14 text-xl transition-transform hover:-rotate-3" aria-label="Perfil de {{ hilo.autor.username }}">
                 {% if hilo.autor.avatar %}<img src="{{ hilo.autor.avatar.url }}" alt="">{% else %}{{ hilo.autor.username|inicial }}{% endif %}
             </a>
@@ -18,6 +25,7 @@
                 <a href="{% url 'perfil_usuario' hilo.autor.username %}" class="block truncate text-lg font-extrabold decoration-2 underline-offset-2 hover:underline">{{ hilo.autor.username }}</a>
                 <p class="text-sm font-semibold text-tinta-suave">@{{ hilo.autor.username|lower }}</p>
             </div>
+            {% endif %}
             {% if hilo.universidad %}
                 <a href="{% url 'inicio' %}?uni={{ hilo.universidad.id }}" class="uv-chip uv-chip-girado {{ hilo.universidad|uni_color }}">{{ hilo.universidad.nombre }}</a>
             {% endif %}
@@ -51,6 +59,12 @@
         </footer>
     </article>
 
+    {% if hilo.anonimo and request.user.pk == hilo.autor_id %}
+    <p class="mt-6 -mb-3 flex items-start gap-2 rounded-2xl border-2 border-dashed border-lila bg-lila-claro px-4 py-3 text-sm font-bold text-tinta">
+        <span class="mt-px flex-shrink-0" aria-hidden="true">{% icono 'mascaras' 'h-5 w-5' %}</span>
+        <span>Ojo: tu publicación es anónima, pero los comentarios que escribas aquí sí llevan tu nombre.</span>
+    </p>
+    {% endif %}
     {% include 'foro/partials/form_respuesta.html' with form_id="form-respuesta-hilo" textarea_id="textarea-respuesta-hilo" placeholder="Suma tu voz a la conversación…" %}
 
     <h2 class="uv-titulo mb-4 mt-9 text-xl">Respuestas</h2>

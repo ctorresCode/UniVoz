@@ -7,10 +7,15 @@
             {% if h.imagen %}<img src="{{ h.imagen.url }}" alt="" loading="lazy" decoding="async" class="h-36 w-full border-b-2 border-tinta object-cover">{% endif %}
             <span class="block p-2.5">
                 <span class="flex min-w-0 items-center gap-2">
+                    {% if h.anonimo %}
+                    <span class="uv-avatar h-7 w-7 flex-shrink-0 uv-avatar-anonimo" aria-hidden="true">{% icono 'mascaras' 'h-4 w-4' %}</span>
+                    <span class="truncate text-sm font-extrabold">Anónimo</span>
+                    {% else %}
                     <span class="uv-avatar h-7 w-7 flex-shrink-0 text-xs">
                         {% if h.autor.avatar %}<img loading="lazy" decoding="async" src="{{ h.autor.avatar.url }}" alt="">{% else %}{{ h.autor.username|inicial }}{% endif %}
                     </span>
                     <span class="truncate text-sm font-extrabold">{{ h.autor.username }}</span>
+                    {% endif %}
                     {% if h.universidad %}<span class="uv-chip {{ h.universidad|uni_color }} flex-shrink-0 !px-1.5 !py-0 text-[10px]">{{ h.universidad.nombre }}</span>{% endif %}
                 </span>
                 {% if h.contenido %}<span class="mt-1.5 block whitespace-pre-line wrap-anywhere text-sm font-medium leading-snug">{{ h.contenido|truncatechars:160 }}</span>{% endif %}

@@ -129,7 +129,14 @@ def avisar_cambio_encuesta(hilo_id):
 
 
 def _fila(instancia, tabla):
-    return {c: getattr(instancia, c) for c in COLUMNAS[tabla]}
+    return _sin_autor_si_anonimo({c: getattr(instancia, c) for c in COLUMNAS[tabla]}, getattr(instancia, 'anonimo', False))
+
+
+def _sin_autor_si_anonimo(fila, anonimo):
+    """Los eventos son públicos: el de un hilo anónimo no dice quién lo publicó."""
+    if anonimo and 'autor_id' in fila:
+        fila['autor_id'] = None
+    return fila
 
 
 def actualizar_visibilidad(queryset, activo):
@@ -140,8 +147,10 @@ def actualizar_visibilidad(queryset, activo):
     tabla = queryset.model._meta.db_table
     ids = list(queryset.values_list('pk', flat=True)[:MAX_EVENTOS])
     total = queryset.update(activo=activo)
-    for fila in queryset.model.objects.filter(pk__in=ids).values(*COLUMNAS[tabla]):
-        _al_confirmar({'eventType': 'UPDATE', 'table': tabla, 'new': fila, 'old': {}})
+    campos = COLUMNAS[tabla] + (('anonimo',) if tabla == 'foro_hilo' else ())
+    for fila in queryset.model.objects.filter(pk__in=ids).values(*campos):
+        anonimo = fila.pop('anonimo', False)
+        _al_confirmar({'eventType': 'UPDATE', 'table': tabla, 'new': _sin_autor_si_anonimo(fila, anonimo), 'old': {}})
     return total
 
 

@@ -67,6 +67,9 @@ class Hilo(models.Model):
     fecha_creacion = models.DateTimeField(auto_now_add=True, db_index=True)
     ultima_actividad = models.DateTimeField(default=timezone.now, db_index=True) 
     activo = models.BooleanField(default=True)
+    # «🎭 Anónimo de <universidad>»: nadie ve quién lo publicó (ni en el tablón, ni en su carnet, ni en
+    # los avisos en vivo); el equipo de moderación sí, si lo reportan. Ver foro/anonimo.py.
+    anonimo = models.BooleanField(default=False)
 
     reportes = models.ManyToManyField(settings.AUTH_USER_MODEL, related_name='hilos_reportados', blank=True)
     likes = models.ManyToManyField(settings.AUTH_USER_MODEL, related_name='hilos_likes', blank=True )

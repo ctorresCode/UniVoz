@@ -6,13 +6,23 @@
   onclick="if(!event.target.closest('a, button, form, .btn-opciones, .menu-opciones, [data-visor]')) window.location.href = this.getAttribute('data-url')"
 >
   <header class="flex items-start gap-3">
+    {% if hilo.anonimo %}
+    {# «Anónimo de <universidad>»: ni foto, ni nombre, ni enlace al carnet (foro/anonimo.py) #}
+    <span class="uv-avatar h-11 w-11 uv-avatar-anonimo" aria-hidden="true">{% icono 'mascaras' 'h-6 w-6' %}</span>
+    {% else %}
     <a href="{% url 'perfil_usuario' hilo.autor.username %}" class="uv-avatar h-11 w-11 text-base transition-transform hover:-rotate-3" aria-label="Perfil de {{ hilo.autor.username }}">
       {% if hilo.autor.avatar %}<img loading="lazy" decoding="async" src="{{ hilo.autor.avatar.url }}" alt="">{% else %}{{ hilo.autor.username|inicial }}{% endif %}
     </a>
+    {% endif %}
 
     <div class="min-w-0 flex-1">
       <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+        {% if hilo.anonimo %}
+        <span class="truncate text-[15px] font-extrabold text-tinta">Anónimo{% if hilo.universidad %} de{% endif %}</span>
+        {% if request.user.pk == hilo.autor_id %}<span class="rounded-full bg-lila-claro px-2 py-0.5 text-[10px] font-extrabold uppercase text-lila" title="Solo tú ves que es tuyo">Tú</span>{% endif %}
+        {% else %}
         <a href="{% url 'perfil_usuario' hilo.autor.username %}" class="truncate text-[15px] font-extrabold text-tinta decoration-2 underline-offset-2 hover:underline">{{ hilo.autor.username }}</a>
+        {% endif %}
         {% if hilo.universidad %}
           <a href="{% url 'inicio' %}?uni={{ hilo.universidad.id }}" class="uv-chip uv-chip-girado {{ hilo.universidad|uni_color }} transition-transform hover:rotate-0">{{ hilo.universidad.nombre }}</a>
         {% endif %}
@@ -37,7 +47,7 @@
             Eliminar
           </a>
         {% else %}
-          <button type="button" data-reportar="{% url 'reportar_hilo' hilo.public_id %}" data-reportar-titulo="Reportar hilo de {{ hilo.autor.username }}" data-ocultar="#hilo-card-{{ hilo.id }}"
+          <button type="button" data-reportar="{% url 'reportar_hilo' hilo.public_id %}" data-reportar-titulo="{% if hilo.anonimo %}Reportar publicación anónima{% else %}Reportar hilo de {{ hilo.autor.username }}{% endif %}" data-ocultar="#hilo-card-{{ hilo.id }}"
                   class="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-bold text-coral hover:bg-coral-claro">
             {% icono 'bandera' 'h-4 w-4' %}
             Reportar

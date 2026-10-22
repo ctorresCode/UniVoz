@@ -134,6 +134,8 @@ class PerfilView(LoginRequiredMixin, DetailView):
             .con_conteos(self.request.user)
             .order_by('-id')
         )
+        if self.object != self.request.user:
+            hilos = hilos.filter(anonimo=False)  # lo anónimo no sale en su carnet (solo lo ve su autor)
         antes = a_int(self.request.GET.get('antes'))
         if antes:
             hilos = hilos.filter(id__lt=antes)
@@ -162,7 +164,7 @@ class PerfilView(LoginRequiredMixin, DetailView):
                 from_usuarioforo_id=self.request.user.pk, to_usuarioforo_id=OuterRef('pk'),
             )),
             num_hilos=Coalesce(Subquery(
-                Hilo.objects.filter(autor=OuterRef('pk'), activo=True).order_by()
+                Hilo.objects.filter(autor=OuterRef('pk'), activo=True, anonimo=False).order_by()
                 .values('autor').annotate(total=Count('*')).values('total'),
                 output_field=IntegerField(),
             ), Value(0)),
@@ -436,7 +438,7 @@ class VerTodasLasImagenesSubidasPorUsuario(LoginRequiredMixin, ListView):
         if hay_bloqueo(self.request.user, autor):
             raise Http404
         return (
-            Hilo.objects.filter(autor=autor).visibles_para(self.request.user)
+            Hilo.objects.filter(autor=autor, anonimo=False).visibles_para(self.request.user)
             .exclude(imagen='').exclude(imagen__isnull=True).order_by('-id')
         )
 

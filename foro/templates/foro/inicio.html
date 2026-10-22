@@ -125,17 +125,30 @@
                     </div>
                 </div>
 
+                {% with mi_uni=request.user|universidad_de %}
+                <p id="aviso-anonimo" class="mt-3 hidden rounded-2xl border-2 border-lila bg-lila-claro px-3.5 py-2.5 text-[13px] font-semibold leading-snug text-tinta" role="status">
+    <strong class="font-extrabold"><span class="mr-1 inline-block align-[-3px]" aria-hidden="true">{% icono 'mascaras' 'h-[18px] w-[18px]' %}</span>Publicarás de forma anónima{% if mi_uni %} en {{ mi_uni.nombre }}{% endif %}.</strong>
+    Nadie verá tu nombre ni tu foto de perfil. El equipo de moderación solo podrá ver tu identidad si alguien reporta la publicación. No está permitido mencionar a otras personas.
+</p>
+                {% endwith %}
                 <div class="mt-3 flex items-center justify-between gap-2 border-t-2 border-dashed border-tinta/25 pt-3 sm:gap-3">
                     <div class="flex min-w-0 items-center gap-1.5 sm:gap-2">
                     <label id="btn-fotos" class="inline-flex flex-shrink-0 cursor-pointer items-center gap-1.5 rounded-full border-2 border-tinta bg-superficie px-2.5 py-1.5 text-[13px] font-extrabold max-[359px]:gap-1 max-[359px]:px-2 max-[359px]:text-xs sm:gap-2 sm:px-3 sm:text-sm text-tinta transition-transform hover:-translate-y-px" title="Añadir fotos (máx. 4)">
-                        <svg class="h-[18px] w-[18px] max-[359px]:hidden" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                        <span>Fotos</span>
+                        <svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                        <span class="max-sm:sr-only">Fotos</span>
                         <input type="file" id="imagen-input" name="imagen" accept="image/*" multiple class="hidden">
                     </label>
                     <button type="button" id="btn-encuesta" class="inline-flex flex-shrink-0 cursor-pointer items-center gap-1.5 rounded-full border-2 border-tinta bg-superficie px-2.5 py-1.5 text-[13px] font-extrabold max-[359px]:gap-1 max-[359px]:px-2 max-[359px]:text-xs sm:gap-2 sm:px-3 sm:text-sm text-tinta transition-transform hover:-translate-y-px" title="Crear una encuesta">
-                        <svg class="h-[18px] w-[18px] max-[359px]:hidden" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>
-                        <span>Encuesta</span>
+                        <svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>
+                        <span class="max-sm:sr-only">Encuesta</span>
                     </button>
+                    {# Publicar como «Anónimo de <tu universidad>» (foro/anonimo.py) #}
+                    <label id="btn-anonimo" title="Publicar sin tu nombre ni tu foto"
+                           class="inline-flex flex-shrink-0 cursor-pointer items-center gap-1.5 rounded-full border-2 border-tinta bg-superficie px-2.5 py-1.5 text-[13px] font-extrabold max-[359px]:gap-1 max-[359px]:px-2 max-[359px]:text-xs sm:gap-2 sm:px-3 sm:text-sm text-tinta transition-transform hover:-translate-y-px has-[:checked]:bg-lila has-[:checked]:text-tinta">
+                        <input type="checkbox" name="anonimo" value="1" id="anonimo-activo" class="sr-only">
+                        {% icono 'mascaras' 'h-[18px] w-[18px]' %}
+                        <span class="max-sm:sr-only">Anónimo</span>
+                    </label>
                     </div>
 
                     <button type="submit" id="btn-publicar" class="uv-btn uv-btn-tinta flex-shrink-0 px-4 max-[359px]:px-3 sm:px-[1.15rem]">Publicar</button>
@@ -486,6 +499,13 @@ document.addEventListener('DOMContentLoaded', () => {
         if (pct > actual) tarjetaProvisional._progreso.style.width = pct + '%';
     });
 
+    // Anónimo: la nota se vuelve lila y explica qué significa (quién lo ve y quién no)
+    const anonimoActivo = document.getElementById('anonimo-activo');
+    anonimoActivo?.addEventListener('change', () => {
+        document.getElementById('aviso-anonimo')?.classList.toggle('hidden', !anonimoActivo.checked);
+        formPost.classList.toggle('!bg-lila-claro', anonimoActivo.checked);
+    });
+
     formPost.addEventListener('htmx:afterRequest', (event) => {
         if (event.detail.elt !== formPost) return;
         quitarTarjetaProvisional();  // en éxito, htmx ya insertó la tarjeta real del servidor
@@ -493,6 +513,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (event.detail.successful) {
             nuevoToken();
             borrador = null;
+            const anonimo = document.getElementById('anonimo-activo');
+            if (anonimo && anonimo.checked) { anonimo.checked = false; anonimo.dispatchEvent(new Event('change')); }
             return;
         }
 
@@ -533,8 +555,16 @@ const hilosNuevos = window.hilosNuevos = (() => {
         if (!lista) return;
         const vacio = lista.querySelector('.text-center.py-16');
         if (vacio) vacio.remove();
+        const id = (html.match(/id="(hilo-card-[0-9]+)"/) || [])[1];
+        if (id && document.getElementById(id)) return;  // ya está (p. ej. tu propio hilo anónimo)
         lista.insertAdjacentHTML('afterbegin', html);
     }
+    // Tu propio hilo anónimo llega también en vivo (sin autor, no se sabe que es tuyo): si el aviso
+    // llegó antes que la respuesta de «Publicar», no se pone dos veces.
+    document.getElementById('form-post')?.addEventListener('htmx:beforeSwap', function (e) {
+        const id = ((e.detail.serverResponse || '').match(/id="(hilo-card-[0-9]+)"/) || [])[1];
+        if (id && document.getElementById(id)) e.detail.shouldSwap = false;
+    });
     function soltarPendientes() {
         pendientes.forEach(insertar);  // el más nuevo queda primero
         pendientes.clear();

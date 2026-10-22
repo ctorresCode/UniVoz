@@ -15,6 +15,7 @@
                 {% if caso.grave %}<span class="uv-chip bg-coral text-white">Grave</span>{% endif %}
                 <span class="uv-chip">{{ r.get_tipo_display }}</span>
                 {% if caso.automatico %}<span class="uv-chip bg-sol-claro">Filtro automático</span>{% endif %}
+                {% if r.hilo.anonimo %}<span class="uv-chip bg-lila-claro" title="Los estudiantes no ven quién lo publicó; tú sí">{% icono 'mascaras' 'mr-1 inline h-3.5 w-3.5 align-[-2px]' %}Publicado como anónimo</span>{% endif %}
                 {% if caso.oculto %}<span class="uv-chip bg-papel">Oculto ahora</span>{% endif %}
                 <span class="ml-auto text-xs font-semibold text-tinta-suave">{{ r.fecha|timesince }} · {{ caso.total }} reporte{{ caso.total|pluralize }}</span>
             </header>

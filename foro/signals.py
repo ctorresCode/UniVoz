@@ -134,6 +134,8 @@ pre_save.connect(_guardar_texto_anterior, sender=Sugerencia, dispatch_uid='menci
 
 @receiver(post_save, sender=Hilo, dispatch_uid='mencion_hilo')
 def mencionar_en_hilo(sender, instance, created, update_fields=None, **kwargs):
+    if instance.anonimo:
+        return  # nunca «Anónimo te mencionó» (además, en anónimo no se dejan escribir menciones)
     anterior = _texto_cambiado(instance, created, update_fields)
     if anterior is not None and instance.activo and '@' in (instance.contenido or ''):
         from foro.menciones import notificar_menciones

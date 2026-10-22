@@ -237,6 +237,13 @@ class InicioView(LoginRequiredMixin, TemplateView):
         if error:
             return error_peticion(request, error, referer)
 
+        anonimo = request.POST.get('anonimo') == '1'
+        if anonimo:
+            from foro.anonimo import error_anonimo
+            error = error_anonimo(request, contenido)
+            if error:
+                return error_peticion(request, error, referer)
+
         imagenes, error = procesar_imagenes(archivos_subidos, max_mb=5)
         if error:
             return error_peticion(request, error, referer)
@@ -251,10 +258,11 @@ class InicioView(LoginRequiredMixin, TemplateView):
         deshacer_subida = None
         try:
             nuevo_hilo = Hilo(
-                titulo=titulo or "Sin título",
+                titulo="Publicación anónima" if anonimo else (titulo or "Sin título"),  # el del formulario lleva tu usuario
                 contenido=contenido,
                 autor=request.user,
                 universidad=request.user.universidad,
+                anonimo=anonimo,
             )
             if imagenes:
                 deshacer_subida = asignar_imagenes_en_paralelo(nuevo_hilo, CAMPOS_IMAGEN_HILO, imagenes)
@@ -805,6 +813,11 @@ class EditarHilos(HiloPropioMixin, UpdateView):
         if error:
             form.add_error('contenido', error)
             return self.form_invalid(form)
+        if self.object.anonimo:
+            from foro.menciones import extraer, nombres_reales
+            if nombres_reales(extraer(contenido)):
+                form.add_error('contenido', 'Las publicaciones anónimas no pueden mencionar a nadie.')
+                return self.form_invalid(form)
         form.instance.contenido = contenido
 
         encuesta = self.encuesta()
