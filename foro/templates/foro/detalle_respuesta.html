@@ -15,7 +15,7 @@
         <span class="truncate">En respuesta a <strong class="text-tinta">{{ respuesta.hilo.autor.username }}</strong>: “{{ respuesta.hilo.contenido|truncatechars:70 }}”</span>
     </a>
 
-    <article class="uv-card p-5 sm:p-7">
+    <article class="uv-card p-5 sm:p-7" data-vivo-respuesta="{{ respuesta.id }}">
         <header class="flex items-center gap-3.5">
             <a href="{% url 'perfil_usuario' respuesta.autor.username %}" class="uv-avatar h-14 w-14 text-xl" aria-label="Perfil de {{ respuesta.autor.username }}">
                 {% if respuesta.autor.avatar %}<img src="{{ respuesta.autor.avatar.url }}" alt="">{% else %}{{ respuesta.autor.username|inicial }}{% endif %}

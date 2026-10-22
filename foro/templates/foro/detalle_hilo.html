@@ -9,7 +9,7 @@
 
     {% include 'foro/partials/mensajes_flash.html' %}
 
-    <article class="uv-card p-5 sm:p-7">
+    <article class="uv-card p-5 sm:p-7" data-vivo-hilo="{{ hilo.id }}">
         <header class="flex items-center gap-3.5">
             <a href="{% url 'perfil_usuario' hilo.autor.username %}" class="uv-avatar h-14 w-14 text-xl transition-transform hover:-rotate-3" aria-label="Perfil de {{ hilo.autor.username }}">
                 {% if hilo.autor.avatar %}<img src="{{ hilo.autor.avatar.url }}" alt="">{% else %}{{ hilo.autor.username|inicial }}{% endif %}

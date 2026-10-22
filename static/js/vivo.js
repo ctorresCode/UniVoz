@@ -111,6 +111,75 @@ window.getVivo = function () {
     }, 300);
   } });
 
+  // Ediciones y borrados de cualquiera, en todas las páginas: la tarjeta editada se vuelve a pedir; la
+  // borrada u ocultada por moderación desaparece. En la página de detalle se refresca o se avisa.
+  const VISTAS = {
+    foro_hilo: { tarjeta: 'hilo-card-', url: '/hilo/ID/tarjeta/', detalle: 'data-vivo-hilo', aviso: 'Esta publicación ya no está disponible.', volver: '/', texto: 'Volver al tablón' },
+    foro_sugerencia: { tarjeta: 'sugerencia-', url: '/sugerencia/ID/tarjeta/', detalle: 'data-vivo-sugerencia', aviso: 'Esta idea ya no está disponible.', volver: '/sugerencias/', texto: 'Volver al buzón' },
+    foro_respuesta: { tarjeta: 'respuesta-', url: '', detalle: 'data-vivo-respuesta', aviso: 'Este comentario ya no está disponible.', volver: '/', texto: 'Volver al tablón' },
+  };
+  const pendientesCambio = {};
+
+  function avisarRetirado(vista) {
+    const contenido = document.getElementById('contenido-app');
+    if (!contenido) return;
+    contenido.innerHTML = '<div class="mx-auto mt-10 max-w-md"><div class="uv-card p-8 text-center">' +
+      '<p class="uv-titulo text-2xl">' + vista.aviso + '</p>' +
+      '<p class="mt-2 text-sm font-semibold text-tinta-suave">Su autor la borró o el equipo de moderación la retiró.</p>' +
+      '<a href="' + vista.volver + '" class="uv-btn uv-btn-tinta mt-5">' + vista.texto + '</a></div></div>';
+  }
+
+  function quitar(tabla, fila) {
+    const vista = VISTAS[tabla];
+    const tarjeta = document.getElementById(vista.tarjeta + fila.id);
+    if (tarjeta) {
+      tarjeta.remove();
+      // Un comentario de primer nivel menos en la página del hilo
+      const total = tabla === 'foro_respuesta' && fila.respuesta_padre_id == null && document.getElementById('contador-respuestas-total');
+      if (total) total.textContent = Math.max(0, (parseInt(total.textContent, 10) || 0) - 1);
+    }
+    if (document.querySelector('[' + vista.detalle + '="' + fila.id + '"]')) avisarRetirado(vista);
+  }
+
+  async function refrescar(tabla, fila) {
+    const vista = VISTAS[tabla];
+    const tarjeta = document.getElementById(vista.tarjeta + fila.id);
+    const detalle = document.querySelector('[' + vista.detalle + '="' + fila.id + '"]');
+    try {
+      if (tarjeta && vista.url) {
+        const res = await fetch(vista.url.replace('ID', fila.id), { cache: 'no-store' });
+        if (res.status === 404) { quitar(tabla, fila); return; }  // ya no la puedes ver (bloqueo, oculta…)
+        if (res.ok) {
+          const tmp = document.createElement('div');
+          tmp.innerHTML = (await res.text()).trim();
+          const nueva = tmp.firstElementChild;
+          if (nueva && tarjeta.isConnected) { tarjeta.replaceWith(nueva); if (window.htmx) htmx.process(nueva); }
+        }
+      }
+      if (detalle) {
+        const res = await fetch(location.href, { cache: 'no-store' });
+        if (res.status === 404) { avisarRetirado(vista); return; }
+        if (!res.ok) return;
+        const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+        const nueva = doc.querySelector('[' + vista.detalle + '="' + fila.id + '"]');
+        if (nueva && detalle.isConnected) { detalle.replaceWith(nueva); if (window.htmx) htmx.process(nueva); }
+      }
+    } catch (e) { /* sin conexión: se verá al recargar */ }
+  }
+
+  Object.keys(VISTAS).forEach(function (tabla) {
+    oyentes.push({ tabla: tabla, evento: '*', fn: function (cambio) {
+      if (cambio.eventType === 'INSERT') return;
+      const fila = cambio.eventType === 'DELETE' ? cambio.old : cambio.new;
+      if (!fila || fila.id == null) return;
+      if (cambio.eventType === 'DELETE' || fila.activo === false) { quitar(tabla, fila); return; }
+      if (tabla === 'foro_respuesta') return;  // los comentarios no se editan
+      const clave = tabla + fila.id;
+      clearTimeout(pendientesCambio[clave]);  // varios cambios seguidos: se pide una sola vez
+      pendientesCambio[clave] = setTimeout(function () { delete pendientesCambio[clave]; refrescar(tabla, fila); }, 300);
+    } });
+  });
+
   window._clienteVivo = {
     modo: function () { return socketAbierto ? 'websocket' : 'consultas'; },  // para revisar desde la consola
     channel: function () {

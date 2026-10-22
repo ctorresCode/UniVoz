@@ -22,6 +22,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
+from foro.vivo import actualizar_visibilidad
 from foro.alertas import MOTIVOS_GRAVES
 from foro.models import Hilo, Reporte, Respuesta
 from foro.notificaciones import CLAVE_CAMBIOS_MODERACION, avisar_cambio_en_moderacion
@@ -214,9 +215,9 @@ def moderar_reporte(request, pk):
             # No incumple las reglas: si se ocultó solo por acumular reportes, vuelve a verse
             # (salvo que su autor esté suspendido: entonces sigue oculto).
             if reporte.hilo_id:
-                Hilo.objects.filter(pk=reporte.hilo_id, autor__is_active=True).update(activo=True)
+                actualizar_visibilidad(Hilo.objects.filter(pk=reporte.hilo_id, autor__is_active=True), True)
             if reporte.respuesta_id:
-                Respuesta.objects.filter(pk=reporte.respuesta_id, autor__is_active=True).update(activo=True)
+                actualizar_visibilidad(Respuesta.objects.filter(pk=reporte.respuesta_id, autor__is_active=True), True)
             _cerrar(caso, Reporte.DESCARTADO, 'descartar', yo)
             texto = 'Caso descartado. Si el contenido estaba oculto, ya se ve de nuevo.'
         elif accion == 'resolver':
@@ -224,9 +225,9 @@ def moderar_reporte(request, pk):
             texto = 'Caso marcado como resuelto.'
         elif accion == 'ocultar' and (reporte.hilo_id or reporte.respuesta_id):
             if reporte.hilo_id:
-                Hilo.objects.filter(pk=reporte.hilo_id).update(activo=False)
+                actualizar_visibilidad(Hilo.objects.filter(pk=reporte.hilo_id), False)
             else:
-                Respuesta.objects.filter(pk=reporte.respuesta_id).update(activo=False)
+                actualizar_visibilidad(Respuesta.objects.filter(pk=reporte.respuesta_id), False)
             _cerrar(caso, Reporte.RESUELTO, 'ocultar', yo)
             texto = 'Contenido ocultado. Ya nadie lo ve.'
         elif accion == 'suspender':
@@ -235,8 +236,8 @@ def moderar_reporte(request, pk):
                 messages.error(request, 'Solo se pueden suspender cuentas de estudiantes.')
                 return redirect('moderacion')
             UsuarioForo.objects.filter(pk=usuario.pk).update(is_active=False)
-            Hilo.objects.filter(autor=usuario).update(activo=False)
-            Respuesta.objects.filter(autor=usuario).update(activo=False)
+            actualizar_visibilidad(Hilo.objects.filter(autor=usuario), False)
+            actualizar_visibilidad(Respuesta.objects.filter(autor=usuario), False)
             _cerrar(caso, Reporte.RESUELTO, 'suspender', yo)
             _cerrar(Reporte.objects.filter(estado=Reporte.PENDIENTE, reportado=usuario), Reporte.RESUELTO, 'suspender', yo)
             texto = f'@{usuario.username} quedó suspendido: no puede iniciar sesión y su contenido se ocultó.'

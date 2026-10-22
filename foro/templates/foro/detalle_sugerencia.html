@@ -7,7 +7,7 @@
     {% url 'sugerencias' as url_buzon %}
     {% include 'foro/partials/volver.html' with url=url_buzon texto="Buzón de ideas" %}
 
-    <article class="uv-nota {{ sugerencia.id|nota_color }} uv-cinta p-6 pt-8 sm:p-8 sm:pt-9">
+    <article class="uv-nota {{ sugerencia.id|nota_color }} uv-cinta p-6 pt-8 sm:p-8 sm:pt-9" data-vivo-sugerencia="{{ sugerencia.id }}">
         <div class="flex items-center gap-2.5 text-sm font-bold text-tinta/70">
             {% if sugerencia.usuario %}
                 <a href="{% url 'perfil_usuario' sugerencia.usuario.username %}" class="flex min-w-0 items-center gap-2.5 rounded-full transition-colors hover:text-tinta" title="Ver el carnet de {{ sugerencia.usuario.username }}">

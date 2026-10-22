@@ -5,6 +5,7 @@ from django.utils import timezone
 from django.utils.html import format_html
 from django.utils.text import Truncator
 
+from foro.vivo import actualizar_visibilidad
 from foro.models import AvisoGlobal, Hilo, Notificacion, Reporte, Respuesta, RespuestaSugerencia, Sugerencia
 from usuarios.models import UsuarioForo
 
@@ -28,11 +29,11 @@ class HiloAdmin(admin.ModelAdmin):
     def reactivar_y_limpiar_reportes(self, request, queryset):
         for hilo in queryset:
             hilo.reportes.clear()
-        queryset.update(activo=True)
+        actualizar_visibilidad(queryset, True)
 
     @admin.action(description='Ocultar')
     def ocultar(self, request, queryset):
-        queryset.update(activo=False)
+        actualizar_visibilidad(queryset, False)
 
 @admin.register(Respuesta)
 class RespuestaAdmin(admin.ModelAdmin):
@@ -49,11 +50,11 @@ class RespuestaAdmin(admin.ModelAdmin):
 
     @admin.action(description='Reactivar')
     def reactivar(self, request, queryset):
-        queryset.update(activo=True)
+        actualizar_visibilidad(queryset, True)
 
     @admin.action(description='Ocultar')
     def ocultar(self, request, queryset):
-        queryset.update(activo=False)
+        actualizar_visibilidad(queryset, False)
 
 
 def _enlace_admin(obj, texto=None):
@@ -137,8 +138,8 @@ class ReporteAdmin(admin.ModelAdmin):
 
     @admin.action(description='Ocultar el hilo o comentario reportado')
     def ocultar_contenido(self, request, queryset):
-        Hilo.objects.filter(pk__in=queryset.exclude(hilo=None).values('hilo')).update(activo=False)
-        Respuesta.objects.filter(pk__in=queryset.exclude(respuesta=None).values('respuesta')).update(activo=False)
+        actualizar_visibilidad(Hilo.objects.filter(pk__in=queryset.exclude(hilo=None).values('hilo')), False)
+        actualizar_visibilidad(Respuesta.objects.filter(pk__in=queryset.exclude(respuesta=None).values('respuesta')), False)
         self._cerrar(request, queryset, Reporte.RESUELTO, 'ocultar')
         self.message_user(request, 'Contenido ocultado. Los mensajes privados no se ocultan: suspende la cuenta si hace falta.')
 
@@ -147,8 +148,8 @@ class ReporteAdmin(admin.ModelAdmin):
         ids = set(queryset.exclude(reportado=None).values_list('reportado_id', flat=True))
         ids -= set(UsuarioForo.objects.filter(pk__in=ids, is_superuser=True).values_list('pk', flat=True))
         UsuarioForo.objects.filter(pk__in=ids).update(is_active=False)
-        Hilo.objects.filter(autor_id__in=ids).update(activo=False)
-        Respuesta.objects.filter(autor_id__in=ids).update(activo=False)
+        actualizar_visibilidad(Hilo.objects.filter(autor_id__in=ids), False)
+        actualizar_visibilidad(Respuesta.objects.filter(autor_id__in=ids), False)
         self._cerrar(request, Reporte.objects.filter(reportado_id__in=ids, estado=Reporte.PENDIENTE), Reporte.RESUELTO, 'suspender')
         self.message_user(request, f'{len(ids)} cuenta(s) suspendida(s). Ya no pueden iniciar sesión.', messages.WARNING)
 

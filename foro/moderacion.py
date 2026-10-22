@@ -107,7 +107,8 @@ def ocultar_si_llega_al_umbral(instancia, **objeto):
     """Oculta (activo=False) un hilo o comentario al alcanzar REPORTES_PARA_OCULTAR reportes válidos."""
     total = reportes_validos(**objeto)
     if total >= settings.REPORTES_PARA_OCULTAR:
-        type(instancia).objects.filter(pk=instancia.pk).update(activo=False)
+        from foro.vivo import actualizar_visibilidad
+        actualizar_visibilidad(type(instancia).objects.filter(pk=instancia.pk), False)
         transaction.on_commit(_avisar_panel)
         logger.warning('%s %s ocultado automáticamente tras %s reportes', type(instancia).__name__, instancia.pk, total)
         return True

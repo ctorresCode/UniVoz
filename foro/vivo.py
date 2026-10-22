@@ -132,12 +132,34 @@ def _fila(instancia, tabla):
     return {c: getattr(instancia, c) for c in COLUMNAS[tabla]}
 
 
+def actualizar_visibilidad(queryset, activo):
+    """
+    queryset.update(activo=...) de hilos o comentarios (moderación, suspensiones…) avisando en vivo:
+    update() no dispara señales, y sin esto lo ocultado seguía viéndose hasta recargar.
+    """
+    tabla = queryset.model._meta.db_table
+    ids = list(queryset.values_list('pk', flat=True)[:MAX_EVENTOS])
+    total = queryset.update(activo=activo)
+    for fila in queryset.model.objects.filter(pk__in=ids).values(*COLUMNAS[tabla]):
+        _al_confirmar({'eventType': 'UPDATE', 'table': tabla, 'new': fila, 'old': {}})
+    return total
+
+
 # ---------- Señales ----------
 
 def _al_crear(tabla, filtro=None):
     def receptor(sender, instance, created, **kwargs):
         if created and (filtro is None or filtro(instance)):
             _al_confirmar({'eventType': 'INSERT', 'table': tabla, 'new': _fila(instance, tabla), 'old': {}})
+    return receptor
+
+
+def _al_editar(tabla, campos):
+    """Editado (o vuelto a mostrar / ocultado con save()): las páginas abiertas lo vuelven a pedir."""
+    def receptor(sender, instance, created, update_fields=None, **kwargs):
+        if created or (update_fields is not None and not set(update_fields) & campos):
+            return  # p. ej. solo cambió el contador de likes o la última actividad
+        _al_confirmar({'eventType': 'UPDATE', 'table': tabla, 'new': _fila(instance, tabla), 'old': {}})
     return receptor
 
 
@@ -171,10 +193,14 @@ def _conectar(senal, receptor, sender, uid):
 
 
 _conectar(post_save, _al_crear('foro_hilo', lambda h: h.activo), Hilo, 'hilo_ins')
+_conectar(post_save, _al_editar('foro_hilo', {'contenido', 'activo', 'imagen', 'imagen2', 'imagen3', 'imagen4'}), Hilo, 'hilo_upd')
+_conectar(post_delete, _al_borrar('foro_hilo'), Hilo, 'hilo_del')
 _conectar(post_save, _al_crear('foro_respuesta', lambda r: r.activo), Respuesta, 'resp_ins')
+_conectar(post_save, _al_editar('foro_respuesta', {'contenido', 'activo'}), Respuesta, 'resp_upd')
 _conectar(post_delete, _al_borrar('foro_respuesta'), Respuesta, 'resp_del')
 _conectar(post_delete, _al_borrar('foro_sugerencia'), Sugerencia, 'sug_del')
 _conectar(post_save, _al_crear('foro_sugerencia'), Sugerencia, 'sug_ins')
+_conectar(post_save, _al_editar('foro_sugerencia', {'contenido'}), Sugerencia, 'sug_upd')
 _conectar(post_save, _al_crear('foro_respuestasugerencia'), RespuestaSugerencia, 'respsug_ins')
 _conectar(m2m_changed, _al_cambiar_m2m('foro_hilo_likes', 'hilo_id'), Hilo.likes.through, 'hilo_likes')
 _conectar(m2m_changed, _al_cambiar_m2m('foro_respuesta_likes', 'respuesta_id'), Respuesta.likes.through, 'resp_likes')
