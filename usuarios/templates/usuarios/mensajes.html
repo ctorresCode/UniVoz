@@ -5,6 +5,7 @@
 {# En el móvil, con una conversación abierta, la página no se desplaza: solo los mensajes. #}
 {% block body_class %}uv-fondo antialiased uv-pagina-mensajes{% if chat_activo %} uv-chat-abierto{% endif %}{% endblock %}
 
+{% block adsense %}{% endblock %}{# en el chat no hay anuncios #}
 {% block dock %}{% if not chat_activo %}{% include 'foro/partials/dock.html' %}{% endif %}{% endblock %}
 
 {% block app %}

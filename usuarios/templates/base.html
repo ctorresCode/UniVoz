@@ -24,6 +24,10 @@
     <meta name="twitter:card" content="summary_large_image" />
     {% endwith %}
     {% block head_extra %}{% endblock %}
+    {% block adsense %}{% if ADSENSE_CLIENT %}
+    <meta name="google-adsense-account" content="{{ ADSENSE_CLIENT }}">
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ ADSENSE_CLIENT }}" crossorigin="anonymous"></script>
+    {% endif %}{% endblock %}
     {% comment %}
       Al pasar de una página a otra, el navegador pintaba la nueva a trozos: primero el fondo vacío,
       luego la barra, luego el contenido (o el chat desde el primer mensaje). Así espera a tener la

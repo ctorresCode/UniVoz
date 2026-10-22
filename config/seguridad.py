@@ -43,9 +43,20 @@ def _politica():
     dominio = getattr(settings, 'DOMINIO_PRINCIPAL', '')
     if dominio:
         conexiones.append(f'wss://{dominio}')
+    scripts, marcos = ["'self'", "'unsafe-inline'"], ["'self'"]
+    if getattr(settings, 'ADSENSE_ACTIVO', False):
+        # Google AdSense: su script, sus marcos de anuncio, sus mediciones y las imágenes de los anunciantes
+        google = ['https://pagead2.googlesyndication.com', 'https://*.googlesyndication.com',
+                  'https://*.doubleclick.net', 'https://*.google.com', 'https://*.adtrafficquality.google',
+                  'https://www.googletagservices.com', 'https://partner.googleadservices.com']
+        scripts += google
+        marcos += google
+        conexiones += google
+        imagenes.append('https:')
     directivas = {
         'default-src': ["'self'"],
-        'script-src': ["'self'", "'unsafe-inline'"],
+        'script-src': scripts,
+        'frame-src': marcos,
         'style-src': ["'self'", "'unsafe-inline'"],
         'img-src': imagenes,
         'font-src': ["'self'"],

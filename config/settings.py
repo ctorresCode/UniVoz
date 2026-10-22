@@ -40,6 +40,11 @@ CORREO_CONTACTO = config('CORREO_CONTACTO', default='soporte.univoz@gmail.com')
 SITIO_URL = config('SITIO_URL', default='')
 # Si se define (univoz.com.do), www y la dirección de Heroku redirigen a él.
 DOMINIO_PRINCIPAL = config('DOMINIO_PRINCIPAL', default='')
+
+# Google AdSense. El número de editor es público (sale en cualquier web con anuncios). Los anuncios solo
+# se cargan en producción: en local y en los tests no (para no generar clics propios, que Google castiga).
+ADSENSE_CLIENT = config('ADSENSE_CLIENT', default='ca-pub-5060329698818431')
+ADSENSE_ACTIVO = config('ADSENSE_ACTIVO', default=not (DEBUG or TESTING), cast=bool) and bool(ADSENSE_CLIENT)
 # Dirección del panel de administración. En producción es secreta (variable ADMIN_URL en
 # Heroku) para que los bots que prueban /admin/ ni lo encuentren; /admin/ da 404.
 ADMIN_URL = config('ADMIN_URL', default='admin').strip('/') + '/'

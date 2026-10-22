@@ -35,6 +35,15 @@ def robots(request):
     return HttpResponse(ROBOTS.format(host=request.get_host()), content_type='text/plain')
 
 
+def ads_txt(request):
+    """Google AdSense: confirma que los anuncios de univoz.com.do son de esta cuenta."""
+    cliente = getattr(settings, 'ADSENSE_CLIENT', '')
+    if not cliente:
+        return HttpResponse('', content_type='text/plain', status=404)
+    editor = cliente.replace('ca-', '', 1)
+    return HttpResponse(f'google.com, {editor}, DIRECT, f08c47fec0942fa0\n', content_type='text/plain')
+
+
 def sitemap(request):
     """Las páginas públicas, para que Google las encuentre (la portada primero)."""
     urls = ''.join(
@@ -53,6 +62,7 @@ def favicon(request):
 urlpatterns = [
     path('salud/', salud),
     path('robots.txt', robots),
+    path('ads.txt', ads_txt),
     path('sitemap.xml', sitemap),
     path('favicon.ico', favicon),
     path('manifest.webmanifest', pwa.manifest, name='manifest'),
