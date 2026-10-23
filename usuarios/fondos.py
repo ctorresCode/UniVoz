@@ -10,6 +10,8 @@ El chat lo pinta con `fondo_para()` (clases y estilo de #chat-container) y stati
 cambia en vivo con lo que devuelve `guardar_fondo`.
 """
 import logging
+import os
+import uuid
 
 from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
@@ -105,9 +107,12 @@ def fondo_para(usuario, amigo=None, grupo=None):
     return describir(general, 'todos')
 
 
-def _leer(fila):
+def _copia(fila):
+    """Bytes de la foto de otra fila y un nombre nuevo (uuid): en el bucket un nombre repetido se sobrescribe."""
     with fila.imagen.open('rb') as archivo:
-        return archivo.read()
+        datos = archivo.read()
+    extension = os.path.splitext(fila.imagen.name)[1].lower() or '.jpg'
+    return f'{uuid.uuid4().hex}{extension}', datos
 
 
 @login_required
@@ -136,7 +141,7 @@ def guardar_fondo(request):
     destino = general if alcance == 'todos' else del_chat
 
     # La foto: la que sube ahora o, si solo cambió el velo o dónde se usa, la que ya tenía
-    foto_nueva = datos_foto = None
+    foto_nueva = copia_foto = None
     if preset == FOTO:
         archivo = request.FILES.get('imagen')
         if archivo:
@@ -149,7 +154,7 @@ def guardar_fondo(request):
             if origen is None:
                 return JsonResponse({'error': 'Elige una foto para el fondo.'}, status=400)
             try:
-                datos_foto = _leer(origen)  # otra fila: se copia (cada fila borra su archivo al irse)
+                copia_foto = _copia(origen)  # otra fila: copia propia (cada fila borra su archivo al irse)
             except Exception:
                 logger.exception('No se pudo copiar la foto del fondo %s', origen.pk)
                 return JsonResponse({'error': 'No se pudo usar esa foto. Súbela de nuevo.'}, status=400)
@@ -176,8 +181,8 @@ def guardar_fondo(request):
         destino.velo = velo
         if foto_nueva is not None:
             destino.imagen = foto_nueva
-        elif datos_foto is not None:
-            destino.imagen.save('fondo.jpg', ContentFile(datos_foto), save=False)
+        elif copia_foto is not None:
+            destino.imagen.save(copia_foto[0], ContentFile(copia_foto[1]), save=False)
         elif preset != FOTO:
             destino.imagen = None
         destino.save()

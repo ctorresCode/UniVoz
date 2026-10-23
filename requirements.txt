@@ -1,7 +1,7 @@
 asgiref==3.12.1
 boto3==1.43.93
 botocore==1.43.93
-Brotli==1.2.0
+Brotli==1.2.1
 channels==4.3.2
 channels_redis==4.3.0
 click==8.5.0
@@ -11,7 +11,7 @@ django-axes==8.3.1
 django-ratelimit==4.1.0
 django-redis==7.0.0
 django-storages==1.14.6
-Django==5.2.17
+Django==5.2.18
 flatbuffers==25.12.19
 gunicorn==26.2.0
 h11==0.16.0
@@ -23,7 +23,7 @@ msgpack==1.2.3
 numpy==2.4.6
 onnxruntime==1.22.1
 packaging==26.3
-pillow==12.3.0
+pillow==13.0.0
 protobuf==7.36.2
 psycopg-binary==3.3.6
 psycopg-pool==3.3.3

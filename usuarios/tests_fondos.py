@@ -104,6 +104,7 @@ class FondoChatTest(TestCase):
         general = FondoChat.objects.get()
         self.assertIsNone(general.amigo_id)
         self.assertNotEqual(general.imagen.name, nombre)                           # copia propia
+        self.assertRegex(general.imagen.name, r'^fondos_chat/[0-9a-f]{32}\.(png|jpe?g|webp)$')  # nombre único: en el bucket uno repetido se sobrescribe
         self.assertTrue(general.imagen.storage.exists(general.imagen.name))
         self.assertFalse(general.imagen.storage.exists(nombre))                    # la del chat se fue con su fila
         self.assertIn('uv-fondo-chat-foto', self.fondo_en(self.chat('caro'))[0])
