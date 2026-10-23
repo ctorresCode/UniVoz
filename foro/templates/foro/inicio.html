@@ -778,12 +778,20 @@ document.addEventListener('DOMContentLoaded', function () {
 // Guerra de Campus en vivo: cuando alguien publica, comenta, da like o vota, el marcador se vuelve a
 // pedir (/guerra-de-campus/, foro/guerra.py) y la universidad que sumó «salta» con un brillo.
 (function () {
-    // Minimizar / ver el podio: cada persona decide y el navegador lo recuerda
+    // Minimizar / ver el podio: cada persona decide y el navegador lo recuerda. Sin decidir todavía:
+    // en el celular minimizada (no tapa el tablón) y en la computadora abierta.
     const CLAVE_MINI = 'univoz:guerra-mini';
-    function minimizada() { try { return localStorage.getItem(CLAVE_MINI) === '1'; } catch (e) { return false; } }
+    const CELULAR = window.matchMedia('(max-width: 767px)');
+    function minimizada() {
+        let elegido = null;
+        try { elegido = localStorage.getItem(CLAVE_MINI); } catch (e) {}
+        return elegido === null ? CELULAR.matches : elegido === '1';
+    }
     function aplicarMini(seccion) {
+        if (!seccion) return;
         const mini = minimizada();
         seccion.classList.toggle('uv-guerra-mini', mini);
+        seccion.classList.toggle('uv-guerra-abierta', !mini);
         const boton = seccion.querySelector('[data-guerra-plegar]');
         if (boton) {
             boton.setAttribute('aria-expanded', String(!mini));
@@ -796,7 +804,8 @@ document.addEventListener('DOMContentLoaded', function () {
         try { localStorage.setItem(CLAVE_MINI, minimizada() ? '0' : '1'); } catch (err) {}
         aplicarMini(document.getElementById('guerra-campus'));
     });
-    if (document.getElementById('guerra-campus')) aplicarMini(document.getElementById('guerra-campus'));
+    aplicarMini(document.getElementById('guerra-campus'));
+    CELULAR.addEventListener('change', function () { aplicarMini(document.getElementById('guerra-campus')); });
 
     const vivo = window.getVivo && window.getVivo();
     if (!vivo || !document.getElementById('guerra-campus')) return;

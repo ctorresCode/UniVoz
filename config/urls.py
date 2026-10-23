@@ -25,6 +25,7 @@ Disallow: /estadisticas/
 Disallow: /push/
 Disallow: /estado/
 Disallow: /vivo/
+Disallow: /portada/
 
 Sitemap: https://{host}/sitemap.xml
 """

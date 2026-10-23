@@ -142,6 +142,8 @@ class GuerraDeCampusTest(TestCase):
         self.assertIn('A INTEC le faltan 6 pts para pasar a UASD', html)         # la frase que pica
         self.assertIn('¿Tu uni?', html)                                           # el 3.er escalón está libre
         self.assertContains(self.client.get(reverse('guerra_de_campus')), 'id="guerra-campus"')  # se refresca en vivo
+        # abierta como página (escribiendo la dirección) sería un trozo sin estilos: al tablón
+        self.assertRedirects(self.client.get(reverse('guerra_de_campus'), HTTP_SEC_FETCH_MODE='navigate'), reverse('inicio'), fetch_redirect_response=False)
         with mock.patch.object(guerra, 'inicio_semana', return_value=guerra.inicio_semana() + timedelta(days=7)):
             cache.clear()
             self.assertContains(self.client.get(reverse('inicio')), 'Nadie suma todavía: la primera publicación de la semana pone a su U en el podio')

@@ -66,26 +66,22 @@ MSG_COMENTANDO_RAPIDO = "Estás comentando muy rápido. Espera un momento."
 MSG_MUCHOS_REPORTES = "Has enviado muchos reportes. Intenta más tarde."
 
 
-FUNCIONES_BIENVENIDA = [
-    ('nota', 'bg-sol-claro', 'Hilos de tu campus y del país', 'Publica lo que pasa en tu universidad, con fotos, y filtra el tablón por campus.'),
-    ('mensaje', 'bg-azul-claro', 'Chat con tus compañeros', 'Escríbele a quien te sigue de vuelta: fotos, respuestas y stickers.'),
-    ('corazon', 'bg-coral-claro', 'Comenta y reacciona', 'Dale like, responde comentarios y únete a la conversación.'),
-    ('alerta', 'bg-menta-claro', 'Entérate al instante', 'Notificaciones cuando te comentan, te dan like o te escriben.'),
-    ('idea', 'bg-lila-claro', 'Buzón de ideas', 'Propón mejoras para UniVoz y vota las de los demás.'),
-    ('escudo_check', 'bg-cielo-claro', 'Tu cuenta, segura', 'Sin cédula ni carnet. Puedes bloquear y reportar a quien te moleste.'),
-]
 PREGUNTAS_BIENVENIDA = [
-    ('¿Qué es UniVoz?', 'Una red social hecha por estudiantes dominicanos para estudiantes: publicas hilos de tu campus y de todo el país, chateas con quien te sigue de vuelta y propones ideas para mejorarla.'),
-    ('¿Es gratis?', 'Sí. Solo necesitas un nombre de usuario, una contraseña y elegir tu universidad.'),
-    ('¿Quién puede unirse?', 'Cualquier estudiante universitario de República Dominicana mayor de 18 años, de cualquier universidad del país.'),
-    ('¿Cómo la instalo en mi celular?', 'Entra a univoz.com.do desde el navegador de tu celular y elige «Instalar app» o «Agregar a pantalla principal». Así recibes notificaciones como en cualquier app.'),
+    ('¿Qué es UniVoz?', 'Una red social para los universitarios de República Dominicana.'),
+    ('¿Cuánto cuesta?', 'Nada. Es gratis.'),
+    ('¿Necesito el correo de la universidad?', 'No. Solo un nombre de usuario, una contraseña y tu universidad.'),
+    ('¿Quién puede entrar?', 'Cualquier universitario de República Dominicana mayor de 18 años.'),
+    ('¿Quién ve lo que publico?', 'Solo las personas que tienen cuenta en UniVoz.'),
+    ('¿Cómo la pongo en el celular?', 'Abre univoz.com.do y toca «Instalar app». En iPhone: Compartir y luego «Agregar a pantalla de inicio».'),
 ]
 
 
 def bienvenida(request):
-    """Portada pública (sin sesión): qué es UniVoz. Es también lo que indexa Google."""
+    """Portada pública (sin sesión): qué es UniVoz, con las cifras y la Guerra de Campus reales (foro/portada.py). Es también lo que indexa Google."""
+    from foro import portada
     return render(request, 'foro/bienvenida.html', {
-        'funciones': FUNCIONES_BIENVENIDA,
+        'cifras': portada.cifras(),
+        'guerra': portada.guerra_publica(),
         'preguntas': PREGUNTAS_BIENVENIDA,
         'universidades': Universidad.cacheadas(),
     })
@@ -895,6 +891,8 @@ def ver_encuesta(request, hilo_id):
 @require_GET
 def guerra_de_campus(request):
     """El marcador de la Guerra de Campus (el tablón lo vuelve a pedir en vivo cuando alguien suma puntos)."""
+    if request.headers.get('Sec-Fetch-Mode') == 'navigate':
+        return redirect('inicio')  # es un trozo del tablón: abierto como página se vería sin estilos
     from foro.guerra import resumen
     return render(request, 'foro/partials/guerra_campus.html', {'guerra': resumen(request.user)})
 

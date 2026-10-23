@@ -1,0 +1,25 @@
+{% load univoz %}
+{# Podio de la Guerra de Campus (2.º · 1.º · 3.º). Lo usan el tablón (guerra_campus.html) y la portada (guerra_portada.html). #}
+{# Podio: el primero en el centro y más alto #}
+<ol class="grid grid-cols-3 items-end gap-2 px-3 pt-3 sm:gap-3 sm:px-6" aria-label="Podio de la semana">
+    {% for e in guerra.escalones %}
+    <li class="flex min-w-0 flex-col items-center text-center" {% if e.universidad %}data-guerra-uni="{{ e.universidad.pk }}" data-guerra-puntos="{{ e.puntos }}"{% endif %}>
+        {% if e.universidad %}
+            <a href="{% if publico %}{% url 'registro' %}{% else %}{% url 'inicio' %}?uni={{ e.universidad.id }}{% endif %}" class="group mb-2 flex min-w-0 max-w-full flex-col items-center" title="{{ e.posicion }}.º lugar: {{ e.universidad.nombre }} con {{ e.puntos|miles }} puntos">
+                {% if e.universidad.pk == guerra.campeona_id %}{% corona 'mb-0.5 h-6 w-6' %}{% endif %}
+                <span class="uv-chip {{ e.universidad|uni_color }} max-w-full truncate !text-[#0f1b3d] transition-transform group-hover:rotate-0 {% cycle '-rotate-3' 'rotate-2' '-rotate-2' %} {% if e.posicion == 1 %}text-sm{% else %}text-xs{% endif %}">{{ e.universidad.nombre }}</span>
+                <span class="mt-1 font-extrabold tabular-nums {% if e.posicion == 1 %}text-lg text-[#ffd23f]{% else %}text-sm text-white{% endif %}"><span data-contar="{{ e.puntos }}">{{ e.puntos|miles }}</span> <span class="text-[10px] font-bold text-white/60">pts</span></span>
+            </a>
+        {% else %}
+            <span class="mb-2 flex flex-col items-center opacity-70">
+                <span class="rounded-full border-2 border-dashed border-white/40 px-2.5 py-0.5 text-xs font-extrabold text-white/70">¿Tu uni?</span>
+                <span class="mt-1 text-[11px] font-bold text-white/50">libre</span>
+            </span>
+        {% endif %}
+        <span data-escalon class="grid w-full place-items-center rounded-t-xl border-2 border-b-0 border-white/90 {{ e.alto }}
+                     {% if not e.universidad %}border-dashed border-white/30 bg-white/5 text-white/40{% elif e.posicion == 1 %}bg-[#ffd23f] text-[#0f1b3d]{% elif e.posicion == 2 %}bg-[#d9dde6] text-[#0f1b3d]{% else %}bg-[#f0b483] text-[#0f1b3d]{% endif %}">
+            <span class="uv-titulo {% if e.posicion == 1 %}text-3xl{% else %}text-2xl{% endif %}">{{ e.posicion }}</span>
+        </span>
+    </li>
+    {% endfor %}
+</ol>

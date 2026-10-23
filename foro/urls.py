@@ -1,4 +1,5 @@
 from django.urls import path
+from foro import portada
 from foro.vivo import vivo
 from foro.panel_moderacion import moderacion, moderar_reporte
 from foro.estadisticas import estadisticas
@@ -38,6 +39,8 @@ urlpatterns = [
     #obtener hilo
     path('hilo/<int:hilo_id>/tarjeta/', obtener_tarjeta_hilo, name='obtener_tarjeta_hilo'),
     path('guerra-de-campus/', guerra_de_campus, name='guerra_de_campus'),
+    # Portada pública (foro/portada.py)
+    path('portada/guerra/', portada.guerra_portada, name='guerra_portada'),
 
     #obtener respuesta
     path('respuesta/<int:respuesta_id>/tarjeta/', obtener_tarjeta_respuesta, name='obtener_tarjeta_respuesta'),
