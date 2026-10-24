@@ -9,17 +9,42 @@
 
    Quien llama:  POST iniciar → «Llamando…» → evento «contestada» → oferta → respuesta → hablando.
    Quien recibe: evento «entrante» → Contestar (micrófono, POST contestar) → recibe la oferta → respuesta.
-   Cualquiera:   Colgar (POST colgar) → evento «terminada» a los dos. */
+   Cualquiera:   Colgar (POST colgar) → evento «terminada» a los dos.
+
+   Modo marco: durante una llamada, ir a otra página de UniVoz la abre DENTRO de un marco a pantalla
+   completa (#uv-marco) y esta página —la que lleva la llamada— sigue viva debajo. La barra de
+   direcciones y el título siguen a la página de dentro y «atrás» funciona. La página de dentro sabe
+   que está en el marco (window.parent.UNIVOZ_MARCO): no lleva llamadas propias, se las pide a esta. */
 (function () {
   'use strict';
   const raiz = document.getElementById('llamada');
+
+  // ---------- Página DENTRO del marco: la llamada la lleva la página de fuera
+  let padre = null;
+  try { if (window.parent !== window && window.parent.UNIVOZ_MARCO) padre = window.parent; } catch (_) {}
+  if (padre) {
+    if (raiz) raiz.remove();
+    const avisar = function () { try { padre.UNIVOZ_MARCO.cargada(location.href, document.title); } catch (_) {} };
+    avisar();
+    window.addEventListener('pageshow', avisar);
+    const titulo = document.querySelector('title');
+    if (titulo) new MutationObserver(avisar).observe(titulo, { childList: true });
+    document.addEventListener('click', function (e) {
+      let b = e.target.closest('[data-llamar]');
+      if (!b && e.target.closest('[data-llamar-de-nuevo]')) b = document.querySelector('#chat-cabecera [data-llamar]');
+      if (!b) return;
+      e.preventDefault();
+      padre.UNIVOZ_MARCO.llamar(b.dataset.llamar, b.dataset.llamarAvatar || '');
+    });
+    return;
+  }
   if (!raiz) return;
   const $ = function (sel) { return raiz.querySelector(sel); };
   const url = function (clave, id) { return raiz.dataset[clave].replace('/0/', '/' + id + '/'); };
 
   let actual = null;           // la llamada en marcha: { id, rol, otro, ice, politica, stream, pc, ... }
   const vistas = new Set();    // llamadas entrantes ya mostradas (llegan por websocket y por /estado/)
-  const tituloOriginal = document.title;
+  let tituloOriginal = document.title;
   let parpadeo = null;
   // «Contestar» en la notificación abre /mensajes/<quien>/?llamada=<id>&contestar=1: se contesta sola
   const parametros = new URLSearchParams(location.search);
@@ -133,10 +158,10 @@
     ver('[data-ll-contestar]', modo === 'entrante');
     ver('[data-ll-silenciar]', modo === 'llamando' || modo === 'hablando');
     ver('[data-ll-colgar]', modo === 'llamando' || modo === 'hablando');
+    ver('[data-ll-altavoz]', modo === 'hablando' && !!actual && (actual.salidas || []).length > 1);
     $('[data-ll-reintentar]').classList.toggle('hidden', modo !== 'ayuda');
     $('[data-ll-cerrar]').classList.toggle('hidden', modo !== 'ayuda');
     $('[data-ll-ayuda]').classList.toggle('hidden', modo !== 'ayuda');
-    $('[data-ll-aviso-pagina]').classList.toggle('hidden', !(modo === 'llamando' || modo === 'hablando'));
     $('[data-ll-onda]').classList.toggle('hidden', !(modo === 'entrante' || modo === 'llamando'));
     $('[data-ll-tiempo]').classList.toggle('hidden', modo !== 'hablando');
   }
@@ -292,6 +317,7 @@
     actual.hablando = true;
     callar();
     pararTitulo();
+    prepararAltavoz();
     clearInterval(actual.repique);
     modoBotones('hablando');
     estado('En llamada');
@@ -494,6 +520,7 @@
     else if (e.target.closest('[data-ll-rechazar]')) rechazar();
     else if (e.target.closest('[data-ll-colgar]')) colgar();
     else if (e.target.closest('[data-ll-silenciar]')) silenciar();
+    else if (e.target.closest('[data-ll-altavoz]')) cambiarAltavoz();
     else if (e.target.closest('[data-ll-reintentar]') && accionesAyuda) { const a = accionesAyuda; accionesAyuda = null; a.reintentar(); }
     else if (e.target.closest('[data-ll-cerrar]') && accionesAyuda) { const a = accionesAyuda; accionesAyuda = null; a.alCerrar(); }
   });
@@ -511,4 +538,131 @@
     datos.append('csrfmiddlewaretoken', csrfToken());
     if (navigator.sendBeacon) navigator.sendBeacon(url('colgar', actual.id), datos);
   });
+  // ------------------------------------------------------------------ altavoz / auricular
+  // Por dónde suena la llamada: solo si el navegador deja elegir (setSinkId: computadoras y algunos
+  // Android). El iPhone no lo permite a las páginas web, así que ahí el botón no aparece.
+  async function prepararAltavoz() {
+    const audio = $('[data-ll-audio]');
+    if (!actual || typeof audio.setSinkId !== 'function' || !navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+    try {
+      const todas = (await navigator.mediaDevices.enumerateDevices()).filter(function (d) { return d.kind === 'audiooutput'; });
+      // «default» y «communications» son alias de otra salida: fuera si hay salidas de verdad
+      const reales = todas.filter(function (d) { return d.deviceId !== 'default' && d.deviceId !== 'communications'; });
+      if (!actual) return;
+      actual.salidas = reales.length > 1 ? reales : todas;
+      actual.salida = 0;
+      if (actual.hablando) modoBotones('hablando');
+    } catch (_) {}
+  }
+  function nombreSalida(d) {
+    const n = (d.label || '').replace(/\s*\(.*\)\s*$/, '');
+    if (/speaker|altavoz|bocina|parlante/i.test(n)) return 'Altavoz';
+    if (/earpiece|receiver|auricular del tel/i.test(n)) return 'Auricular';
+    return n || 'Otra salida';
+  }
+  async function cambiarAltavoz() {
+    if (!actual || !actual.salidas || actual.salidas.length < 2) return;
+    actual.salida = (actual.salida + 1) % actual.salidas.length;
+    const d = actual.salidas[actual.salida];
+    try {
+      await $('[data-ll-audio]').setSinkId(d.deviceId);
+      mostrarToast('Se escucha por: ' + nombreSalida(d), 'ok');
+    } catch (_) { mostrarToast('No se pudo cambiar por dónde se escucha.', 'error'); }
+  }
+
+  // ------------------------------------------------------------------ modo marco: navegar sin cortar la llamada
+  let marco = null, tituloAntesDelMarco = null;
+  const enLlamada = function () { return !!(actual && actual.id); };
+
+  function abrirEnMarco(direccion, formulario) {
+    if (!marco) {
+      tituloAntesDelMarco = tituloOriginal;
+      marco = document.createElement('iframe');
+      marco.id = 'uv-marco';
+      marco.name = 'uv-marco';
+      marco.title = 'UniVoz';
+      marco.setAttribute('allow', 'autoplay; clipboard-write; web-share; fullscreen');
+      marco.addEventListener('load', alCargarMarco);
+      document.body.appendChild(marco);
+      document.documentElement.classList.add('uv-marco-activo');
+      history.pushState({ uvMarco: true }, '', direccion || location.href);
+    }
+    if (formulario) {
+      formulario.target = 'uv-marco';
+      HTMLFormElement.prototype.submit.call(formulario);
+      setTimeout(function () { formulario.removeAttribute('target'); }, 0);
+    } else {
+      marco.src = direccion;
+    }
+  }
+
+  function alCargarMarco() {
+    let doc = null;
+    try { doc = marco.contentDocument; } catch (_) {}
+    if (!doc || !doc.location || doc.location.href === 'about:blank') return;
+    if (!doc.getElementById('llamada') && !doc.querySelector('script[src*="llamadas"]')) {
+      // Cerró sesión (o una página sin sesión): fuera del marco, y si había llamada, se cuelga
+      if (actual) colgar();
+      location.href = doc.location.href;
+    }
+  }
+
+  function cerrarMarco() {
+    if (!marco) return;
+    marco.remove();
+    marco = null;
+    document.documentElement.classList.remove('uv-marco-activo');
+    tituloOriginal = tituloAntesDelMarco || tituloOriginal;
+    if (!parpadeo) document.title = tituloOriginal;
+  }
+
+  // «Atrás» hasta antes del marco: se vuelve a ver esta página tal como estaba
+  window.addEventListener('popstate', function (e) {
+    if (marco && !(e.state && e.state.uvMarco)) cerrarMarco();
+  });
+
+  window.UNIVOZ_MARCO = {
+    cargada: function (direccion, titulo) {
+      if (!marco) return;
+      try { history.replaceState({ uvMarco: true }, '', direccion); } catch (_) {}
+      tituloOriginal = titulo || tituloOriginal;
+      if (!parpadeo) document.title = tituloOriginal;
+    },
+    llamar: function (usuario, avatar) { llamar({ dataset: { llamar: usuario, llamarAvatar: avatar } }); },
+  };
+
+  // Durante una llamada, los enlaces y formularios de UniVoz van al marco. Se escucha en window (lo último
+  // del recorrido del evento): si otro script ya se encargó (htmx, fetch…), no se toca.
+  window.addEventListener('click', function (e) {
+    if (!enLlamada() || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest && e.target.closest('a[href]');
+    if (!a || raiz.contains(a) || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
+    const destino = new URL(a.href, location.href);
+    if (destino.origin !== location.origin || /^(mailto|tel|javascript):/i.test(a.getAttribute('href'))) return;
+    if (destino.pathname === location.pathname && destino.search === location.search && destino.hash) return;  // ancla
+    e.preventDefault();
+    abrirEnMarco(destino.href);
+  });
+  window.addEventListener('submit', function (e) {
+    if (!enLlamada() || e.defaultPrevented) return;
+    const f = e.target;
+    if (!(f instanceof HTMLFormElement) || (f.target && f.target !== '_self')) return;
+    if (new URL(f.action || location.href, location.href).origin !== location.origin) return;
+    e.preventDefault();
+    abrirEnMarco(null, f);
+  });
+
+  // Tocar una notificación con una llamada en marcha no debe cortarla: el service worker pregunta
+  // primero a la página («abrir»), y ella decide (marco, o contestar si es la llamada que está sonando).
+  if (navigator.serviceWorker) {
+    navigator.serviceWorker.addEventListener('message', function (e) {
+      if (!e.data || e.data.tipo !== 'abrir') return;
+      if (e.ports && e.ports[0]) e.ports[0].postMessage('ok');
+      const u = new URL(e.data.url, location.href);
+      const id = parseInt(u.searchParams.get('llamada'), 10);
+      if (u.searchParams.get('contestar') === '1' && actual && actual.id === id && actual.rol === 'receptor') { contestar(); return; }
+      if (enLlamada() || marco) abrirEnMarco(u.href);
+      else location.href = u.href;
+    });
+  }
 })();

@@ -92,9 +92,18 @@ self.addEventListener('notificationclick', (event) => {
   const ruta = event.action === 'contestar' && llamada ? llamada.contestar : (datos.url || '/');
   const destino = new URL(ruta, self.location.origin).href;
   event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((ventanas) => {
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (ventanas) => {
       for (const v of ventanas) {
-        if (v.url.startsWith(self.location.origin) && 'focus' in v) {
+        if (v.url.startsWith(self.location.origin) && 'focus' in v && v.frameType !== 'nested') {
+          // Primero se pregunta a la página: si hay una llamada en marcha, abre esto sin cortarla
+          // (static/js/llamadas.js, «modo marco»). Si no contesta (página sin sesión o vieja), se navega.
+          const respondio = await new Promise((resolver) => {
+            const canal = new MessageChannel();
+            canal.port1.onmessage = () => resolver(true);
+            setTimeout(() => resolver(false), 700);
+            v.postMessage({ tipo: 'abrir', url: destino }, [canal.port2]);
+          });
+          if (respondio) return v.focus();
           return v.navigate(destino).then((w) => (w || v).focus());
         }
       }

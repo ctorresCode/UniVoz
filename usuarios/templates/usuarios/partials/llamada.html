@@ -4,7 +4,7 @@
      role="dialog" aria-modal="false" aria-labelledby="llamada-nombre"
      data-iniciar="{% url 'llamada_iniciar' %}" data-contestar="{% url 'llamada_contestar' 0 %}" data-rechazar="{% url 'llamada_rechazar' 0 %}"
      data-colgar="{% url 'llamada_colgar' 0 %}" data-repicar="{% url 'llamada_repicar' 0 %}">
-    <div class="uv-card uv-llamada-entra overflow-hidden">
+    <div class="uv-card uv-llamada-entra w-full overflow-hidden">
         {# Franja como la del carnet #}
         <div class="relative flex items-center justify-between gap-2 border-b-2 border-tinta bg-sol px-3 py-1.5">
             <div class="absolute inset-0 opacity-60" style="background-image: radial-gradient(rgb(15 27 61 / .25) 1.4px, transparent 1.6px); background-size: 16px 16px;" aria-hidden="true"></div>
@@ -39,13 +39,13 @@
                     </span>
                     <span data-ll-silenciar-texto class="sr-only">Silenciar</span>
                 </button>
+                {# Altavoz / auricular: solo si el navegador deja elegir por dónde suena (setSinkId; no en iPhone) #}
+                <button type="button" data-ll-altavoz aria-label="Cambiar por dónde se escucha" title="Altavoz o auricular"
+                        class="hidden h-12 w-12 place-items-center rounded-full border-2 border-tinta bg-superficie shadow-[3px_3px_0_var(--color-sombra)] transition active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0_var(--color-sombra)]">{% icono 'altavoz' 'h-6 w-6' %}</button>
                 <button type="button" data-ll-colgar aria-label="Colgar" title="Colgar"
                         class="hidden h-12 w-12 place-items-center rounded-full border-2 border-tinta bg-coral text-white shadow-[3px_3px_0_var(--color-sombra)] transition active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0_var(--color-sombra)]">{% icono 'telefono' 'h-6 w-6 rotate-[135deg]' %}</button>
             </div>
         </div>
-
-        {# Mientras llamas o hablas: la página se puede seguir usando, pero cambiar de página corta la llamada #}
-        <p data-ll-aviso-pagina class="hidden border-t-2 border-dashed border-tinta/15 px-3 py-1.5 text-[11px] font-bold text-tinta-suave">Puedes seguir en esta página; si te vas a otra, la llamada se corta.</p>
 
         {# Ayuda cuando el micrófono no se puede usar: los pasos dependen del teléfono (llamadas.js ayudaMicrofono) #}
         <div data-ll-ayuda class="hidden max-h-[60dvh] overflow-y-auto border-t-2 border-tinta bg-sol-claro p-3 text-left">

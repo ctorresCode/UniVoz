@@ -473,3 +473,10 @@ html[data-tema="oscuro"] {
   .uv-llamada-entra { animation: uv-llamada-arriba .3s cubic-bezier(.2,.8,.2,1); }
   @media (min-width: 640px) { .uv-llamada-entra { animation-name: uv-llamada-abajo; } }
 }
+
+/* Modo marco (static/js/llamadas.js): durante una llamada, las demás páginas de UniVoz se abren en
+   #uv-marco a pantalla completa; la página de debajo (la que lleva la llamada) queda oculta pero viva.
+   Se siguen viendo la ventanita de la llamada y los avisos. */
+html.uv-marco-activo, html.uv-marco-activo body { overflow: hidden; }
+html.uv-marco-activo body > :not(#llamada):not(#uv-marco):not(#toasts) { visibility: hidden; }
+#uv-marco { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 90; background: var(--color-papel); }

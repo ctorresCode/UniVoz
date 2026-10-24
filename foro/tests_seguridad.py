@@ -195,10 +195,11 @@ class CabecerasYLimitesTest(BaseSeguridad):
     def test_politica_de_contenido_y_permisos(self):
         r = self.client.get(reverse('inicio'))
         csp = r['Content-Security-Policy']
-        for regla in ("default-src 'self'", "frame-ancestors 'none'", "form-action 'self'", "object-src 'none'"):
+        # frame-ancestors 'self': solo UniVoz se mete a sí misma en un marco (llamadas), ninguna otra web
+        for regla in ("default-src 'self'", "frame-ancestors 'self'", "form-action 'self'", "object-src 'none'"):
             self.assertIn(regla, csp)
         self.assertIn('camera=()', r['Permissions-Policy'])
-        self.assertEqual(r['X-Frame-Options'], 'DENY')
+        self.assertEqual(r['X-Frame-Options'], 'SAMEORIGIN')
 
     def test_tope_de_intentos_de_login_por_conexion(self):
         self.client.logout()

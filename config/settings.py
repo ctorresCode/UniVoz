@@ -90,7 +90,7 @@ MIDDLEWARE = [
     'config.seguridad.SoloAdminMiddleware',
     'foro.actividad.ActividadMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
-    'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'django.middleware.clickjacking.XFrameOptionsMiddleware',  # SAMEORIGIN (ver X_FRAME_OPTIONS)
     'axes.middleware.AxesMiddleware',  
 ]
 
@@ -384,3 +384,6 @@ if SENTRY_DSN and not (DEBUG or TESTING):
 if TESTING:
     PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
     MEDIA_ROOT = BASE_DIR / '.test_media'
+
+# Solo la propia UniVoz puede mostrarla en un marco (navegar durante una llamada sin cortarla).
+X_FRAME_OPTIONS = 'SAMEORIGIN'
