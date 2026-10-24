@@ -409,9 +409,11 @@
     modoBotones('hablando');
     estado('En llamada');
     const inicio = Date.now(), reloj = $('[data-ll-tiempo]');
+    actual.inicio = inicio;
     const pintar = function () {
       const s = Math.floor((Date.now() - inicio) / 1000);
       reloj.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+      avisoEnCurso(reloj.textContent);
     };
     pintar();
     actual.reloj = setInterval(pintar, 1000);
@@ -420,6 +422,39 @@
       if (actual && window.UNIVOZ && UNIVOZ.enviarPrivado) UNIVOZ.enviarPrivado({ t: 'llamada', id: actual.id, latido: 1 });
     }, 10000);
   }
+
+  // ------------------------------------------------------------------ aviso «En llamada» fuera de UniVoz
+  // Con la llamada en marcha y UniVoz fuera de la vista (otra app, la pantalla de inicio), una notificación
+  // fija dice con quién y cuánto tiempo va, con «Colgar»; tocarla vuelve a la llamada (sw.js). Se pone al
+  // día cada segundo sin sonar ni vibrar, y se quita al volver a UniVoz (ahí ya se ve la ventanita).
+  const ETIQUETA_EN_CURSO = 'llamada-en-curso';
+  function avisoEnCurso(tiempo) {
+    if (!actual || !actual.hablando || !navigator.serviceWorker || !('Notification' in window) || Notification.permission !== 'granted') return;
+    if (!document.hidden) { if (actual.conAviso) quitarAvisoEnCurso(); return; }
+    actual.conAviso = true;
+    const quien = actual.otro.usuario, desde = actual.inicio;
+    navigator.serviceWorker.ready.then(function (r) {
+      if (!actual || !actual.hablando || !document.hidden) return;
+      return r.showNotification('En llamada con ' + quien, {
+        body: tiempo + ' · Toca para volver a la llamada',
+        tag: ETIQUETA_EN_CURSO, renotify: false, silent: true, requireInteraction: true, timestamp: desde,
+        icon: '/static/img/icono-192.png', badge: '/static/img/badge-notificacion.png',
+        actions: [{ action: 'colgar', title: 'Colgar' }],
+        data: { enCurso: true, url: location.href },
+      });
+    }).catch(function () {});
+  }
+  function quitarAvisoEnCurso() {
+    if (actual) actual.conAviso = false;
+    if (!navigator.serviceWorker) return;
+    navigator.serviceWorker.ready
+      .then(function (r) { return r.getNotifications({ tag: ETIQUETA_EN_CURSO }); })
+      .then(function (avisos) { avisos.forEach(function (a) { a.close(); }); })
+      .catch(function () {});
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (actual && actual.hablando) avisoEnCurso($('[data-ll-tiempo]').textContent);
+  });
 
   function terminar(texto) {
     if (!actual) return;
@@ -431,6 +466,7 @@
     clearInterval(llamada.repique);
     clearInterval(llamada.reloj);
     clearInterval(llamada.latido);
+    quitarAvisoEnCurso();
     if (llamada.stream) llamada.stream.getTracks().forEach(function (t) { t.stop(); });
     if (llamada.pc) { try { llamada.pc.close(); } catch (_) {} }
     soltarAltavoz(llamada);
@@ -828,7 +864,9 @@
   // primero a la página («abrir»), y ella decide (marco, o contestar si es la llamada que está sonando).
   if (navigator.serviceWorker) {
     navigator.serviceWorker.addEventListener('message', function (e) {
-      if (!e.data || e.data.tipo !== 'abrir') return;
+      if (!e.data) return;
+      if (e.data.tipo === 'colgar') { if (actual && actual.id) colgar(); return; }  // «Colgar» del aviso «En llamada»
+      if (e.data.tipo !== 'abrir') return;
       if (e.ports && e.ports[0]) e.ports[0].postMessage('ok');
       const u = new URL(e.data.url, location.href);
       const id = parseInt(u.searchParams.get('llamada'), 10);

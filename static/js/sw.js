@@ -43,7 +43,8 @@ self.addEventListener('fetch', (event) => {
 
 // Llamadas (usuarios/llamadas.py): el aviso trae botones Contestar/Rechazar, no se quita solo, vibra
 // como una llamada y se repite mientras suena (misma etiqueta). {cerrar: true} quita el aviso que
-// sonaba (ya se contestó o se rechazó en otro dispositivo).
+// sonaba (ya se contestó o se rechazó en otro dispositivo). Ya en la llamada, el aviso «En llamada»
+// con el tiempo y «Colgar» lo pone la propia página (static/js/llamadas.js).
 self.addEventListener('push', (event) => {
   let datos = {};
   try { datos = event.data ? event.data.json() : {}; } catch (e) { datos = { cuerpo: event.data && event.data.text() }; }
@@ -84,6 +85,19 @@ self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const datos = event.notification.data || {};
   const llamada = datos.llamada;
+  // Aviso «En llamada con X» (static/js/llamadas.js): «Colgar» lo hace la página que lleva la llamada;
+  // tocar el aviso vuelve a ella tal como está (sin navegar: la llamada no se corta).
+  if (datos.enCurso) {
+    event.waitUntil(
+      self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((ventanas) => {
+        const propias = ventanas.filter((v) => v.url.startsWith(self.location.origin) && v.frameType !== 'nested');
+        if (event.action === 'colgar') { propias.forEach((v) => v.postMessage({ tipo: 'colgar' })); return; }
+        const v = propias.find((x) => x.url === datos.url) || propias[0];
+        return v ? v.focus() : self.clients.openWindow(datos.url || '/');
+      })
+    );
+    return;
+  }
   // «Rechazar» sin abrir UniVoz (con el código de un solo uso que trajo el aviso)
   if (event.action === 'rechazar' && llamada && llamada.rechazar) {
     event.waitUntil(fetch(llamada.rechazar, { method: 'POST', credentials: 'include', headers: { 'X-Requested-With': 'XMLHttpRequest' } }).catch(() => {}));
