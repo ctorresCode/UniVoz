@@ -150,6 +150,7 @@
     modoBotones(modo);
     raiz.classList.remove('hidden');
     raiz.classList.add('flex');
+    ponerEnSuSitio();
   }
   function estado(texto) { $('[data-ll-estado]').textContent = texto; }
   function modoBotones(modo) {  // 'entrante' | 'llamando' | 'hablando' | 'ayuda' | 'fin'
@@ -158,7 +159,7 @@
     ver('[data-ll-contestar]', modo === 'entrante');
     ver('[data-ll-silenciar]', modo === 'llamando' || modo === 'hablando');
     ver('[data-ll-colgar]', modo === 'llamando' || modo === 'hablando');
-    ver('[data-ll-altavoz]', modo === 'hablando' && !!actual && (actual.salidas || []).length > 1);
+    ver('[data-ll-altavoz]', modo === 'hablando' && !!actual && !!actual.altavoz);
     $('[data-ll-reintentar]').classList.toggle('hidden', modo !== 'ayuda');
     $('[data-ll-cerrar]').classList.toggle('hidden', modo !== 'ayuda');
     $('[data-ll-ayuda]').classList.toggle('hidden', modo !== 'ayuda');
@@ -166,9 +167,93 @@
     $('[data-ll-tiempo]').classList.toggle('hidden', modo !== 'hablando');
   }
   function ocultar() {
+    tamano(false, true);
     raiz.classList.add('hidden');
     raiz.classList.remove('flex');
   }
+
+  // ------------------------------------------------------------------ mover y agrandar la ventanita
+  // Se arrastra desde cualquier parte que no sea un botón (dedo o ratón) y se queda donde se suelte;
+  // el sitio se guarda como proporción de la pantalla, así sirve al girar el celular o en otra llamada.
+  // Tocarla (o su botón) la abre en grande; se achica con su botón, tocando fuera o con Esc.
+  const CLAVE_SITIO = 'uv-llamada-sitio';
+  const MARGEN = 8;
+  let arrastre = null;
+
+  function colocar(x, y) {
+    const r = raiz.getBoundingClientRect();
+    const libreX = Math.max(0, innerWidth - r.width - MARGEN * 2), libreY = Math.max(0, innerHeight - r.height - MARGEN * 2);
+    x = Math.min(Math.max(x, MARGEN), MARGEN + libreX);
+    y = Math.min(Math.max(y, MARGEN), MARGEN + libreY);
+    raiz.style.setProperty('--ll-x', x + 'px');
+    raiz.style.setProperty('--ll-y', y + 'px');
+    return { fx: libreX ? (x - MARGEN) / libreX : 0, fy: libreY ? (y - MARGEN) / libreY : 0 };
+  }
+  function sitioGuardado() {
+    try { const s = JSON.parse(localStorage.getItem(CLAVE_SITIO) || 'null'); return s && typeof s.fx === 'number' ? s : null; } catch (_) { return null; }
+  }
+  function ponerEnSuSitio() {
+    const s = sitioGuardado();
+    if (!s || raiz.classList.contains('uv-ll-grande')) return;
+    raiz.classList.add('uv-ll-movida');
+    const r = raiz.getBoundingClientRect();
+    colocar(MARGEN + s.fx * Math.max(0, innerWidth - r.width - MARGEN * 2), MARGEN + s.fy * Math.max(0, innerHeight - r.height - MARGEN * 2));
+  }
+  window.addEventListener('resize', function () { if (!raiz.classList.contains('hidden')) ponerEnSuSitio(); });
+
+  raiz.addEventListener('pointerdown', function (e) {
+    if (raiz.classList.contains('uv-ll-grande') || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (!e.target.closest('.uv-ll-agarre') || e.target.closest('button, a, input')) return;
+    const r = raiz.getBoundingClientRect();
+    arrastre = { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, movida: false };
+  });
+  // movimiento y suelta en toda la ventana: un tirón rápido saca el puntero de la tarjeta antes de capturarlo
+  window.addEventListener('pointermove', function (e) {
+    if (!arrastre || e.pointerId !== arrastre.id) return;
+    if (!arrastre.movida) {
+      if (Math.hypot(e.clientX - arrastre.x0, e.clientY - arrastre.y0) < 6) return;  // todavía es un toque
+      arrastre.movida = true;
+      try { raiz.setPointerCapture(e.pointerId); } catch (_) {}
+      raiz.classList.add('uv-ll-movida', 'uv-ll-arrastrando');
+    }
+    e.preventDefault();
+    arrastre.sitio = colocar(e.clientX - arrastre.dx, e.clientY - arrastre.dy);
+  });
+  function soltar(e) {
+    if (!arrastre || e.pointerId !== arrastre.id) return;
+    const a = arrastre;
+    arrastre = null;
+    if (a.movida) {
+      raiz.classList.remove('uv-ll-arrastrando');
+      if (a.sitio) { try { localStorage.setItem(CLAVE_SITIO, JSON.stringify(a.sitio)); } catch (_) {} }
+    } else if (e.type === 'pointerup') {
+      tamano(true);  // un toque sin moverla: en grande (no se espera al «click», que en algunos celulares no llega)
+    }
+  }
+  window.addEventListener('pointerup', soltar);
+  window.addEventListener('pointercancel', soltar);
+
+  function tamano(grande, sinAnimar, enfocar) {
+    if (raiz.classList.contains('uv-ll-grande') === grande) return;
+    const tarjeta = raiz.querySelector('.uv-card');
+    raiz.classList.toggle('uv-ll-grande', grande);
+    raiz.setAttribute('aria-modal', String(grande));
+    const b = $('[data-ll-tamano]');
+    b.setAttribute('aria-label', grande ? 'Achicar' : 'Agrandar');
+    b.title = grande ? 'Achicar' : 'Agrandar';
+    $('[data-ll-agrandar]').classList.toggle('hidden', grande);
+    $('[data-ll-achicar]').classList.toggle('hidden', !grande);
+    if (!grande) ponerEnSuSitio();
+    if (!sinAnimar) {
+      tarjeta.classList.remove('uv-llamada-entra', 'uv-ll-cambia');
+      void tarjeta.offsetWidth;
+      tarjeta.classList.add('uv-ll-cambia');
+      if (grande && enfocar) b.focus({ preventScroll: true });
+    }
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && raiz.classList.contains('uv-ll-grande')) tamano(false);
+  });
 
   // ------------------------------------------------------------------ micrófono y conexión
   function plataforma() {
@@ -240,6 +325,8 @@
   async function microfono() {
     if (plataforma().enApp) throw conAyuda('navegador');
     if (!window.RTCPeerConnection || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw conAyuda('navegador');
+    // iPhone (iOS 17+): decirle que es una llamada (graba y reproduce a la vez)
+    try { if ('audioSession' in navigator) navigator.audioSession.type = 'play-and-record'; } catch (_) {}
     try {
       return await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
     } catch (e) {
@@ -346,7 +433,9 @@
     clearInterval(llamada.latido);
     if (llamada.stream) llamada.stream.getTracks().forEach(function (t) { t.stop(); });
     if (llamada.pc) { try { llamada.pc.close(); } catch (_) {} }
+    soltarAltavoz(llamada);
     $('[data-ll-audio]').srcObject = null;
+    try { if ('audioSession' in navigator) navigator.audioSession.type = 'auto'; } catch (_) {}
     modoBotones('fin');
     estado(texto || 'Llamada terminada');
     setTimeout(function () { if (!actual) ocultar(); }, 1600);
@@ -523,6 +612,8 @@
     else if (e.target.closest('[data-ll-altavoz]')) cambiarAltavoz();
     else if (e.target.closest('[data-ll-reintentar]') && accionesAyuda) { const a = accionesAyuda; accionesAyuda = null; a.reintentar(); }
     else if (e.target.closest('[data-ll-cerrar]') && accionesAyuda) { const a = accionesAyuda; accionesAyuda = null; a.alCerrar(); }
+    else if (e.target.closest('[data-ll-tamano]')) tamano(!raiz.classList.contains('uv-ll-grande'), false, e.detail === 0);  // e.detail 0: con el teclado
+    else if (e.target === raiz) tamano(false);  // el fondo oscuro de alrededor (en grande)
   });
 
   // Cerrar o recargar la página corta la llamada: se avisa antes y, si sale igual, se cuelga.
@@ -539,35 +630,110 @@
     if (navigator.sendBeacon) navigator.sendBeacon(url('colgar', actual.id), datos);
   });
   // ------------------------------------------------------------------ altavoz / auricular
-  // Por dónde suena la llamada: solo si el navegador deja elegir (setSinkId: computadoras y algunos
-  // Android). El iPhone no lo permite a las páginas web, así que ahí el botón no aparece.
+  // Cada aparato lo permite a su manera:
+  //  * computadora: se elige la salida de audio (setSinkId) entre las que tenga (altavoces, audífonos…);
+  //  * Android (Chrome): no deja elegir la salida, pero el micrófono «Speakerphone» suena por el
+  //    altavoz y «Headset earpiece» por el auricular: se cambia de micrófono sin cortar (replaceTrack);
+  //  * iPhone (Safari): con el micrófono abierto suena por el auricular (pegado a la oreja); para el
+  //    altavoz, el audio se reproduce por Web Audio, que iOS saca por el altavoz.
+  // Si el aparato no permite ninguna de las tres, el botón no aparece.
+  async function dispositivos(tipo) {
+    try { return (await navigator.mediaDevices.enumerateDevices()).filter(function (d) { return d.kind === tipo; }); }
+    catch (_) { return []; }
+  }
+
   async function prepararAltavoz() {
-    const audio = $('[data-ll-audio]');
-    if (!actual || typeof audio.setSinkId !== 'function' || !navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
-    try {
-      const todas = (await navigator.mediaDevices.enumerateDevices()).filter(function (d) { return d.kind === 'audiooutput'; });
+    if (!actual || !navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+    const p = plataforma();
+    let modo = null;
+    if (p.ios && (window.AudioContext || window.webkitAudioContext)) {
+      modo = { tipo: 'ios', enAltavoz: false };  // con el micrófono abierto, iOS suena por el auricular
+    } else if (p.android) {
+      const entradas = await dispositivos('audioinput');
+      const altavoz = entradas.find(function (d) { return /speaker/i.test(d.label); });
+      const auricular = entradas.find(function (d) { return /earpiece/i.test(d.label); });
+      if (altavoz && auricular && actual) {
+        const pista = actual.stream && actual.stream.getAudioTracks()[0];
+        modo = { tipo: 'android', altavoz: altavoz, auricular: auricular, enAltavoz: !/earpiece/i.test((pista && pista.label) || '') };
+      }
+    }
+    if (!modo && typeof $('[data-ll-audio]').setSinkId === 'function') {
+      const todas = await dispositivos('audiooutput');
       // «default» y «communications» son alias de otra salida: fuera si hay salidas de verdad
       const reales = todas.filter(function (d) { return d.deviceId !== 'default' && d.deviceId !== 'communications'; });
-      if (!actual) return;
-      actual.salidas = reales.length > 1 ? reales : todas;
-      actual.salida = 0;
-      if (actual.hablando) modoBotones('hablando');
-    } catch (_) {}
+      const salidas = reales.length > 1 ? reales : todas;
+      if (salidas.length > 1) modo = { tipo: 'salidas', salidas: salidas, indice: 0 };
+    }
+    if (!actual) return;
+    actual.altavoz = modo;
+    pintarAltavoz();
+    if (actual.hablando) modoBotones('hablando');
   }
+
+  function pintarAltavoz() {
+    const b = $('[data-ll-altavoz]'), m = actual && actual.altavoz;
+    const encendido = !!(m && m.tipo !== 'salidas' && m.enAltavoz);
+    b.setAttribute('aria-pressed', String(encendido));
+    b.classList.toggle('bg-tinta', encendido);
+    b.classList.toggle('text-superficie', encendido);
+    b.classList.toggle('bg-superficie', !encendido);
+    b.title = !m || m.tipo === 'salidas' ? 'Cambiar por dónde se escucha' : (encendido ? 'Quitar el altavoz' : 'Poner el altavoz');
+  }
+
   function nombreSalida(d) {
     const n = (d.label || '').replace(/\s*\(.*\)\s*$/, '');
     if (/speaker|altavoz|bocina|parlante/i.test(n)) return 'Altavoz';
     if (/earpiece|receiver|auricular del tel/i.test(n)) return 'Auricular';
     return n || 'Otra salida';
   }
+
   async function cambiarAltavoz() {
-    if (!actual || !actual.salidas || actual.salidas.length < 2) return;
-    actual.salida = (actual.salida + 1) % actual.salidas.length;
-    const d = actual.salidas[actual.salida];
+    const m = actual && actual.altavoz;
+    if (!m) return;
+    const audio = $('[data-ll-audio]');
     try {
-      await $('[data-ll-audio]').setSinkId(d.deviceId);
-      mostrarToast('Se escucha por: ' + nombreSalida(d), 'ok');
-    } catch (_) { mostrarToast('No se pudo cambiar por dónde se escucha.', 'error'); }
+      if (m.tipo === 'salidas') {
+        m.indice = (m.indice + 1) % m.salidas.length;
+        await audio.setSinkId(m.salidas[m.indice].deviceId);
+        mostrarToast('Se escucha por: ' + nombreSalida(m.salidas[m.indice]), 'ok');
+        return;
+      }
+      if (m.tipo === 'android') {
+        // Otro micrófono = otra salida. La pista nueva entra en la llamada sin cortarla.
+        const destino = m.enAltavoz ? m.auricular : m.altavoz;
+        const vieja = actual.stream.getAudioTracks()[0];
+        const nuevo = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: destino.deviceId }, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+        const pista = nuevo.getAudioTracks()[0];
+        if (vieja) pista.enabled = vieja.enabled;  // si estaba silenciado, sigue silenciado
+        const emisor = actual.pc && actual.pc.getSenders().find(function (s) { return s.track && s.track.kind === 'audio'; });
+        if (emisor) await emisor.replaceTrack(pista);
+        actual.stream.getTracks().forEach(function (t) { t.stop(); });
+        actual.stream = nuevo;
+        m.enAltavoz = !m.enAltavoz;
+      } else if (m.tipo === 'ios') {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') await audioCtx.resume();
+        if (!m.enAltavoz && audio.srcObject) {
+          m.nodo = audioCtx.createMediaStreamSource(audio.srcObject);
+          m.nodo.connect(audioCtx.destination);
+          audio.muted = true;   // que no suene dos veces
+        } else {
+          if (m.nodo) { try { m.nodo.disconnect(); } catch (_) {} m.nodo = null; }
+          audio.muted = false;
+        }
+        m.enAltavoz = !m.enAltavoz;
+      }
+      pintarAltavoz();
+      mostrarToast(m.enAltavoz ? 'Altavoz activado' : 'Suena por el auricular: acerca el celular a la oreja', 'ok');
+    } catch (_) {
+      mostrarToast('No se pudo cambiar por dónde se escucha.', 'error');
+    }
+  }
+
+  function soltarAltavoz(llamada) {
+    const m = llamada && llamada.altavoz;
+    if (m && m.nodo) { try { m.nodo.disconnect(); } catch (_) {} }
+    $('[data-ll-audio]').muted = false;
   }
 
   // ------------------------------------------------------------------ modo marco: navegar sin cortar la llamada

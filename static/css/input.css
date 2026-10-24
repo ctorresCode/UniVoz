@@ -474,6 +474,35 @@ html[data-tema="oscuro"] {
   @media (min-width: 640px) { .uv-llamada-entra { animation-name: uv-llamada-abajo; } }
 }
 
+/* Ventanita movida a mano (se arrastra; llamadas.js guarda el sitio) */
+#llamada.uv-ll-movida:not(.uv-ll-grande) { left: var(--ll-x); top: var(--ll-y); right: auto; bottom: auto; width: min(380px, calc(100vw - 24px)); }
+#llamada:not(.uv-ll-grande) .uv-ll-agarre { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+#llamada.uv-ll-arrastrando .uv-ll-agarre { cursor: grabbing; }
+#llamada [data-ll-barrita] { background: rgb(15 27 61 / .4); }  /* la franja es amarilla en los dos temas */
+#llamada.uv-ll-arrastrando > .uv-card { box-shadow: 8px 10px 0 var(--color-sombra); transform: rotate(-1deg); transition: box-shadow .15s, transform .15s; }
+
+/* En grande: pantalla de llamada (todo el alto en el celular, centrada en la computadora) */
+#llamada.uv-ll-grande:not(.hidden) { inset: 0; width: auto; display: flex; align-items: center; justify-content: center;
+  padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); background: rgb(10 16 34 / .6); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+#llamada.uv-ll-grande > .uv-card { display: flex; flex-direction: column; width: 100%; max-width: 420px; height: 100%; max-height: 640px; }
+#llamada.uv-ll-grande [data-ll-barrita] { display: none; }
+#llamada.uv-ll-grande .uv-ll-fila { flex: 1; flex-direction: column; justify-content: center; gap: 1.25rem; padding: 2rem 1.25rem; text-align: center; }
+#llamada.uv-ll-grande [data-ll-avatar] { width: 7.5rem; height: 7.5rem; font-size: 2.75rem; box-shadow: 5px 5px 0 var(--color-sombra); }
+#llamada.uv-ll-grande [data-ll-onda] { inset: -.6rem; }
+#llamada.uv-ll-grande .uv-ll-quien { flex: none; width: 100%; }
+#llamada.uv-ll-grande [data-ll-nombre] { font-size: 1.75rem; }
+#llamada.uv-ll-grande .uv-ll-estado { justify-content: center; margin-top: .375rem; font-size: .9rem; }
+#llamada.uv-ll-grande [data-ll-tiempo] { font-size: 1.1rem; }
+#llamada.uv-ll-grande .uv-ll-botones { flex-wrap: wrap; justify-content: center; gap: 1.25rem; margin-top: 1.5rem; }
+#llamada.uv-ll-grande .uv-ll-redondo { width: 4.25rem; height: 4.25rem; box-shadow: 4px 4px 0 var(--color-sombra); }
+#llamada.uv-ll-grande .uv-ll-redondo svg { width: 1.875rem; height: 1.875rem; }
+@media (min-width: 640px) { #llamada.uv-ll-grande > .uv-card { height: auto; } #llamada.uv-ll-grande .uv-ll-fila { padding: 2.75rem 2rem 2.5rem; } }
+@keyframes uv-ll-crece { from { opacity: .4; transform: scale(.94); } }
+@media (prefers-reduced-motion: no-preference) {
+  #llamada.uv-ll-grande > .uv-card.uv-ll-cambia { animation: uv-ll-crece .22s cubic-bezier(.2,.8,.2,1); }
+  #llamada:not(.uv-ll-grande) > .uv-card.uv-ll-cambia { animation: uv-ll-crece .18s ease-out; }
+}
+
 /* Modo marco (static/js/llamadas.js): durante una llamada, las demás páginas de UniVoz se abren en
    #uv-marco a pantalla completa; la página de debajo (la que lleva la llamada) queda oculta pero viva.
    Se siguen viendo la ventanita de la llamada y los avisos. */

@@ -1,49 +1,57 @@
 {% load univoz %}
-{# Ventanita de llamada de voz (static/js/llamadas.js · usuarios/llamadas.py). No tapa la página: en el celular sale arriba (como los avisos del teléfono) y en la computadora abajo a la derecha. Si no quieres contestar, la dejas sonar y sigues en lo tuyo. Está en todas las páginas con sesión. #}
+{# Ventanita de llamada de voz (static/js/llamadas.js · usuarios/llamadas.py). No tapa la página: en el celular sale arriba (como los avisos del teléfono) y en la computadora abajo a la derecha. Si no quieres contestar, la dejas sonar y sigues en lo tuyo. Está en todas las páginas con sesión. Se puede arrastrar a cualquier sitio (lo recuerda) y, tocándola, se abre en grande (.uv-ll-grande) y se vuelve a achicar. #}
 <div id="llamada" class="fixed inset-x-3 top-3 z-[95] hidden sm:inset-x-auto sm:bottom-5 sm:right-5 sm:top-auto sm:w-[380px]"
      role="dialog" aria-modal="false" aria-labelledby="llamada-nombre"
      data-iniciar="{% url 'llamada_iniciar' %}" data-contestar="{% url 'llamada_contestar' 0 %}" data-rechazar="{% url 'llamada_rechazar' 0 %}"
      data-colgar="{% url 'llamada_colgar' 0 %}" data-repicar="{% url 'llamada_repicar' 0 %}">
     <div class="uv-card uv-llamada-entra w-full overflow-hidden">
         {# Franja como la del carnet #}
-        <div class="relative flex items-center justify-between gap-2 border-b-2 border-tinta bg-sol px-3 py-1.5">
+        <div class="uv-ll-agarre relative flex items-center justify-between gap-2 border-b-2 border-tinta bg-sol px-3 py-1.5">
             <div class="absolute inset-0 opacity-60" style="background-image: radial-gradient(rgb(15 27 61 / .25) 1.4px, transparent 1.6px); background-size: 16px 16px;" aria-hidden="true"></div>
             <span class="relative rounded-full border-2 border-tinta bg-superficie px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.16em]">Llamada de voz</span>
-            <span class="relative inline-flex items-center gap-1 rounded-full border-2 border-tinta bg-superficie px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.12em]" title="El audio va cifrado de tu celular al suyo">
-                {% icono 'candado' 'h-3 w-3' %} Cifrada
+            {# Barrita: se puede agarrar y mover #}
+            <span data-ll-barrita class="pointer-events-none absolute left-1/2 top-1/2 h-1.5 w-9 -translate-x-1/2 -translate-y-1/2 rounded-full" aria-hidden="true"></span>
+            <span class="relative flex items-center gap-1.5">
+                <span class="inline-flex items-center gap-1 rounded-full border-2 border-tinta bg-superficie px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.12em]" title="El audio va cifrado de tu celular al suyo">
+                    {% icono 'candado' 'h-3 w-3' %} Cifrada
+                </span>
+                <button type="button" data-ll-tamano aria-label="Agrandar" title="Agrandar"
+                        class="grid h-7 w-7 place-items-center rounded-full border-2 border-tinta bg-superficie transition hover:bg-sol-claro active:translate-y-px">
+                    <span data-ll-agrandar>{% icono 'agrandar' 'h-3.5 w-3.5' %}</span><span data-ll-achicar class="hidden">{% icono 'achicar' 'h-3.5 w-3.5' %}</span>
+                </button>
             </span>
         </div>
 
-        <div class="flex items-center gap-3 p-3">
+        <div class="uv-ll-agarre uv-ll-fila flex items-center gap-3 p-3">
             <div class="relative flex-shrink-0">
                 <span data-ll-onda class="absolute -inset-1.5 hidden rounded-[34%] border-[3px] border-sol motion-safe:animate-ping" aria-hidden="true"></span>
                 <span data-ll-avatar class="uv-avatar relative h-14 w-14 rotate-[-3deg] text-xl shadow-[3px_3px_0_var(--color-sombra)]"></span>
             </div>
-            <div class="min-w-0 flex-1">
+            <div class="uv-ll-quien min-w-0 flex-1">
                 <p id="llamada-nombre" data-ll-nombre class="uv-titulo truncate text-lg leading-tight"></p>
-                <p class="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 text-xs font-extrabold leading-tight">
+                <p class="uv-ll-estado mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 text-xs font-extrabold leading-tight">
                     <span data-ll-estado aria-live="polite" class="text-tinta-suave">Llamando…</span>
                     <span data-ll-tiempo class="hidden font-mono text-sm tabular-nums">0:00</span>
                 </p>
             </div>
-            <div class="flex flex-shrink-0 items-center gap-2">
+            <div class="uv-ll-botones flex flex-shrink-0 items-center gap-2">
                 {# Llamada que entra #}
                 <button type="button" data-ll-rechazar aria-label="Rechazar" title="Rechazar"
-                        class="hidden h-12 w-12 place-items-center rounded-full border-2 border-tinta bg-coral text-white shadow-[3px_3px_0_var(--color-sombra)] transition active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0_var(--color-sombra)]">{% icono 'telefono' 'h-6 w-6 rotate-[135deg]' %}</button>
+                        class="uv-ll-redondo hidden h-12 w-12 place-items-center rounded-full border-2 border-tinta bg-coral text-white shadow-[3px_3px_0_var(--color-sombra)] transition active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0_var(--color-sombra)]">{% icono 'telefono' 'h-6 w-6 rotate-[135deg]' %}</button>
                 <button type="button" data-ll-contestar aria-label="Contestar" title="Contestar"
-                        class="hidden h-12 w-12 place-items-center rounded-full border-2 border-tinta bg-menta text-[#0f1b3d] shadow-[3px_3px_0_var(--color-sombra)] transition active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0_var(--color-sombra)] motion-safe:animate-bounce">{% icono 'telefono' 'h-6 w-6' %}</button>
+                        class="uv-ll-redondo hidden h-12 w-12 place-items-center rounded-full border-2 border-tinta bg-menta text-[#0f1b3d] shadow-[3px_3px_0_var(--color-sombra)] transition active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0_var(--color-sombra)] motion-safe:animate-bounce">{% icono 'telefono' 'h-6 w-6' %}</button>
                 {# Llamando o hablando #}
                 <button type="button" data-ll-silenciar aria-pressed="false" aria-label="Silenciar" title="Silenciar" class="hidden">
-                    <span data-ll-silenciar-boton class="grid h-12 w-12 place-items-center rounded-full border-2 border-tinta bg-superficie shadow-[3px_3px_0_var(--color-sombra)] transition active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0_var(--color-sombra)]">
+                    <span data-ll-silenciar-boton class="uv-ll-redondo grid h-12 w-12 place-items-center rounded-full border-2 border-tinta bg-superficie shadow-[3px_3px_0_var(--color-sombra)] transition active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0_var(--color-sombra)]">
                         <span data-ll-mic>{% icono 'microfono' 'h-6 w-6' %}</span><span data-ll-mic-off class="hidden">{% icono 'microfono_off' 'h-6 w-6' %}</span>
                     </span>
                     <span data-ll-silenciar-texto class="sr-only">Silenciar</span>
                 </button>
-                {# Altavoz / auricular: solo si el navegador deja elegir por dónde suena (setSinkId; no en iPhone) #}
+                {# Altavoz / auricular (llamadas.js prepararAltavoz): cada aparato a su manera; si no se puede, no sale #}
                 <button type="button" data-ll-altavoz aria-label="Cambiar por dónde se escucha" title="Altavoz o auricular"
-                        class="hidden h-12 w-12 place-items-center rounded-full border-2 border-tinta bg-superficie shadow-[3px_3px_0_var(--color-sombra)] transition active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0_var(--color-sombra)]">{% icono 'altavoz' 'h-6 w-6' %}</button>
+                        class="uv-ll-redondo hidden h-12 w-12 place-items-center rounded-full border-2 border-tinta bg-superficie shadow-[3px_3px_0_var(--color-sombra)] transition active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0_var(--color-sombra)]">{% icono 'altavoz' 'h-6 w-6' %}</button>
                 <button type="button" data-ll-colgar aria-label="Colgar" title="Colgar"
-                        class="hidden h-12 w-12 place-items-center rounded-full border-2 border-tinta bg-coral text-white shadow-[3px_3px_0_var(--color-sombra)] transition active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0_var(--color-sombra)]">{% icono 'telefono' 'h-6 w-6 rotate-[135deg]' %}</button>
+                        class="uv-ll-redondo hidden h-12 w-12 place-items-center rounded-full border-2 border-tinta bg-coral text-white shadow-[3px_3px_0_var(--color-sombra)] transition active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0_var(--color-sombra)]">{% icono 'telefono' 'h-6 w-6 rotate-[135deg]' %}</button>
             </div>
         </div>
 
