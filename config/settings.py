@@ -131,12 +131,15 @@ else:
         # hilo nuevo: las conexiones persistentes (CONN_MAX_AGE) se quedarían abiertas hasta agotar
         # el límite de Heroku Postgres (20). El pool las reutiliza y nunca pasa de BD_POOL_MAX.
         DATABASES['default']['CONN_MAX_AGE'] = 0
-        DATABASES['default']['CONN_HEALTH_CHECKS'] = False
+        # Con el pool, Django usa esto para comprobar que la conexión guardada siga viva antes de prestarla
+        # (ConnectionPool.check_connection, ~1 ms dentro de Heroku). Si Postgres la cortó (mantenimiento o corte
+        # de red: «SSL error: unexpected eof», 24-oct-2026), se descarta y se abre otra en vez de fallar la petición.
+        DATABASES['default']['CONN_HEALTH_CHECKS'] = True
         DATABASES['default'].setdefault('OPTIONS', {})['pool'] = {
             'min_size': 2,
             'max_size': config('BD_POOL_MAX', default=10, cast=int),  # deja sitio a release, Scheduler y consolas
             'timeout': 10,                                            # espera máxima por una conexión libre
-            'max_idle': 300,                                          # (Django ya descarta las conexiones cortadas)
+            'max_idle': 300,
         }
     # Sin cursores del lado del servidor en .iterator(): así funciona también detrás de un
     # pooler de conexiones en modo transacción (PgBouncer).
