@@ -305,6 +305,7 @@ class AvisoDelTelefonoTest(TestCase):
             self.assertEqual(sw.post(url_aviso).status_code, 200)
         self.assertEqual(Llamada.objects.get().estado, Llamada.RECHAZADA)
         self.assertEqual(cierre.call_args.kwargs['extra'], {'cerrar': True})       # se quita de sus otros dispositivos
+        self.assertEqual(cierre.call_args.args[1:3], ('Llamada de ana', 'Rechazada'))  # nunca un «UniVoz» vacío
         self.assertEqual(sw.post(url_aviso).status_code, 403)                     # un solo uso
 
     def test_contestar_cierra_el_aviso_y_la_perdida_lo_reemplaza(self):
@@ -314,6 +315,7 @@ class AvisoDelTelefonoTest(TestCase):
             self.client.post(reverse('llamada_contestar', args=[llamada_id]))
         self.assertEqual(push.call_args.kwargs['extra'], {'cerrar': True})
         self.assertEqual(push.call_args.kwargs['etiqueta'], f'llamada:{llamada_id}')
+        self.assertEqual(push.call_args.args[1:3], ('Llamada de ana', 'Contestada'))
         # otra llamada que nadie contesta: la «perdida» usa la misma etiqueta (reemplaza a la que sonaba)
         Llamada.objects.filter(pk=llamada_id).update(estado=Llamada.COMPLETADA)
         llamada_id, _ = self.llamar()

@@ -146,7 +146,7 @@ def finalizar(llamada, estado, ahora=None):
                reverse('chat_usuario', args=[fila.llamador.username]), clave_antispam=f'llamada-perdida:{fila.pk}',
                etiqueta=etiqueta_push(fila.pk))  # misma etiqueta: reemplaza al «te está llamando»
     elif fila.estado == Llamada.RECHAZADA:
-        cerrar_aviso(fila)  # la rechazó: el aviso que sonaba se quita de sus otros dispositivos
+        cerrar_aviso(fila, 'Rechazada')  # la rechazó: el aviso que sonaba se quita de sus otros dispositivos
     return fila
 
 
@@ -174,9 +174,11 @@ def avisar_que_suena(llamada, repique=0):
                               'rechazar': reverse('llamada_rechazar_push', args=[llamada.pk]) + f'?t={token}' if token else ''}})
 
 
-def cerrar_aviso(llamada):
-    """Ya se contestó o se rechazó: el aviso que sonaba se quita de sus otros dispositivos."""
-    avisar(llamada.receptor, 'UniVoz', '', '/', clave_antispam=f'llamada-cerrar:{llamada.pk}',
+def cerrar_aviso(llamada, como='Contestada'):
+    """Ya se contestó o se rechazó: el aviso que sonaba se quita de sus dispositivos. El navegador obliga a
+    mostrar algo por cada push, así que sw.js lo reemplaza en silencio y lo quita; lleva texto por si algún
+    teléfono tarda en quitarlo (antes salía un «UniVoz» vacío)."""
+    avisar(llamada.receptor, f'Llamada de {llamada.llamador.username}', como, '/', clave_antispam=f'llamada-cerrar:{llamada.pk}',
            etiqueta=etiqueta_push(llamada.pk), extra={'cerrar': True}, ttl=60)
 
 

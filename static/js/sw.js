@@ -46,16 +46,28 @@ self.addEventListener('fetch', (event) => {
 // sonaba (ya se contestó o se rechazó en otro dispositivo). Ya en la llamada, el aviso «En llamada»
 // con el tiempo y «Colgar» lo pone la propia página (static/js/llamadas.js).
 self.addEventListener('push', (event) => {
+  // Con UniVoz cerrada, el navegador no busca versión nueva de este archivo hasta pasadas 24 h: se busca
+  // aquí (sin esperar), así tras un despliegue el siguiente aviso ya usa la versión nueva.
+  self.registration.update().catch(() => {});
   let datos = {};
   try { datos = event.data ? event.data.json() : {}; } catch (e) { datos = { cuerpo: event.data && event.data.text() }; }
   const etiqueta = datos.etiqueta || undefined;
 
   if (datos.cerrar) {
-    // El navegador exige mostrar algo por cada push: se muestra en silencio y se cierra al momento.
+    // El navegador exige mostrar algo por cada push: reemplaza en silencio al que sonaba y se quita. En
+    // Android a veces aún no está en la lista justo después de mostrarlo (y se quedaba un «UniVoz» vacío):
+    // se busca y se cierra durante unos segundos.
+    const quitar = async () => {
+      for (let i = 0; i < 20; i++) {
+        (await self.registration.getNotifications({ tag: etiqueta })).forEach((a) => a.close());
+        await new Promise((r) => setTimeout(r, 150));
+      }
+    };
     event.waitUntil(
-      self.registration.showNotification('UniVoz', { tag: etiqueta, silent: true })
-        .then(() => self.registration.getNotifications({ tag: etiqueta }))
-        .then((avisos) => avisos.forEach((a) => a.close()))
+      self.registration.showNotification(datos.titulo || 'UniVoz', {
+        body: datos.cuerpo || '', tag: etiqueta, silent: true,
+        icon: '/static/img/icono-192.png', badge: '/static/img/badge-notificacion.png',
+      }).then(quitar)
     );
     return;
   }

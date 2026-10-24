@@ -21,9 +21,18 @@
   const aviso = (texto, tipo) => { if (window.mostrarToast) window.mostrarToast(texto, tipo || 'ok'); };
 
   // ---------- Service worker ----------
+  // El navegador solo busca una versión nueva de sw.js al cargar una página, y la app instalada casi nunca
+  // se recarga (Android la retoma tal como estaba): tras un despliegue, las notificaciones seguían con la
+  // versión vieja. Por eso se busca también al volver a UniVoz y cada 30 min; la nueva se activa al momento
+  // (skipWaiting en sw.js), sin desactivar y activar las notificaciones.
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js', { scope: '/' }).then(actualizarPush).catch(() => {});
+      navigator.serviceWorker.register('/sw.js', { scope: '/' }).then((reg) => {
+        const buscarVersion = () => { reg.update().catch(() => {}); };
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) buscarVersion(); });
+        setInterval(buscarVersion, 30 * 60 * 1000);
+        return actualizarPush();
+      }).catch(() => {});
     });
   }
 
