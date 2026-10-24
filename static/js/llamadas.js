@@ -13,12 +13,37 @@
 (function () {
   'use strict';
   const raiz = document.getElementById('llamada');
-  if (!raiz || !window.RTCPeerConnection) return;
+  if (!raiz) return;
   const $ = function (sel) { return raiz.querySelector(sel); };
   const url = function (clave, id) { return raiz.dataset[clave].replace('/0/', '/' + id + '/'); };
 
   let actual = null;           // la llamada en marcha: { id, rol, otro, ice, politica, stream, pc, ... }
   const vistas = new Set();    // llamadas entrantes ya mostradas (llegan por websocket y por /estado/)
+  const tituloOriginal = document.title;
+  let parpadeo = null;
+  // «Contestar» en la notificación abre /mensajes/<quien>/?llamada=<id>&contestar=1: se contesta sola
+  const parametros = new URLSearchParams(location.search);
+  let contestarAlLlegar = parametros.get('contestar') === '1' ? parseInt(parametros.get('llamada'), 10) : null;
+  if (parametros.has('llamada')) {
+    parametros.delete('llamada');
+    parametros.delete('contestar');
+    history.replaceState(null, '', location.pathname + (parametros.toString() ? '?' + parametros : '') + location.hash);
+  }
+
+  // El título de la pestaña parpadea mientras te llaman (por si el timbre no puede sonar)
+  function parpadearTitulo(quien) {
+    pararTitulo();
+    let alterna = false;
+    parpadeo = setInterval(function () {
+      alterna = !alterna;
+      document.title = alterna ? 'Llamada de ' + quien + '…' : tituloOriginal;
+    }, 1000);
+  }
+  function pararTitulo() {
+    clearInterval(parpadeo);
+    parpadeo = null;
+    document.title = tituloOriginal;
+  }
   const TEXTO_FIN = {
     completada: 'Llamada terminada', rechazada: 'Llamada rechazada', perdida: 'No contestó',
     cancelada: 'Llamada cancelada', ocupado: 'Está en otra llamada',
@@ -85,12 +110,16 @@
     document.documentElement.classList.add('overflow-hidden');
   }
   function estado(texto) { $('[data-ll-estado]').textContent = texto; }
-  function modoBotones(modo) {  // 'entrante' | 'llamando' | 'hablando' | 'fin'
+  function modoBotones(modo) {  // 'entrante' | 'llamando' | 'hablando' | 'ayuda' | 'fin'
     const ver = function (sel, si) { const b = $(sel); b.classList.toggle('hidden', !si); b.classList.toggle('flex', si); };
     ver('[data-ll-rechazar]', modo === 'entrante');
     ver('[data-ll-contestar]', modo === 'entrante');
     ver('[data-ll-silenciar]', modo === 'llamando' || modo === 'hablando');
     ver('[data-ll-colgar]', modo === 'llamando' || modo === 'hablando');
+    $('[data-ll-reintentar]').classList.toggle('hidden', modo !== 'ayuda');
+    $('[data-ll-cerrar]').classList.toggle('hidden', modo !== 'ayuda');
+    $('[data-ll-ayuda]').classList.toggle('hidden', modo !== 'ayuda');
+    $('[data-ll-sticker]').classList.toggle('hidden', modo !== 'entrante');
     $('[data-ll-onda]').classList.toggle('hidden', !(modo === 'entrante' || modo === 'llamando'));
     $('[data-ll-tiempo]').classList.toggle('hidden', modo !== 'hablando');
   }
@@ -101,12 +130,98 @@
   }
 
   // ------------------------------------------------------------------ micrófono y conexión
+  function plataforma() {
+    const ua = navigator.userAgent || '';
+    const app = ua.match(/Instagram|FBAN|FBAV|FB_IAB|TikTok|musical_ly|BytedanceWebview|Snapchat|Line\/|Twitter|LinkedInApp/i);
+    const nombres = { instagram: 'Instagram', fban: 'Facebook', fbav: 'Facebook', fb_iab: 'Facebook', tiktok: 'TikTok', musical_ly: 'TikTok',
+      bytedancewebview: 'TikTok', snapchat: 'Snapchat', 'line/': 'LINE', twitter: 'X (Twitter)', linkedinapp: 'LinkedIn' };
+    return {
+      enApp: app ? nombres[app[0].toLowerCase()] || 'otra app' : '',
+      ios: /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1),
+      android: /Android/i.test(ua),
+      instalada: window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true,
+    };
+  }
+
+  // Los pasos dependen del teléfono. Ojo: UniVoz es una web, el permiso es del NAVEGADOR (por eso
+  // «UniVoz» no sale en los ajustes del teléfono, salvo la app instalada en Android).
+  function ayudaMicrofono(motivo) {
+    const p = plataforma();
+    if (p.enApp || motivo === 'navegador') {
+      return {
+        titulo: 'Abre UniVoz en tu navegador',
+        texto: p.enApp ? 'Estás dentro de ' + p.enApp + ', que no deja usar el micrófono.' : 'Este navegador no permite llamadas.',
+        pasos: [p.ios ? 'Toca el botón de compartir o ⋯ y elige «Abrir en Safari».' : 'Toca ⋮ (arriba a la derecha) y elige «Abrir en Chrome» o «Abrir en el navegador».',
+                'Entra con tu cuenta y vuelve a llamar.'],
+      };
+    }
+    if (motivo === 'sin_micro') {
+      return { titulo: 'No encontramos un micrófono', texto: '',
+        pasos: ['Revisa que el micrófono no esté desactivado.', 'Si usas audífonos, conéctalos bien y vuelve a intentarlo.'] };
+    }
+    if (motivo === 'ocupado') {
+      return { titulo: 'Otra app está usando el micrófono', texto: '',
+        pasos: ['Cierra la otra llamada o la app que lo esté usando (WhatsApp, Meet, la grabadora…).', 'Vuelve a intentarlo.'] };
+    }
+    const texto = 'UniVoz es una página web: el permiso se le da al navegador, no a una app. Por eso «UniVoz» no aparece en los ajustes del teléfono.';
+    if (p.ios && p.instalada) {
+      return { titulo: 'Permite el micrófono', texto: texto, pasos: [
+        'Abre Ajustes del iPhone → Apps → Safari → Micrófono y elige «Preguntar» o «Permitir» (en iOS 17 o antes: Ajustes → Safari).',
+        'Cierra UniVoz del todo y vuelve a abrirlo.', 'Al llamar, toca «Permitir».'] };
+    }
+    if (p.ios) {
+      return { titulo: 'Permite el micrófono', texto: texto, pasos: [
+        'En Safari, toca «aA» en la barra de la dirección.', 'Entra en «Configuración del sitio web» → «Micrófono» → «Permitir».',
+        'Si no ves esa opción: Ajustes del iPhone → Apps → Safari → Micrófono → «Preguntar» (en iOS 17 o antes: Ajustes → Safari).'] };
+    }
+    if (p.android && p.instalada) {
+      return { titulo: 'Permite el micrófono', texto: 'Con la app instalada, el permiso es de la app de UniVoz o de Chrome.', pasos: [
+        'Mantén presionado el ícono de UniVoz → «Información de la app» → «Permisos» → «Micrófono» → «Permitir».',
+        'Si no aparece ahí: Ajustes del teléfono → Aplicaciones → Chrome → Permisos → Micrófono → «Permitir mientras se usa la app».'] };
+    }
+    if (p.android) {
+      return { titulo: 'Permite el micrófono', texto: texto, pasos: [
+        'Toca el ícono que está a la izquierda de la dirección (univoz.com.do).', 'Entra en «Permisos» → «Micrófono» → «Permitir».',
+        'Si sigue sin funcionar: Ajustes del teléfono → Aplicaciones → Chrome (o tu navegador) → Permisos → Micrófono → «Permitir mientras se usa la app».'] };
+    }
+    return { titulo: 'Permite el micrófono', texto: '', pasos: [
+      'Haz clic en el ícono que está a la izquierda de la dirección (univoz.com.do).', 'En «Micrófono», elige «Permitir».',
+      'En Windows, revisa también Configuración → Privacidad y seguridad → Micrófono.'] };
+  }
+
+  function conAyuda(motivo) {
+    const ayuda = ayudaMicrofono(motivo);
+    const e = new Error(ayuda.titulo);
+    e.ayuda = ayuda;
+    return e;
+  }
+
   async function microfono() {
+    if (plataforma().enApp) throw conAyuda('navegador');
+    if (!window.RTCPeerConnection || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw conAyuda('navegador');
     try {
       return await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
     } catch (e) {
-      throw new Error('Para llamar, permite que UniVoz use el micrófono.');
+      const n = e && e.name;
+      if (n === 'NotFoundError' || n === 'OverconstrainedError' || n === 'DevicesNotFoundError') throw conAyuda('sin_micro');
+      if (n === 'NotReadableError' || n === 'AbortError' || n === 'TrackStartError') throw conAyuda('ocupado');
+      throw conAyuda('permiso');
     }
+  }
+
+  // La ayuda dentro de la misma tarjeta, con «reintentar» y «cerrar» (o «rechazar» si te están llamando)
+  let accionesAyuda = null;
+  function mostrarAyuda(ayuda, acciones) {
+    accionesAyuda = acciones;
+    $('[data-ll-ayuda-titulo]').textContent = ayuda.titulo;
+    $('[data-ll-ayuda-texto]').textContent = ayuda.texto || '';
+    $('[data-ll-ayuda-texto]').classList.toggle('hidden', !ayuda.texto);
+    const lista = $('[data-ll-ayuda-pasos]');
+    lista.innerHTML = '';
+    ayuda.pasos.forEach(function (paso) { const li = document.createElement('li'); li.textContent = paso; lista.appendChild(li); });
+    $('[data-ll-cerrar]').textContent = acciones.cerrarTexto || 'Cerrar';
+    estado('Falta el micrófono');
+    modoBotones('ayuda');
   }
 
   function crearConexion() {
@@ -117,7 +232,11 @@
       const audio = $('[data-ll-audio]');
       audio.srcObject = e.streams[0];
       const p = audio.play();
-      if (p && p.catch) p.catch(function () {});
+      if (p && p.catch) p.catch(function () {
+        // El navegador no deja sonar sin tocar la página: el primer toque lo activa
+        estado('Toca la pantalla para escuchar');
+        raiz.addEventListener('click', function () { audio.play().catch(function () {}); if (actual && actual.hablando) estado('En llamada'); }, { once: true });
+      });
     };
     pc.onconnectionstatechange = function () {
       if (!actual || actual.pc !== pc) return;
@@ -156,6 +275,8 @@
     if (!actual || actual.hablando) return;
     actual.hablando = true;
     callar();
+    pararTitulo();
+    clearInterval(actual.repique);
     modoBotones('hablando');
     estado('En llamada');
     const inicio = Date.now(), reloj = $('[data-ll-tiempo]');
@@ -176,7 +297,9 @@
     const llamada = actual;
     actual = null;
     callar();
+    pararTitulo();
     clearTimeout(llamada.sinRespuesta);
+    clearInterval(llamada.repique);
     clearInterval(llamada.reloj);
     clearInterval(llamada.latido);
     if (llamada.stream) llamada.stream.getTracks().forEach(function (t) { t.stop(); });
@@ -214,7 +337,20 @@
       if (!actual || actual.pc) return;
       // Si nadie contesta, «No contestó»
       actual.sinRespuesta = setTimeout(function () { colgar('sin_respuesta'); }, (r.timbre || 40) * 1000);
+      // Mientras suena, su teléfono vuelve a sonar y vibrar cada pocos segundos (como una llamada, no como un mensaje)
+      const id = r.id;
+      actual.repique = setInterval(function () {
+        if (!actual || actual.id !== id || actual.pc) return;
+        post(url('repicar', id)).catch(function () {});
+      }, 9000);
     } catch (e) {
+      if (e.ayuda && actual && !actual.id) {
+        callar();
+        if (actual.stream) actual.stream.getTracks().forEach(function (t) { t.stop(); });
+        actual = null;
+        mostrarAyuda(e.ayuda, { reintentar: function () { llamar(boton); }, alCerrar: ocultar });
+        return;
+      }
       terminar(e.message);
       mostrarToast(e.message, 'error');
     }
@@ -224,6 +360,7 @@
     if (!actual || actual.rol !== 'receptor' || actual.contestando) return;
     actual.contestando = true;
     callar();
+    pararTitulo();
     estado('Conectando…');
     modoBotones('hablando');
     try {
@@ -237,6 +374,12 @@
       actual.cola = [];
       for (const s of cola) await manejarSenal(s);
     } catch (e) {
+      if (e.ayuda && actual) {
+        actual.contestando = false;
+        callar();
+        mostrarAyuda(e.ayuda, { reintentar: contestar, cerrarTexto: 'Rechazar', alCerrar: rechazar });
+        return;
+      }
       const id = actual && actual.id;
       terminar(e.message);
       if (id) post(url('colgar', id)).catch(function () {});
@@ -268,9 +411,9 @@
     $('[data-ll-mic]').classList.toggle('hidden', mudo);
     $('[data-ll-mic-off]').classList.toggle('hidden', !mudo);
     $('[data-ll-silenciar-texto]').textContent = mudo ? 'Silenciado' : 'Silenciar';
-    $('[data-ll-silenciar-boton]').classList.toggle('bg-white', mudo);
-    $('[data-ll-silenciar-boton]').classList.toggle('bg-white/10', !mudo);  // si no, gana la transparente
-    $('[data-ll-silenciar-boton]').classList.toggle('text-[#0f1b3d]', mudo);
+    $('[data-ll-silenciar-boton]').classList.toggle('bg-tinta', mudo);
+    $('[data-ll-silenciar-boton]').classList.toggle('text-superficie', mudo);
+    $('[data-ll-silenciar-boton]').classList.toggle('bg-superficie', !mudo);  // si no, gana la de siempre
   }
 
   // ------------------------------------------------------------------ eventos del servidor
@@ -282,6 +425,12 @@
       actual = { id: d.id, rol: 'receptor', otro: d.de, cola: [] };
       mostrar(d.de, 'te está llamando…', 'entrante');
       sonar('timbre');
+      parpadearTitulo(d.de.usuario);
+      if (contestarAlLlegar === d.id) {
+        contestarAlLlegar = null;
+        contestar();
+        return;
+      }
       // Si nadie toca nada, la pantalla se va sola cuando el que llama se rinda
       actual.sinRespuesta = setTimeout(function () { if (actual && actual.id === d.id && !actual.contestando) terminar('Llamada perdida'); }, ((d.timbre || 40) + 5) * 1000);
       return;
@@ -329,6 +478,8 @@
     else if (e.target.closest('[data-ll-rechazar]')) rechazar();
     else if (e.target.closest('[data-ll-colgar]')) colgar();
     else if (e.target.closest('[data-ll-silenciar]')) silenciar();
+    else if (e.target.closest('[data-ll-reintentar]') && accionesAyuda) { const a = accionesAyuda; accionesAyuda = null; a.reintentar(); }
+    else if (e.target.closest('[data-ll-cerrar]') && accionesAyuda) { const a = accionesAyuda; accionesAyuda = null; a.alCerrar(); }
   });
 
   // Cerrar o recargar la página corta la llamada: se avisa antes y, si sale igual, se cuelga.

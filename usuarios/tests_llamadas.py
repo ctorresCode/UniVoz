@@ -107,7 +107,10 @@ class LlamadasTest(TestCase):
                     self.accion(quien, accion, llamada_id, **datos)
                 self.assertEqual(Llamada.objects.get().estado, estado)
                 perdida = estado != Llamada.RECHAZADA
-                self.assertEqual(push.called, perdida)                               # «Llamada perdida» por push
+                if perdida:                                                          # «Llamada perdida» por push…
+                    self.assertTrue(push.call_args.args[1].startswith('Llamada perdida'))
+                else:                                                                # …o, si la rechazó, se cierra el aviso
+                    self.assertEqual(push.call_args.kwargs['extra'], {'cerrar': True})
                 self.assertEqual(Mensaje.objects.get().leido, not perdida)           # la perdida cuenta como sin leer…
                 self.assertIn(para_ana, self.registro(self.ana, self.bob))
                 self.assertIn(para_bob, self.registro(self.bob, self.ana))
@@ -233,3 +236,100 @@ class SenalizacionTest(TransactionTestCase):
         self.assertEqual(de_eva, [])
         llamada.refresh_from_db()
         self.assertIsNotNone(llamada.ultimo_latido)
+
+
+class AvisoDelTelefonoTest(TestCase):
+    """La notificación de llamada: botones, que no se quita sola, repique, perdida y rechazar sin abrir UniVoz."""
+
+    def setUp(self):
+        cache.clear()
+        self.ana = UsuarioForo.objects.create_user('ana', password='x')
+        self.bob = UsuarioForo.objects.create_user('bob', password='x')
+        amigos(self.ana, self.bob)
+
+    def tearDown(self):
+        cache.clear()
+
+    def llamar(self):
+        self.client.force_login(self.ana)
+        with mock.patch('usuarios.llamadas.avisar') as push:
+            llamada_id = self.client.post(reverse('llamada_iniciar'), {'usuario': 'bob'}).json()['id']
+        return llamada_id, push
+
+    def test_el_aviso_suena_como_llamada(self):
+        llamada_id, push = self.llamar()
+        args, kw = push.call_args
+        self.assertEqual(args[0], self.bob)
+        self.assertEqual(args[1], 'ana te está llamando')
+        self.assertEqual(kw['etiqueta'], f'llamada:{llamada_id}')
+        self.assertEqual(kw['ttl'], llamadas.SEGUNDOS_TIMBRE)                    # si llega tarde, ya no sirve
+        extra = kw['extra']
+        self.assertTrue(extra['insistente'])                                       # no se quita sola
+        self.assertEqual([a['action'] for a in extra['acciones']], ['contestar', 'rechazar'])
+        self.assertTrue(extra['vibrar'])
+        self.assertIn('contestar=1', extra['llamada']['contestar'])
+        self.assertIn('?t=', extra['llamada']['rechazar'])
+
+    def test_repique_solo_del_que_llama_y_con_medida(self):
+        llamada_id, _ = self.llamar()
+        url = reverse('llamada_repicar', args=[llamada_id])
+        self.client.force_login(self.bob)
+        self.assertEqual(self.client.post(url).status_code, 404)                  # solo quien llama
+        self.client.force_login(self.ana)
+        with mock.patch('usuarios.llamadas.avisar') as push:
+            self.assertTrue(self.client.post(url).json()['ok'])
+            self.assertFalse(self.client.post(url).json()['ok'])                  # demasiado seguido
+            for _ in range(10):
+                cache.delete(f'llamada-repique-espera:{llamada_id}')
+                self.client.post(url)
+        self.assertEqual(push.call_count, llamadas.MAX_REPIQUES)                  # y con un máximo
+        self.assertEqual(push.call_args.kwargs['etiqueta'], f'llamada:{llamada_id}')  # el mismo aviso, otra vez
+        # contestada: ya no repica
+        self.client.force_login(self.bob)
+        self.client.post(reverse('llamada_contestar', args=[llamada_id]))
+        self.client.force_login(self.ana)
+        cache.delete(f'llamada-repique-espera:{llamada_id}')
+        self.assertFalse(self.client.post(url).json()['ok'])
+
+    def test_rechazar_desde_la_notificacion(self):
+        from django.test import Client
+        llamada_id, push = self.llamar()
+        url_aviso = push.call_args.kwargs['extra']['llamada']['rechazar']
+        sw = Client(enforce_csrf_checks=True)                                      # el service worker no tiene token CSRF
+        sw.force_login(self.bob)
+        self.assertEqual(sw.post(reverse('llamada_rechazar_push', args=[llamada_id]) + '?t=inventado').status_code, 403)
+        intruso = Client(enforce_csrf_checks=True)
+        intruso.force_login(self.ana)                                              # el código solo sirve a quien recibe
+        self.assertEqual(intruso.post(url_aviso).status_code, 403)
+        with mock.patch('usuarios.llamadas.avisar') as cierre:
+            self.assertEqual(sw.post(url_aviso).status_code, 200)
+        self.assertEqual(Llamada.objects.get().estado, Llamada.RECHAZADA)
+        self.assertEqual(cierre.call_args.kwargs['extra'], {'cerrar': True})       # se quita de sus otros dispositivos
+        self.assertEqual(sw.post(url_aviso).status_code, 403)                     # un solo uso
+
+    def test_contestar_cierra_el_aviso_y_la_perdida_lo_reemplaza(self):
+        llamada_id, _ = self.llamar()
+        self.client.force_login(self.bob)
+        with mock.patch('usuarios.llamadas.avisar') as push:
+            self.client.post(reverse('llamada_contestar', args=[llamada_id]))
+        self.assertEqual(push.call_args.kwargs['extra'], {'cerrar': True})
+        self.assertEqual(push.call_args.kwargs['etiqueta'], f'llamada:{llamada_id}')
+        # otra llamada que nadie contesta: la «perdida» usa la misma etiqueta (reemplaza a la que sonaba)
+        Llamada.objects.filter(pk=llamada_id).update(estado=Llamada.COMPLETADA)
+        llamada_id, _ = self.llamar()
+        with mock.patch('usuarios.llamadas.avisar') as push:
+            self.client.post(reverse('llamada_colgar', args=[llamada_id]), {'motivo': 'sin_respuesta'})
+        self.assertEqual(push.call_args.args[1], 'Llamada perdida de ana')
+        self.assertEqual(push.call_args.kwargs['etiqueta'], f'llamada:{llamada_id}')
+
+
+class PushTest(TestCase):
+    def test_avisar_lleva_etiqueta_extra_y_caducidad(self):
+        from foro import push
+        ana = UsuarioForo.objects.create_user('ana', password='x')
+        ana.suscripciones_push.create(endpoint='https://push.example/1', p256dh='k', auth='a')
+        with mock.patch('foro.push.activo', return_value=True), mock.patch('foro.push.threading.Thread') as hilo:
+            with self.captureOnCommitCallbacks(execute=True):
+                push.avisar(ana, 'Hola', 'cuerpo', '/x', clave_antispam='c:1', etiqueta='llamada:9', extra={'insistente': True}, ttl=40)
+        _, (suscripciones, datos, ttl) = hilo.call_args.kwargs['target'], hilo.call_args.kwargs['args']
+        self.assertEqual((datos['etiqueta'], datos['insistente'], ttl), ('llamada:9', True, 40))

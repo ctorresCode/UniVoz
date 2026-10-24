@@ -1,43 +1,64 @@
-{% load univoz %}
-{# Pantalla de llamada de voz (static/js/llamadas.js · usuarios/llamadas.py). Está en todas las páginas con sesión: una llamada puede entrar en cualquier momento. #}
-<div id="llamada" class="fixed inset-0 z-[95] hidden flex-col items-center justify-between bg-[#0f1b3d] px-6 pb-[max(env(safe-area-inset-bottom),32px)] pt-[max(env(safe-area-inset-top),36px)] text-white"
+{% load static univoz %}
+{# Pantalla de llamada de voz (static/js/llamadas.js · usuarios/llamadas.py). Está en todas las páginas con sesión: una llamada puede entrar en cualquier momento. Mismo lenguaje que el carnet del perfil: tarjeta, franja amarilla con puntos y marca de agua. #}
+<div id="llamada" class="uv-fondo fixed inset-0 z-[95] hidden items-center justify-center overflow-y-auto p-4"
      role="dialog" aria-modal="true" aria-labelledby="llamada-nombre"
-     data-iniciar="{% url 'llamada_iniciar' %}" data-contestar="{% url 'llamada_contestar' 0 %}" data-rechazar="{% url 'llamada_rechazar' 0 %}" data-colgar="{% url 'llamada_colgar' 0 %}">
-    <p class="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-widest text-white/60">
-        {% icono 'candado' 'h-3.5 w-3.5' %} Llamada de voz cifrada
-    </p>
-
-    <div class="flex flex-col items-center text-center">
-        <div class="relative">
-            <span data-ll-onda class="absolute -inset-3 hidden rounded-[34%] border-4 border-[#ffd23f]/60 motion-safe:animate-ping" aria-hidden="true"></span>
-            <span data-ll-avatar class="uv-avatar relative h-32 w-32 border-4 border-white text-5xl shadow-[6px_6px_0_#ffd23f]"></span>
-        </div>
-        <h2 id="llamada-nombre" data-ll-nombre class="uv-titulo mt-7 max-w-[80vw] truncate text-3xl text-white sm:text-4xl"></h2>
-        <p data-ll-estado aria-live="polite" class="mt-2 text-base font-bold text-white/75">Llamando…</p>
-        <p data-ll-tiempo class="mt-1 hidden font-mono text-lg font-bold tabular-nums text-[#ffd23f]">0:00</p>
-    </div>
-
-    <div class="flex w-full max-w-xs items-end justify-around gap-6">
-        {# Llamada que entra #}
-        <button type="button" data-ll-rechazar class="hidden flex-col items-center gap-2 text-sm font-extrabold">
-            <span class="grid h-16 w-16 place-items-center rounded-full border-2 border-white bg-[#ff5a4e] shadow-[3px_3px_0_#03050c]">{% icono 'telefono' 'h-7 w-7 rotate-[135deg]' %}</span>
-            Rechazar
-        </button>
-        <button type="button" data-ll-contestar class="hidden flex-col items-center gap-2 text-sm font-extrabold">
-            <span class="grid h-16 w-16 place-items-center rounded-full border-2 border-white bg-[#20c88c] shadow-[3px_3px_0_#03050c] motion-safe:animate-bounce">{% icono 'telefono' 'h-7 w-7' %}</span>
-            Contestar
-        </button>
-        {# Llamando o hablando #}
-        <button type="button" data-ll-silenciar aria-pressed="false" class="hidden flex-col items-center gap-2 text-sm font-extrabold">
-            <span data-ll-silenciar-boton class="grid h-16 w-16 place-items-center rounded-full border-2 border-white bg-white/10 shadow-[3px_3px_0_#03050c]">
-                <span data-ll-mic>{% icono 'microfono' 'h-7 w-7' %}</span><span data-ll-mic-off class="hidden">{% icono 'microfono_off' 'h-7 w-7' %}</span>
+     data-iniciar="{% url 'llamada_iniciar' %}" data-contestar="{% url 'llamada_contestar' 0 %}" data-rechazar="{% url 'llamada_rechazar' 0 %}" data-colgar="{% url 'llamada_colgar' 0 %}" data-repicar="{% url 'llamada_repicar' 0 %}">
+    <div class="uv-card relative my-auto w-full max-w-sm overflow-hidden">
+        {# Franja como la del carnet #}
+        <div class="relative h-28 border-b-2 border-tinta bg-sol">
+            <div class="absolute inset-0 opacity-60" style="background-image: radial-gradient(rgb(15 27 61 / .25) 1.4px, transparent 1.6px); background-size: 16px 16px;" aria-hidden="true"></div>
+            <p class="uv-titulo absolute -bottom-3 right-3 select-none text-6xl text-[#0f1b3d]/10" aria-hidden="true">UNIVOZ</p>
+            <span class="absolute left-4 top-4 rounded-full border-2 border-tinta bg-superficie px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.18em]">Llamada de voz</span>
+            <span class="absolute right-4 top-4 inline-flex items-center gap-1 rounded-full border-2 border-tinta bg-superficie px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em]" title="El audio va cifrado de tu celular al suyo">
+                {% icono 'candado' 'h-3 w-3' %} Cifrada
             </span>
-            <span data-ll-silenciar-texto>Silenciar</span>
-        </button>
-        <button type="button" data-ll-colgar class="hidden flex-col items-center gap-2 text-sm font-extrabold">
-            <span class="grid h-16 w-16 place-items-center rounded-full border-2 border-white bg-[#ff5a4e] shadow-[3px_3px_0_#03050c]">{% icono 'telefono' 'h-7 w-7 rotate-[135deg]' %}</span>
-            Colgar
-        </button>
+            <img data-ll-sticker src="{% static 'stickers/klk.webp' %}" alt="" width="140" height="140" class="absolute -bottom-9 right-4 z-10 hidden w-20 rotate-12 motion-safe:animate-bounce" aria-hidden="true">
+        </div>
+
+        <div class="flex flex-col items-center px-6 pb-7 text-center">
+            <div class="relative -mt-14">
+                <span data-ll-onda class="absolute -inset-2.5 hidden rounded-[34%] border-4 border-sol motion-safe:animate-ping" aria-hidden="true"></span>
+                <span data-ll-avatar class="uv-avatar relative h-28 w-28 rotate-[-3deg] text-4xl shadow-[4px_4px_0_var(--color-sombra)]"></span>
+            </div>
+            <h2 id="llamada-nombre" data-ll-nombre class="uv-titulo mt-5 max-w-full truncate text-3xl"></h2>
+            <p data-ll-estado aria-live="polite" class="mt-2 rounded-full border-2 border-tinta bg-papel px-3 py-1 text-sm font-extrabold">Llamando…</p>
+            <p data-ll-tiempo class="mt-3 hidden font-mono text-2xl font-extrabold tabular-nums">0:00</p>
+
+            {# Ayuda cuando el micrófono no se puede usar: los pasos dependen del teléfono (llamadas.js ayudaMicrofono) #}
+            <div data-ll-ayuda class="mt-5 hidden w-full rounded-2xl border-2 border-tinta bg-sol-claro p-4 text-left">
+                <p class="flex items-center gap-2 font-extrabold">{% icono 'microfono_off' 'h-5 w-5 flex-shrink-0' %}<span data-ll-ayuda-titulo></span></p>
+                <p data-ll-ayuda-texto class="mt-1 text-sm font-semibold text-tinta-suave"></p>
+                <ol data-ll-ayuda-pasos class="mt-2 list-decimal space-y-1.5 pl-5 text-sm font-semibold"></ol>
+            </div>
+
+            <div class="mt-6 w-full border-t-2 border-dashed border-tinta/20"></div>
+
+            <div class="mt-6 flex w-full items-start justify-center gap-10">
+                {# Llamada que entra #}
+                <button type="button" data-ll-rechazar class="hidden flex-col items-center gap-2 text-sm font-extrabold">
+                    <span class="grid h-16 w-16 place-items-center rounded-full border-2 border-tinta bg-coral text-white shadow-[4px_4px_0_var(--color-sombra)] transition active:translate-x-0.5 active:translate-y-0.5 active:shadow-[2px_2px_0_var(--color-sombra)]">{% icono 'telefono' 'h-7 w-7 rotate-[135deg]' %}</span>
+                    Rechazar
+                </button>
+                <button type="button" data-ll-contestar class="hidden flex-col items-center gap-2 text-sm font-extrabold">
+                    <span class="grid h-16 w-16 place-items-center rounded-full border-2 border-tinta bg-menta text-[#0f1b3d] shadow-[4px_4px_0_var(--color-sombra)] transition active:translate-x-0.5 active:translate-y-0.5 active:shadow-[2px_2px_0_var(--color-sombra)]">{% icono 'telefono' 'h-7 w-7' %}</span>
+                    Contestar
+                </button>
+                {# Llamando o hablando #}
+                <button type="button" data-ll-silenciar aria-pressed="false" class="hidden flex-col items-center gap-2 text-sm font-extrabold">
+                    <span data-ll-silenciar-boton class="grid h-16 w-16 place-items-center rounded-full border-2 border-tinta bg-superficie shadow-[4px_4px_0_var(--color-sombra)] transition active:translate-x-0.5 active:translate-y-0.5 active:shadow-[2px_2px_0_var(--color-sombra)]">
+                        <span data-ll-mic>{% icono 'microfono' 'h-7 w-7' %}</span><span data-ll-mic-off class="hidden">{% icono 'microfono_off' 'h-7 w-7' %}</span>
+                    </span>
+                    <span data-ll-silenciar-texto>Silenciar</span>
+                </button>
+                <button type="button" data-ll-colgar class="hidden flex-col items-center gap-2 text-sm font-extrabold">
+                    <span class="grid h-16 w-16 place-items-center rounded-full border-2 border-tinta bg-coral text-white shadow-[4px_4px_0_var(--color-sombra)] transition active:translate-x-0.5 active:translate-y-0.5 active:shadow-[2px_2px_0_var(--color-sombra)]">{% icono 'telefono' 'h-7 w-7 rotate-[135deg]' %}</span>
+                    Colgar
+                </button>
+                {# Con la ayuda del micrófono a la vista #}
+                <button type="button" data-ll-reintentar class="uv-btn uv-btn-azul hidden">Ya lo permití, reintentar</button>
+                <button type="button" data-ll-cerrar class="uv-btn hidden">Cerrar</button>
+            </div>
+        </div>
     </div>
     <audio data-ll-audio autoplay playsinline></audio>
     {% csrf_token %}

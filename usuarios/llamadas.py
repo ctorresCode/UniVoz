@@ -18,6 +18,7 @@ de dar latidos (pestaña cerrada, sin batería…), se da por terminada sola.
 """
 import json
 import logging
+import secrets
 import urllib.request
 from datetime import timedelta
 
@@ -29,6 +30,7 @@ from django.db.models import Q
 from django.http import Http404, JsonResponse
 from django.urls import reverse
 from django.utils import timezone
+from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 from django_ratelimit.core import is_ratelimited
 
@@ -44,6 +46,9 @@ SEGUNDOS_SIN_LATIDO = 45      # en curso pero sin latidos de los navegadores: se
 TTL_CREDENCIALES = 4 * 3600   # credenciales del TURN: más que la llamada más larga que esperamos
 URL_CLOUDFLARE = 'https://rtc.live.cloudflare.com/v1/turn/keys/{}/credentials/generate-ice-servers'
 STUN_PUBLICO = [{'urls': ['stun:stun.cloudflare.com:3478']}]
+SEGUNDOS_ENTRE_REPIQUES = 8   # mientras suena, el aviso del teléfono se repite (suena y vibra otra vez)
+MAX_REPIQUES = 5
+VIBRACION_LLAMADA = [600, 300, 600, 300, 600, 300, 600]
 
 
 def clave_entrante(usuario_id):
@@ -135,9 +140,42 @@ def finalizar(llamada, estado, ahora=None):
     for uid in (fila.llamador_id, fila.receptor_id):
         avisar_a(uid, {'evento': 'terminada', 'id': fila.pk, 'estado': fila.estado})
     if perdida:
-        avisar(fila.receptor, 'Llamada perdida', f'{fila.llamador.username} te llamó', reverse('chat_usuario', args=[fila.llamador.username]),
-               clave_antispam=f'llamada-perdida:{fila.pk}')
+        avisar(fila.receptor, f'Llamada perdida de {fila.llamador.username}', 'Toca para devolverle la llamada',
+               reverse('chat_usuario', args=[fila.llamador.username]), clave_antispam=f'llamada-perdida:{fila.pk}',
+               etiqueta=etiqueta_push(fila.pk))  # misma etiqueta: reemplaza al «te está llamando»
+    elif fila.estado == Llamada.RECHAZADA:
+        cerrar_aviso(fila)  # la rechazó: el aviso que sonaba se quita de sus otros dispositivos
     return fila
+
+
+def etiqueta_push(llamada_id):
+    return f'llamada:{llamada_id}'
+
+
+def clave_token(llamada_id):
+    """Código de un solo uso para «Rechazar» desde la notificación (el service worker no tiene token CSRF)."""
+    return f'llamada-token:{llamada_id}'
+
+
+def avisar_que_suena(llamada, repique=0):
+    """Aviso del teléfono de quien recibe: con Contestar y Rechazar, que no se quita solo y vibra como una
+    llamada. Cada repique lo vuelve a mostrar (suena otra vez) con la misma etiqueta."""
+    llamador = llamada.llamador
+    chat = reverse('chat_usuario', args=[llamador.username])
+    token = cache.get(clave_token(llamada.pk))
+    avisar(llamada.receptor, f'{llamador.username} te está llamando', 'Llamada de voz de UniVoz',
+           f'{chat}?llamada={llamada.pk}', clave_antispam=f'llamada:{llamada.pk}:{repique}', etiqueta=etiqueta_push(llamada.pk),
+           ttl=SEGUNDOS_TIMBRE,  # si llega tarde, ya no sirve
+           extra={'insistente': True, 'vibrar': VIBRACION_LLAMADA,
+                  'acciones': [{'action': 'contestar', 'title': 'Contestar'}, {'action': 'rechazar', 'title': 'Rechazar'}],
+                  'llamada': {'id': llamada.pk, 'contestar': f'{chat}?llamada={llamada.pk}&contestar=1',
+                              'rechazar': reverse('llamada_rechazar_push', args=[llamada.pk]) + f'?t={token}' if token else ''}})
+
+
+def cerrar_aviso(llamada):
+    """Ya se contestó o se rechazó: el aviso que sonaba se quita de sus otros dispositivos."""
+    avisar(llamada.receptor, 'UniVoz', '', '/', clave_antispam=f'llamada-cerrar:{llamada.pk}',
+           etiqueta=etiqueta_push(llamada.pk), extra={'cerrar': True}, ttl=60)
 
 
 def de_la_llamada(request, pk):
@@ -176,9 +214,9 @@ def iniciar(request):
     llamada = Llamada.objects.create(llamador=yo, receptor=otro)
     entrante = {'evento': 'entrante', 'id': llamada.pk, 'de': datos_persona(yo), 'timbre': SEGUNDOS_TIMBRE}
     cache.set(clave_entrante(otro.pk), entrante, SEGUNDOS_TIMBRE + 5)
+    cache.set(clave_token(llamada.pk), secrets.token_urlsafe(18), SEGUNDOS_TIMBRE + 30)
     avisar_a(otro.pk, entrante)
-    avisar(otro, f'{yo.username} te está llamando', 'Toca para contestar',
-           reverse('chat_usuario', args=[yo.username]) + f'?llamada={llamada.pk}', clave_antispam=f'llamada:{llamada.pk}')
+    avisar_que_suena(llamada)
     return JsonResponse({'id': llamada.pk, 'ice': servidores, 'politica': politica, 'timbre': SEGUNDOS_TIMBRE,
                          'otro': datos_persona(otro)})
 
@@ -196,6 +234,8 @@ def contestar(request, pk):
     ahora = timezone.now()
     Llamada.objects.filter(pk=llamada.pk, estado=Llamada.SONANDO).update(estado=Llamada.EN_CURSO, contestada=ahora, ultimo_latido=ahora)
     cache.delete(clave_entrante(llamada.receptor_id))
+    cache.delete(clave_token(llamada.pk))
+    cerrar_aviso(llamada)
     # Al que llama: «contestó, manda la oferta». A las otras pestañas de quien contesta: «ya la contestaste».
     avisar_a(llamada.llamador_id, {'evento': 'contestada', 'id': llamada.pk})
     avisar_a(llamada.receptor_id, {'evento': 'contestada', 'id': llamada.pk})
@@ -227,6 +267,44 @@ def colgar(request, pk):
             finalizar(llamada, Llamada.RECHAZADA)
         else:
             finalizar(llamada, Llamada.PERDIDA if request.POST.get('motivo') == 'sin_respuesta' else Llamada.CANCELADA)
+    return JsonResponse({'ok': True})
+
+
+@login_required
+@require_POST
+def repicar(request, pk):
+    """Mientras suena, el navegador del que llama lo pide cada pocos segundos: el teléfono del otro
+    vuelve a sonar y vibrar, como una llamada y no como un mensaje."""
+    llamada = de_la_llamada(request, pk)
+    if request.user.pk != llamada.llamador_id:
+        raise Http404
+    if llamada.estado != Llamada.SONANDO or timezone.now() - llamada.creada > timedelta(seconds=SEGUNDOS_TIMBRE):
+        return JsonResponse({'ok': False})
+    if not cache.add(f'llamada-repique-espera:{pk}', 1, SEGUNDOS_ENTRE_REPIQUES - 1):
+        return JsonResponse({'ok': False})  # demasiado seguido
+    try:
+        repique = cache.incr(f'llamada-repiques:{pk}')
+    except ValueError:
+        cache.set(f'llamada-repiques:{pk}', 1, SEGUNDOS_TIMBRE + 30)
+        repique = 1
+    if repique > MAX_REPIQUES:
+        return JsonResponse({'ok': False})
+    avisar_que_suena(llamada, repique)
+    return JsonResponse({'ok': True})
+
+
+@csrf_exempt  # lo llama el service worker (botón «Rechazar» de la notificación), que no tiene token CSRF…
+@login_required
+@require_POST
+def rechazar_desde_push(request, pk):
+    """…por eso exige además el código de un solo uso que viajó en esa notificación, y ser quien recibe."""
+    llamada = de_la_llamada(request, pk)
+    token = cache.get(clave_token(pk))
+    if request.user.pk != llamada.receptor_id or not token or not secrets.compare_digest(token, request.GET.get('t', '')):
+        return JsonResponse({'error': 'No permitido.'}, status=403)
+    cache.delete(clave_token(pk))
+    if llamada.estado == Llamada.SONANDO:
+        finalizar(llamada, Llamada.RECHAZADA)
     return JsonResponse({'ok': True})
 
 

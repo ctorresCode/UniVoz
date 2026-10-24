@@ -25,7 +25,7 @@ def activo():
     return bool(getattr(settings, 'VAPID_PUBLIC_KEY', '') and getattr(settings, 'VAPID_PRIVATE_KEY', ''))
 
 
-def _enviar(suscripciones, datos):
+def _enviar(suscripciones, datos, ttl=24 * 3600):
     from pywebpush import WebPushException, webpush
     from usuarios.models import SuscripcionPush
 
@@ -37,7 +37,7 @@ def _enviar(suscripciones, datos):
                 data=json.dumps(datos),
                 vapid_private_key=settings.VAPID_PRIVATE_KEY,
                 vapid_claims={'sub': f'mailto:{settings.CORREO_CONTACTO}'},
-                ttl=24 * 3600,
+                ttl=ttl,
                 timeout=10,
                 # Prioridad alta: Android entrega el aviso al momento aunque el teléfono esté en reposo
                 # y la app cerrada (con "normal" lo retiene hasta que se despierta, para ahorrar batería).
@@ -55,18 +55,22 @@ def _enviar(suscripciones, datos):
         SuscripcionPush.objects.filter(endpoint__in=caducadas).delete()
 
 
-def avisar(usuario, titulo, cuerpo, url='/', clave_antispam=None):
-    """Envía un push a todos los dispositivos de `usuario` (en segundo plano, al confirmar)."""
+def avisar(usuario, titulo, cuerpo, url='/', clave_antispam=None, etiqueta=None, extra=None, ttl=24 * 3600):
+    """Envía un push a todos los dispositivos de `usuario` (en segundo plano, al confirmar).
+
+    `etiqueta`: un aviso nuevo con la misma etiqueta reemplaza al anterior (p. ej. «Llamada perdida»
+    sustituye a «te está llamando»). `extra` va tal cual al service worker (botones, vibración…).
+    `ttl`: si el teléfono no lo recibe en ese tiempo, el servicio push lo descarta."""
     if not activo() or usuario is None:
         return
     if clave_antispam and not cache.add(f'push:{usuario.pk}:{clave_antispam}', 1, ESPERA_ENTRE_AVISOS):
         return
-    datos = {'titulo': titulo[:80], 'cuerpo': (cuerpo or '')[:140], 'url': url, 'etiqueta': clave_antispam or url}
+    datos = {'titulo': titulo[:80], 'cuerpo': (cuerpo or '')[:140], 'url': url, 'etiqueta': etiqueta or clave_antispam or url, **(extra or {})}
 
     def lanzar():
         suscripciones = list(usuario.suscripciones_push.values('endpoint', 'p256dh', 'auth'))
         if suscripciones:
-            threading.Thread(target=_enviar, args=(suscripciones, datos), daemon=True).start()
+            threading.Thread(target=_enviar, args=(suscripciones, datos, ttl), daemon=True).start()
 
     transaction.on_commit(lanzar)
 

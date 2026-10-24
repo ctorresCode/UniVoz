@@ -41,22 +41,56 @@ self.addEventListener('fetch', (event) => {
   }
 });
 
+// Llamadas (usuarios/llamadas.py): el aviso trae botones Contestar/Rechazar, no se quita solo, vibra
+// como una llamada y se repite mientras suena (misma etiqueta). {cerrar: true} quita el aviso que
+// sonaba (ya se contestó o se rechazó en otro dispositivo).
 self.addEventListener('push', (event) => {
   let datos = {};
   try { datos = event.data ? event.data.json() : {}; } catch (e) { datos = { cuerpo: event.data && event.data.text() }; }
-  event.waitUntil(self.registration.showNotification(datos.titulo || 'UniVoz', {
-    body: datos.cuerpo || '',
-    icon: '/static/img/icono-192.png',
-    badge: '/static/img/badge-notificacion.png',  // silueta: Android solo usa la forma
-    tag: datos.etiqueta || undefined,
-    renotify: Boolean(datos.etiqueta),
-    data: { url: datos.url || '/' },
-  }));
+  const etiqueta = datos.etiqueta || undefined;
+
+  if (datos.cerrar) {
+    // El navegador exige mostrar algo por cada push: se muestra en silencio y se cierra al momento.
+    event.waitUntil(
+      self.registration.showNotification('UniVoz', { tag: etiqueta, silent: true })
+        .then(() => self.registration.getNotifications({ tag: etiqueta }))
+        .then((avisos) => avisos.forEach((a) => a.close()))
+    );
+    return;
+  }
+
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((ventanas) => {
+      // Con UniVoz a la vista, la llamada ya se ve en la pantalla: el aviso no suena encima.
+      const aLaVista = ventanas.some((v) => v.visibilityState === 'visible');
+      const opciones = {
+        body: datos.cuerpo || '',
+        icon: '/static/img/icono-192.png',
+        badge: '/static/img/badge-notificacion.png',  // silueta: Android solo usa la forma
+        tag: etiqueta,
+        renotify: Boolean(etiqueta),
+        data: { url: datos.url || '/', llamada: datos.llamada || null },
+      };
+      if (datos.acciones) opciones.actions = datos.acciones.slice(0, 2);
+      if (datos.insistente) opciones.requireInteraction = true;
+      if (datos.vibrar && !aLaVista) opciones.vibrate = datos.vibrar;
+      if (datos.llamada && aLaVista) opciones.silent = true;
+      return self.registration.showNotification(datos.titulo || 'UniVoz', opciones);
+    })
+  );
 });
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const destino = new URL((event.notification.data && event.notification.data.url) || '/', self.location.origin).href;
+  const datos = event.notification.data || {};
+  const llamada = datos.llamada;
+  // «Rechazar» sin abrir UniVoz (con el código de un solo uso que trajo el aviso)
+  if (event.action === 'rechazar' && llamada && llamada.rechazar) {
+    event.waitUntil(fetch(llamada.rechazar, { method: 'POST', credentials: 'include', headers: { 'X-Requested-With': 'XMLHttpRequest' } }).catch(() => {}));
+    return;
+  }
+  const ruta = event.action === 'contestar' && llamada ? llamada.contestar : (datos.url || '/');
+  const destino = new URL(ruta, self.location.origin).href;
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((ventanas) => {
       for (const v of ventanas) {

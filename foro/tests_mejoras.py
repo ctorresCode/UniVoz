@@ -164,7 +164,7 @@ class NotificacionesPushTest(BaseMejorasTest):
             with self.captureOnCommitCallbacks(execute=True):
                 hilo.likes.add(UsuarioForo.objects.create_user('carla', password='x'))  # antispam: no repite
         self.assertEqual(enviar.call_count, 1)
-        suscripciones, datos = enviar.call_args[0]
+        suscripciones, datos = enviar.call_args[0][:2]  # el tercero es la caducidad (ttl)
         self.assertEqual(suscripciones[0]['endpoint'], 'https://push.example/abc')
         self.assertEqual(datos['cuerpo'], 'A bob le ha gustado tu hilo')
         self.assertEqual(datos['url'], reverse('detalle_hilo', args=[hilo.public_id]))
