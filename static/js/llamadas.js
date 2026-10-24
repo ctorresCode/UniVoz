@@ -91,6 +91,24 @@
     repetir();
     tono = setInterval(repetir, patron.ciclo * 1000);
   }
+  // Los navegadores no dejan sonar nada en una página que no has tocado. El primer toque en UniVoz
+  // (para bajar por los hilos, abrir un chat…) deja el audio listo: el timbre de la próxima llamada suena.
+  function desbloquearAudio() {
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      // un instante de silencio: en iPhone es lo que de verdad lo desbloquea
+      const b = audioCtx.createBuffer(1, 1, 22050), s = audioCtx.createBufferSource();
+      s.buffer = b; s.connect(audioCtx.destination); s.start(0);
+    } catch (_) {}
+  }
+  ['pointerdown', 'keydown', 'touchend'].forEach(function (tipo) {
+    document.addEventListener(tipo, function una() {
+      desbloquearAudio();
+      document.removeEventListener(tipo, una, true);
+    }, true);
+  });
+
   function callar() {
     clearInterval(tono); tono = null;
     if (navigator.vibrate) { try { navigator.vibrate(0); } catch (_) {} }
@@ -107,11 +125,10 @@
     modoBotones(modo);
     raiz.classList.remove('hidden');
     raiz.classList.add('flex');
-    document.documentElement.classList.add('overflow-hidden');
   }
   function estado(texto) { $('[data-ll-estado]').textContent = texto; }
   function modoBotones(modo) {  // 'entrante' | 'llamando' | 'hablando' | 'ayuda' | 'fin'
-    const ver = function (sel, si) { const b = $(sel); b.classList.toggle('hidden', !si); b.classList.toggle('flex', si); };
+    const ver = function (sel, si) { const b = $(sel); b.classList.toggle('hidden', !si); b.classList.toggle('grid', si); };
     ver('[data-ll-rechazar]', modo === 'entrante');
     ver('[data-ll-contestar]', modo === 'entrante');
     ver('[data-ll-silenciar]', modo === 'llamando' || modo === 'hablando');
@@ -119,14 +136,13 @@
     $('[data-ll-reintentar]').classList.toggle('hidden', modo !== 'ayuda');
     $('[data-ll-cerrar]').classList.toggle('hidden', modo !== 'ayuda');
     $('[data-ll-ayuda]').classList.toggle('hidden', modo !== 'ayuda');
-    $('[data-ll-sticker]').classList.toggle('hidden', modo !== 'entrante');
+    $('[data-ll-aviso-pagina]').classList.toggle('hidden', !(modo === 'llamando' || modo === 'hablando'));
     $('[data-ll-onda]').classList.toggle('hidden', !(modo === 'entrante' || modo === 'llamando'));
     $('[data-ll-tiempo]').classList.toggle('hidden', modo !== 'hablando');
   }
   function ocultar() {
     raiz.classList.add('hidden');
     raiz.classList.remove('flex');
-    document.documentElement.classList.remove('overflow-hidden');
   }
 
   // ------------------------------------------------------------------ micrófono y conexión

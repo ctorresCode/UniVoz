@@ -88,11 +88,12 @@
                     </span>
                     <span class="min-w-0">
                         <span class="block truncate text-lg font-extrabold leading-tight group-hover:underline">{{ chat_activo.username }}</span>
-                        <span class="mt-0.5 flex min-w-0 items-center gap-2">
+                        {# Si «Activo hace 5 min» no cabe al lado de la universidad, baja entero a la línea de abajo (no se corta) #}
+                        <span class="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
                             {% if chat_activo.universidad %}<span class="uv-chip flex-shrink-0 {{ chat_activo.universidad|uni_color }}">{{ chat_activo.universidad.nombre }}</span>{% endif %}
                             {# «escribiendo…» lo pone el script del chat; si no, el estado de conexión #}
                             <span id="chat-estado" aria-live="polite" data-presencia="{{ presencia.texto }}"
-                                  class="truncate text-xs font-bold {% if presencia.en_linea %}text-menta-oscuro{% else %}text-tinta-suave{% endif %}">{{ presencia.texto }}</span>
+                                  class="whitespace-nowrap text-xs font-bold {% if presencia.en_linea %}text-menta-oscuro{% else %}text-tinta-suave{% endif %}">{{ presencia.texto }}</span>
                         </span>
                     </span>
                 </a>

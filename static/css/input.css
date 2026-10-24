@@ -464,3 +464,12 @@ html[data-tema="oscuro"] {
   /* El marcador que llega cada minuto ya no repite la animación */
   html.uv-animar .uv-quieto [data-escalon] { animation: none !important; transform: none !important; }
 }
+
+/* Ventanita de llamada (usuarios/templates/usuarios/partials/llamada.html): entra desde arriba en el
+   celular (como los avisos del teléfono) y desde abajo en la computadora. */
+@keyframes uv-llamada-arriba { from { opacity: 0; transform: translateY(-16px); } }
+@keyframes uv-llamada-abajo { from { opacity: 0; transform: translateY(16px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .uv-llamada-entra { animation: uv-llamada-arriba .3s cubic-bezier(.2,.8,.2,1); }
+  @media (min-width: 640px) { .uv-llamada-entra { animation-name: uv-llamada-abajo; } }
+}
