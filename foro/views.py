@@ -461,15 +461,15 @@ def boton_like(request, hilo_id):
 
         if hilo.likes.filter(id=request.user.id).exists():
             hilo.likes.remove(request.user)
-            hilo.likes_count = F('likes_count') - 1
             hilo.les_gusta_al_usuario = False
         else:
             hilo.likes.add(request.user)
-            hilo.likes_count = F('likes_count') + 1
             hilo.les_gusta_al_usuario = True
 
+        # Se cuentan los likes reales (no ±1): si el contador guardado se desfasó alguna vez
+        # (p. ej. hilos de antes de crearlo), se corrige solo en vez de llegar a -1.
+        hilo.likes_count = hilo.likes.count()
         hilo.save(update_fields=['likes_count'])
-        hilo.refresh_from_db(fields=['likes_count'])
 
     return render(request, 'foro/partials/boton_like.html', {'hilo': hilo})
 

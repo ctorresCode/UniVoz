@@ -45,7 +45,7 @@ SEGUNDOS_TIMBRE = 40          # sin contestar en este tiempo: llamada perdida
 # En curso pero sin latidos de los navegadores: se cortó. Con margen para un reinicio del servidor
 # (despliegue o el reinicio diario de Heroku): el audio no pasa por aquí y sigue, solo faltan los latidos.
 SEGUNDOS_SIN_LATIDO = 120
-TTL_CREDENCIALES = 4 * 3600   # credenciales del TURN: más que la llamada más larga que esperamos
+TTL_CREDENCIALES = 12 * 3600  # credenciales del TURN (se piden nuevas en cada llamada): más que la llamada más larga que esperamos
 URL_CLOUDFLARE = 'https://rtc.live.cloudflare.com/v1/turn/keys/{}/credentials/generate-ice-servers'
 STUN_PUBLICO = [{'urls': ['stun:stun.cloudflare.com:3478']}]
 SEGUNDOS_ENTRE_REPIQUES = 8   # mientras suena, el aviso del teléfono se repite (suena y vibra otra vez)

@@ -241,6 +241,17 @@ class LikesTest(BaseForoTest):
         self.assertEqual(hilo.likes_count, 0)
         self.assertFalse(Notificacion.objects.filter(destinatario=self.ana, tipo='like_hilo').exists())
 
+    def test_contador_desfasado_se_corrige_y_nunca_baja_de_cero(self):
+        # Hilo de antes de existir el contador: tiene 2 likes, pero el contador guardado dice 0
+        hilo = Hilo.objects.create(titulo='t', contenido='c', autor=self.ana)
+        hilo.likes.add(self.ana, self.bob)
+        Hilo.objects.filter(pk=hilo.pk).update(likes_count=0)
+        self.como(self.bob)
+        r = self.client.post(reverse('boton_like', args=[hilo.id]))  # bob quita su like
+        hilo.refresh_from_db()
+        self.assertEqual(hilo.likes_count, 1)
+        self.assertContains(r, f'<span id="contador-like-{hilo.id}">1</span>', html=False)
+
     def test_like_respuesta(self):
         hilo = Hilo.objects.create(titulo='t', contenido='c', autor=self.ana)
         respuesta = Respuesta.objects.create(hilo=hilo, autor=self.ana, contenido='r')
