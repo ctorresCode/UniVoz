@@ -76,6 +76,8 @@
         document.dispatchEvent(new CustomEvent('univoz:escribiendo', { detail: { de: datos.de, grupo: datos.grupo || null } }));
       } else if (datos && datos.t === 'presencia') {
         document.dispatchEvent(new CustomEvent('univoz:presencia', { detail: datos }));
+      } else if (datos && datos.t === 'llamada') {
+        document.dispatchEvent(new CustomEvent('univoz:llamada', { detail: datos }));  // llamadas.js
       }
     };
     socket.onclose = function () {

@@ -1,0 +1,16 @@
+{% load univoz %}
+{# Registro de una llamada de voz en el chat (usuarios/llamadas.py): «Llamada de 3:24», «Llamada perdida»… Sin opciones. #}
+{% with perdida=msj.llamada|llamada_perdida:request.user.id %}
+<div class="flex {% if msj.remitente_id == request.user.id %}justify-end{% else %}justify-start{% endif %}" id="msg-{{ msj.id }}">
+    <div class="flex items-center gap-3 rounded-[18px] border-2 border-tinta bg-superficie py-2 pl-2.5 pr-3 shadow-[3px_3px_0_var(--color-sombra)]">
+        <span class="grid h-9 w-9 flex-shrink-0 place-items-center rounded-full border-2 border-tinta {% if perdida %}bg-coral-claro text-coral{% else %}bg-menta-claro text-tinta{% endif %}">
+            {% icono 'telefono' 'h-4 w-4' %}
+        </span>
+        <span class="min-w-0">
+            <span class="block text-sm font-extrabold {% if perdida %}text-coral{% endif %}">{{ msj.llamada|texto_llamada:request.user.id }}</span>
+            <span class="block text-[11px] font-bold text-tinta-suave">{{ msj.fecha_envio|time:"g:i A" }}</span>
+        </span>
+        <button type="button" data-llamar-de-nuevo class="ml-1 rounded-full border-2 border-tinta px-2.5 py-1 text-xs font-extrabold hover:bg-papel" title="Llamar">Llamar</button>
+    </div>
+</div>
+{% endwith %}

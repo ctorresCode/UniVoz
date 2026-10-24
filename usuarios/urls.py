@@ -1,6 +1,6 @@
 from django.urls import path
 
-from usuarios import fondos, grupos
+from usuarios import fondos, grupos, llamadas
 
 from usuarios.views import (
     EditarPerfilView,
@@ -74,6 +74,12 @@ urlpatterns = [
     path('mensajes/', BandejaMensajesView.as_view(), name='bandeja_mensajes'),
     path('mensajes/grupos/crear/', grupos.crear_grupo, name='crear_grupo'),
     path('mensajes/fondo/guardar/', fondos.guardar_fondo, name='guardar_fondo'),
+    # Llamadas de voz (usuarios/llamadas.py)
+    path('llamadas/iniciar/', llamadas.iniciar, name='llamada_iniciar'),
+    path('llamadas/<int:pk>/contestar/', llamadas.contestar, name='llamada_contestar'),
+    path('llamadas/<int:pk>/rechazar/', llamadas.rechazar, name='llamada_rechazar'),
+    path('llamadas/<int:pk>/colgar/', llamadas.colgar, name='llamada_colgar'),
+    path('cuenta/llamadas/', llamadas.preferencia, name='preferencia_llamadas'),
     path('mensajes/grupo/<int:pk>/', grupos.GrupoView.as_view(), name='chat_grupo'),
     path('mensajes/grupo/<int:pk>/nuevos/', grupos.grupo_nuevos, name='grupo_nuevos'),
     path('mensajes/grupo/<int:pk>/<str:accion>/', grupos.accion_grupo, name='accion_grupo'),

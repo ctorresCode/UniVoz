@@ -86,6 +86,8 @@ class UsuarioForo(AbstractUser):
     origen = models.CharField(max_length=20, blank=True, default='')
     # «En línea» / «Activo hace…» en el chat (ver usuarios/presencia.py). Si lo apaga, tampoco ve el de los demás.
     mostrar_en_linea = models.BooleanField(default=True)
+    # Llamadas de voz entre amigos (usuarios/llamadas.py). Si lo apaga, nadie puede llamarle.
+    recibir_llamadas = models.BooleanField(default=True)
     # Tarjeta «Primeros pasos» del tablón (cuentas nuevas): se cerró con la X.
     ocultar_primeros_pasos = models.BooleanField(default=False)
 
@@ -280,6 +282,63 @@ class FondoChat(models.Model):
         return f'Fondo de {self.usuario_id}: {self.preset or "predeterminado"}'
 
 
+class Llamada(models.Model):
+    """
+    Llamada de voz entre dos amigos (usuarios/llamadas.py). El audio va de navegador a navegador
+    (WebRTC, cifrado) y nunca pasa por el servidor; aquí solo queda quién, cuándo y cómo terminó,
+    para el registro del chat («Llamada de 3:24», «Llamada perdida»).
+    """
+    SONANDO, EN_CURSO = 'sonando', 'en_curso'
+    COMPLETADA, PERDIDA, RECHAZADA, CANCELADA, OCUPADO = 'completada', 'perdida', 'rechazada', 'cancelada', 'ocupado'
+    ESTADOS = [(SONANDO, 'Sonando'), (EN_CURSO, 'En curso'), (COMPLETADA, 'Completada'), (PERDIDA, 'Perdida'),
+               (RECHAZADA, 'Rechazada'), (CANCELADA, 'Cancelada'), (OCUPADO, 'Ocupado')]
+    ACTIVAS = (SONANDO, EN_CURSO)
+
+    llamador = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='llamadas_hechas')
+    receptor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='llamadas_recibidas')
+    estado = models.CharField(max_length=12, choices=ESTADOS, default=SONANDO)
+    creada = models.DateTimeField(auto_now_add=True)
+    contestada = models.DateTimeField(null=True, blank=True)
+    terminada = models.DateTimeField(null=True, blank=True)
+    # Los dos navegadores avisan cada pocos segundos mientras hablan: si dejan de hacerlo (pestaña
+    # cerrada, sin batería…), la llamada se da por terminada y nadie queda «ocupado» para siempre.
+    ultimo_latido = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=['llamador', 'estado'], name='llamada_llamador'),
+            models.Index(fields=['receptor', 'estado'], name='llamada_receptor'),
+        ]
+
+    def __str__(self):
+        return f'Llamada {self.pk}: {self.llamador_id} → {self.receptor_id} ({self.estado})'
+
+    @property
+    def duracion(self):
+        """Segundos hablando (0 si no llegó a contestarse)."""
+        if not self.contestada or not self.terminada:
+            return 0
+        return max(0, int((self.terminada - self.contestada).total_seconds()))
+
+    def texto_para(self, usuario_id):
+        """Lo que dice el registro del chat, según quién lo mire."""
+        llamo = usuario_id == self.llamador_id
+        if self.estado == self.COMPLETADA:
+            m, s = divmod(self.duracion, 60)
+            return f'Llamada de voz · {m}:{s:02d}'
+        if self.estado == self.RECHAZADA:
+            return 'Llamada rechazada' if llamo else 'Rechazaste la llamada'
+        if self.estado == self.OCUPADO:
+            return 'No contestó: estaba en otra llamada' if llamo else 'Llamada perdida'
+        if self.estado in (self.PERDIDA, self.CANCELADA):
+            return ('No contestó' if self.estado == self.PERDIDA else 'Llamada cancelada') if llamo else 'Llamada perdida'
+        return 'Llamada de voz'
+
+    def perdida_para(self, usuario_id):
+        """¿Es una llamada perdida para esta persona? (se pinta en rojo)"""
+        return usuario_id == self.receptor_id and self.estado in (self.PERDIDA, self.CANCELADA, self.OCUPADO)
+
+
 class Mensaje(models.Model):
     remitente = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='mensajes_enviados', on_delete=models.CASCADE, db_index=True)
     # En un chat de dos: a quién va. En un grupo: vacío (va al `grupo`).
@@ -301,6 +360,8 @@ class Mensaje(models.Model):
     # hilo se borre después (hilo_compartido pasa a None): así el chat dice «ya no está disponible».
     hilo_compartido = models.ForeignKey('foro.Hilo', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
     comparte_hilo = models.BooleanField(default=False)
+    # Registro de una llamada de voz («Llamada de 3:24», «Llamada perdida»): se pinta como tarjeta, sin opciones.
+    llamada = models.OneToOneField(Llamada, null=True, blank=True, on_delete=models.SET_NULL, related_name='mensaje')
     fecha_envio = models.DateTimeField(auto_now_add=True, db_index=True)
     leido = models.BooleanField(default=False, db_index=True)
     editado = models.BooleanField(default=False)
@@ -352,6 +413,8 @@ class Mensaje(models.Model):
             return 'Sticker'
         if self.comparte_hilo:
             return 'Publicación compartida'
+        if self.llamada_id:
+            return 'Llamada de voz'
         return 'Foto' if self.imagen else ''
 
 

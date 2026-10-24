@@ -97,7 +97,12 @@
                     </span>
                 </a>
                 {# Fondo del chat: solo lo ve quien lo elige (usuarios/fondos.py) #}
-                <button type="button" data-fondo-abrir class="uv-btn-icono h-9 w-9 flex-shrink-0 ml-auto" aria-label="Fondo del chat" title="Fondo del chat">{% icono 'paleta' 'h-5 w-5' %}</button>
+                {# Llamada de voz (usuarios/llamadas.py · static/js/llamadas.js): solo entre amigos #}
+                {% if puede_escribir %}
+                <button type="button" data-llamar="{{ chat_activo.username }}" data-llamar-avatar="{% if chat_activo.avatar %}{{ chat_activo.avatar.url }}{% endif %}"
+                        class="uv-btn-icono ml-auto h-9 w-9 flex-shrink-0" aria-label="Llamar a {{ chat_activo.username }}" title="Llamar">{% icono 'telefono' 'h-5 w-5' %}</button>
+                {% endif %}
+                <button type="button" data-fondo-abrir class="uv-btn-icono h-9 w-9 flex-shrink-0 {% if not puede_escribir %}ml-auto{% endif %}" aria-label="Fondo del chat" title="Fondo del chat">{% icono 'paleta' 'h-5 w-5' %}</button>
                 {% endif %}
             </div>
 

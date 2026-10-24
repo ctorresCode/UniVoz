@@ -15,6 +15,8 @@ que solo envía los mensajes nuevos.
     <div class="flex justify-center" id="msg-{{ msj.id }}">
         <span class="max-w-[85%] rounded-full border-2 border-tinta/15 bg-superficie/80 px-3 py-1 text-center text-xs font-bold text-tinta-suave">{{ msj.contenido }}</span>
     </div>
+{% elif msj.llamada_id %}
+    {% include 'usuarios/partials/mensaje_llamada.html' %}
 {% elif en_grupo and msj.remitente_id in ocultos %}
     <div class="flex justify-start" id="msg-{{ msj.id }}">
         <span class="uv-sobre-fondo rounded-[18px] border-2 border-dashed border-tinta/25 px-3.5 py-2 text-sm font-semibold italic text-tinta-suave">Mensaje de una persona que bloqueaste</span>

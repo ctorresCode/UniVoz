@@ -522,7 +522,7 @@ def chat_nuevos(request, username):
         Q(remitente=request.user, destinatario=otro) | Q(remitente=otro, destinatario=request.user)
     )
     nuevos = list(conversacion.filter(id__gt=despues).select_related(
-        'remitente', 'sticker', 'mensaje_respondido', 'mensaje_respondido__remitente').order_by('id')[:100])
+        'remitente', 'sticker', 'mensaje_respondido', 'mensaje_respondido__remitente', 'llamada').order_by('id')[:100])
     anterior = conversacion.filter(id__lte=despues).order_by('-id').values_list('fecha_envio', flat=True).first()
     marcar_fechas(nuevos, timezone.localtime(anterior).date() if anterior else None)
     con_hilos_compartidos(nuevos, request.user)
@@ -685,7 +685,7 @@ class ChatView(LoginRequiredMixin, TemplateView):
         conversacion = Mensaje.objects.filter(
             (Q(remitente=self.request.user, destinatario=otro_usuario)) |
             (Q(remitente=otro_usuario, destinatario=self.request.user))
-        ).select_related('remitente', 'sticker', 'mensaje_respondido', 'mensaje_respondido__remitente')
+        ).select_related('remitente', 'sticker', 'mensaje_respondido', 'mensaje_respondido__remitente', 'llamada')
 
         # ?antes=<id>: la página anterior (botón "Ver mensajes anteriores").
         # ?desde=<id>: todo a partir de ese mensaje (refresco en vivo cuando ya se cargó historial).

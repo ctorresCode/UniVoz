@@ -80,7 +80,7 @@ class PoliticaDeContenidoMiddleware:
         respuesta = self.get_response(request)
         if 'Content-Security-Policy' not in respuesta:
             respuesta['Content-Security-Policy'] = self.politica
-        respuesta.setdefault('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()')
+        respuesta.setdefault('Permissions-Policy', 'camera=(), microphone=(self), geolocation=(), payment=()')
         return respuesta
 
 

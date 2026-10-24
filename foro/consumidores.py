@@ -9,6 +9,10 @@ Websockets de UniVoz (Django Channels). Ver config/asgi.py.
       - la página envía {"t": "latido"} cada 30 s → «en línea» (usuarios/presencia.py);
       - {"t": "escribiendo", "a": "<usuario>"} → al otro le llega {"t": "escribiendo", "de": "<tú>"},
         solo si se siguen mutuamente (los únicos que pueden chatear) y sin bloqueos.
+      - Llamadas de voz (usuarios/llamadas.py): {"t": "llamada", "id": N, "senal": {...}} (oferta,
+        respuesta y candidatos ICE de WebRTC) se reenvía a la OTRA persona de esa llamada, y solo si
+        quien lo manda está en ella; {"t": "llamada", "id": N, "latido": 1} dice «sigo en la llamada».
+        El audio no pasa por aquí: va de navegador a navegador.
 """
 import json
 import logging
@@ -19,7 +23,7 @@ from channels.generic.websocket import AsyncWebsocketConsumer
 
 from foro.notificaciones import GRUPO_MODERACION, grupo_usuario
 from foro.vivo import GRUPO_WEBSOCKET
-from usuarios import presencia
+from usuarios import llamadas, presencia
 
 logger = logging.getLogger(__name__)
 
@@ -104,6 +108,21 @@ class PrivadoConsumer(AsyncWebsocketConsumer):
             await self.escribiendo(datos['a'][:150])
         elif datos.get('t') == 'escribiendo' and isinstance(datos.get('g'), int):
             await self.escribiendo_en_grupo(datos['g'])
+        elif datos.get('t') == 'llamada' and isinstance(datos.get('id'), int) and len(text_data) <= 30000:
+            await self.llamada(datos)
+
+    async def llamada(self, datos):
+        llamada_id = datos['id']
+        if datos.get('latido'):
+            await database_sync_to_async(llamadas.anotar_latido)(self.usuario_id, llamada_id)
+            return
+        senal = datos.get('senal')
+        if not isinstance(senal, dict):
+            return
+        otro = await database_sync_to_async(llamadas.otro_de_la_llamada)(self.usuario_id, llamada_id)
+        if otro:
+            await self.channel_layer.group_send(grupo_usuario(otro), {
+                'type': 'privado.llamada', 'datos': {'evento': 'senal', 'id': llamada_id, 'senal': senal}})
 
     async def escribiendo_en_grupo(self, grupo_id):
         """«Ana está escribiendo…» a los demás integrantes (solo si de verdad es del grupo)."""
@@ -158,6 +177,9 @@ class PrivadoConsumer(AsyncWebsocketConsumer):
     async def privado_presencia(self, mensaje):
         if self.mostrar_en_linea:  # quien oculta el suyo tampoco ve el de los demás
             await self.send(text_data=json.dumps({'t': 'presencia', 'de': mensaje['de'], 'en_linea': True}))
+
+    async def privado_llamada(self, mensaje):
+        await self.send(text_data=json.dumps({'t': 'llamada', **mensaje['datos']}))
 
     async def privado_escribiendo(self, mensaje):
         datos = {'t': 'escribiendo', 'de': mensaje['de']}

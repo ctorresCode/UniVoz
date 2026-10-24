@@ -52,6 +52,9 @@ ADMIN_URL = config('ADMIN_URL', default='admin').strip('/') + '/'
 CORREOS_MODERACION = config('CORREOS_MODERACION', default=CORREO_CONTACTO, cast=Csv())
 # Notificaciones push (Web Push). Sin ellas la app funciona igual, solo que sin avisos. Ver foro/push.py.
 VAPID_PUBLIC_KEY = config('VAPID_PUBLIC_KEY', default='')
+# Llamadas de voz (usuarios/llamadas.py): TURN de Cloudflare. Sin estas dos, las llamadas usan solo STUN.
+CLOUDFLARE_TURN_KEY_ID = config('CLOUDFLARE_TURN_KEY_ID', default='')
+CLOUDFLARE_TURN_API_TOKEN = config('CLOUDFLARE_TURN_API_TOKEN', default='')
 VAPID_PRIVATE_KEY = config('VAPID_PRIVATE_KEY', default='')
 ALLOWED_HOSTS = config('ALLOWED_HOSTS', cast=Csv())
 # Orígenes https desde los que se aceptan formularios (p. ej. https://univoz.duckdns.org).

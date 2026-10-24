@@ -90,7 +90,14 @@ def contadores_usuario(usuario):
         'cambios_chat': cache.get(clave_cambios_chat(usuario.pk), 0),
         # Sube cuando el otro lee tus mensajes: solo se actualizan los checks (sin recargar el chat).
         'leidos_chat': cache.get(clave_leidos_chat(usuario.pk), 0),
-    } | contadores_moderacion(usuario)
+    } | contadores_moderacion(usuario) | _llamada_entrante(usuario)
+
+
+def _llamada_entrante(usuario):
+    """La llamada que le está sonando (usuarios/llamadas.py): sin websocket, o al abrir el push, se ve igual."""
+    from usuarios.llamadas import clave_entrante
+    llamada = cache.get(clave_entrante(usuario.pk))
+    return {'llamada': llamada} if llamada else {}
 
 
 CLAVE_CAMBIOS_MODERACION = 'moderacion-cambios'

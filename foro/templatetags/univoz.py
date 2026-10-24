@@ -182,6 +182,9 @@ ICONOS = {
     'papelera': 'M19 7l-.87 12.14A2 2 0 0116.14 21H7.86a2 2 0 01-1.99-1.86L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16',
     'bloquear': 'M18.36 5.64A9 9 0 015.64 18.36M18.36 5.64A9 9 0 005.64 18.36M18.36 5.64L5.64 18.36',
     'puntos': 'M5 12h.01M12 12h.01M19 12h.01',
+    'telefono': 'M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z',
+    'microfono': 'M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z',
+    'microfono_off': 'M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3zM4 4l16 16',
     'paleta': 'M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01',
     'sol': 'M12 3v1m0 16v1m9-9h-1M4 12H3m15.36 6.36l-.71-.71M6.34 6.34l-.71-.71m12.73 0l-.71.71M6.34 17.66l-.71.71M16 12a4 4 0 11-8 0 4 4 0 018 0z',
     'pantalla': 'M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z',
@@ -271,3 +274,15 @@ def reportes_pendientes():
     """Para el aviso del menú del staff."""
     from foro.panel_moderacion import total_casos_pendientes
     return total_casos_pendientes()
+
+
+# ---------- Llamadas (usuarios/llamadas.py): el registro del chat depende de quién lo mire ----------
+
+@register.filter
+def texto_llamada(llamada, usuario_id):
+    return llamada.texto_para(usuario_id) if llamada else ''
+
+
+@register.filter
+def llamada_perdida(llamada, usuario_id):
+    return bool(llamada and llamada.perdida_para(usuario_id))

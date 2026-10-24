@@ -148,7 +148,9 @@
     <script src="{% static 'js/comun.js' %}"></script>
 
     {% if request.user.is_authenticated %}
+    {% include 'usuarios/partials/llamada.html' %}
     <script src="{% static 'js/estado.js' %}"></script>
+    <script defer src="{% static 'js/llamadas.js' %}"></script>
     <script defer src="{% static 'js/menciones.js' %}"></script>
     <script defer src="{% static 'js/enviar.js' %}"></script>
     {% endif %}

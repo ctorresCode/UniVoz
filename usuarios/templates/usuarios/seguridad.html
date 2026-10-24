@@ -74,6 +74,21 @@
                 <span class="absolute left-1 h-5 w-5 rounded-full border-2 border-tinta bg-superficie transition-transform peer-checked:translate-x-5"></span>
             </label>
         </form>
+        {# Llamadas de voz (usuarios/llamadas.py) #}
+        <form method="post" action="{% url 'preferencia_llamadas' %}" class="mt-5 flex items-start gap-4 border-t-2 border-dashed border-tinta/15 pt-5">
+            {% csrf_token %}
+            <span class="uv-icono-sticker uv-icono-sticker-sm bg-azul-claro">{% icono 'telefono' %}</span>
+            <div class="min-w-0 flex-1">
+                <h2 class="uv-titulo text-xl">Recibir llamadas</h2>
+                <p class="mt-1 text-sm font-semibold text-tinta-suave">Tus amigos (quienes se siguen contigo) pueden llamarte por UniVoz. Si lo desactivas, nadie puede llamarte.</p>
+            </div>
+            <label class="relative mt-1 inline-flex flex-shrink-0 cursor-pointer items-center">
+                <span class="sr-only">Recibir llamadas</span>
+                <input type="checkbox" name="recibir" value="1" class="peer sr-only" {% if request.user.recibir_llamadas %}checked{% endif %} onchange="this.form.requestSubmit()">
+                <span class="h-7 w-12 rounded-full border-2 border-tinta bg-papel transition-colors peer-checked:bg-menta peer-focus-visible:ring-2 peer-focus-visible:ring-azul"></span>
+                <span class="absolute left-1 h-5 w-5 rounded-full border-2 border-tinta bg-superficie transition-transform peer-checked:translate-x-5"></span>
+            </label>
+        </form>
     </section>
 
     {# ---------- Usuarios bloqueados ---------- #}
