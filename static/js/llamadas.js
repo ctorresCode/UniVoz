@@ -739,6 +739,12 @@
   // ------------------------------------------------------------------ modo marco: navegar sin cortar la llamada
   let marco = null, tituloAntesDelMarco = null;
   const enLlamada = function () { return !!(actual && actual.id); };
+  window.UNIVOZ.enLlamada = enLlamada;  // estado.js: reconectar enseguida si el servidor se reinicia
+
+  // Volvió la conexión (p. ej. tras un reinicio del servidor): «sigo en la llamada» sin esperar al próximo latido
+  document.addEventListener('univoz:conectado', function () {
+    if (actual && actual.hablando && UNIVOZ.enviarPrivado) UNIVOZ.enviarPrivado({ t: 'llamada', id: actual.id, latido: 1 });
+  });
 
   function abrirEnMarco(direccion, formulario) {
     if (!marco) {

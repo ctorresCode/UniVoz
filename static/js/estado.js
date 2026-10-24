@@ -62,7 +62,10 @@
     try {
       socket = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws/privado/');
     } catch (_) { socket = null; intentos = 3; return; }  // el navegador no lo permite: se queda con las consultas
-    socket.onopen = function () { socketAbierto = true; algunaVez = true; intentos = 0; consultar(); };
+    socket.onopen = function () {
+      socketAbierto = true; algunaVez = true; intentos = 0; consultar();
+      document.dispatchEvent(new CustomEvent('univoz:conectado'));  // p. ej. llamadas.js manda su latido ya
+    };
     socket.onmessage = function (e) {
       if (e.data === 'estado') {
         // Varios avisos seguidos (p. ej. 3 mensajes) → una sola consulta.
@@ -82,9 +85,12 @@
     };
     socket.onclose = function () {
       socket = null; socketAbierto = false;
-      const espera = ESPERAS[Math.min(intentos, ESPERAS.length - 1)] * (0.75 + Math.random() / 2);
+      // En una llamada se reconecta enseguida y aunque la pantalla esté apagada (celular en la oreja):
+      // si el servidor se reinició, la voz sigue (no pasa por él), pero los latidos y el «colgó» sí.
+      const llamando = function () { return !!(window.UNIVOZ.enLlamada && UNIVOZ.enLlamada()); };
+      const espera = llamando() ? 2000 : ESPERAS[Math.min(intentos, ESPERAS.length - 1)] * (0.75 + Math.random() / 2);
       intentos++;
-      setTimeout(function () { if (!document.hidden) conectar(); }, espera);
+      setTimeout(function () { if (!document.hidden || llamando()) conectar(); }, espera);
     };
   }
 
