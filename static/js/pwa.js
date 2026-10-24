@@ -3,10 +3,14 @@
 //
 //   [data-pwa-instalar]   botones que instalan la app (ocultos si no se puede o ya está instalada)
 //   [data-pwa-push]       botón que activa / desactiva las notificaciones (texto en [data-pwa-push-texto])
+//   [data-pwa-push-aviso] tarjeta «Activa las notificaciones» (sin ellas no llegan las llamadas con UniVoz
+//                         cerrada); sale si este dispositivo puede y aún no las tiene; «Ahora no» la calla 14 días
 //   #pwa-banner           aviso flotante en el móvil para instalar (se puede cerrar)
 //   #dialogo-ios          instrucciones para iPhone / iPad
 (function () {
   const CLAVE_BANNER = 'univoz:pwa-banner-cerrado';
+  const CLAVE_AVISO_PUSH = 'univoz:push-aviso-cerrado';
+  const DIAS_AVISO_PUSH = 14;
   const cfg = window.UNIVOZ_PWA || {};
   const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const instalada = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
@@ -88,13 +92,20 @@
     return reg.pushManager.getSubscription();
   }
 
+  function avisoPushCerrado() {
+    try { return Date.now() - Number(localStorage.getItem(CLAVE_AVISO_PUSH) || 0) < DIAS_AVISO_PUSH * 864e5; } catch (e) { return false; }
+  }
+
   async function actualizarPush() {
     const botones = todos('[data-pwa-push]');
+    const avisoPush = document.querySelector('[data-pwa-push-aviso]');
+    const verAviso = (si) => { if (avisoPush) { avisoPush.classList.toggle('hidden', !si); avisoPush.classList.toggle('flex', si); } };
     if (!botones.length) return;
-    if (!soportaPush()) { botones.forEach((b) => b.classList.add('hidden')); return; }
+    if (!soportaPush()) { botones.forEach((b) => b.classList.add('hidden')); verAviso(false); return; }
     let activa = false;
     try { activa = Boolean(await suscripcionActual()) && Notification.permission === 'granted'; } catch (e) {}
     const bloqueada = Notification.permission === 'denied';
+    verAviso(!activa && !bloqueada && !avisoPushCerrado());
     botones.forEach((b) => {
       b.classList.remove('hidden');
       b.setAttribute('aria-pressed', String(activa));
@@ -133,6 +144,11 @@
   }
 
   document.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-pwa-push-cerrar]')) {
+      try { localStorage.setItem(CLAVE_AVISO_PUSH, String(Date.now())); } catch (err) {}
+      actualizarPush();
+      return;
+    }
     const boton = e.target.closest('[data-pwa-push]');
     if (!boton) return;
     e.preventDefault();

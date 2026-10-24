@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load univoz %}
 {# Estructura común de las páginas internas: barra superior, contenido y dock móvil. Sin cuenta (enlace compartido de un hilo o un carnet): barra pública e invitación a unirse, solo para leer. #}
 
 {% block body_class %}uv-fondo antialiased{% endblock %}
@@ -11,6 +12,18 @@
     {% endif %}
 
     <div id="contenido-app" class="mx-auto w-full max-w-6xl px-4 pt-5 sm:px-6 md:pt-8 {% if request.user.is_authenticated %}pb-32 md:pb-14{% else %}pb-36{% endif %}">
+        {% if request.user.is_authenticated %}
+        {# Invitación a activar las notificaciones en este dispositivo (static/js/pwa.js decide si sale) #}
+        <div data-pwa-push-aviso class="uv-card mx-auto mb-5 hidden max-w-2xl items-center gap-3 p-3 pl-4">
+            <span class="uv-icono-sticker uv-icono-sticker-sm flex-shrink-0 bg-sol">{% icono 'campana' %}</span>
+            <p class="min-w-0 flex-1 text-sm font-extrabold leading-snug">Activa las notificaciones
+                <span class="block font-semibold text-tinta-suave">Así te llegan llamadas y mensajes con UniVoz cerrada.</span></p>
+            <button type="button" data-pwa-push aria-pressed="false" class="uv-btn uv-btn-azul uv-btn-sm flex-shrink-0">Activar</button>
+            <button type="button" data-pwa-push-cerrar class="uv-btn-icono h-8 w-8 flex-shrink-0" aria-label="Ahora no">
+                <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+        {% endif %}
         {% block app %}{% endblock %}
     </div>
 
