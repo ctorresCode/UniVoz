@@ -104,11 +104,23 @@
     if (!socketAbierto || Date.now() - ultimaConsulta >= INTERVALO_CON_SOCKET) consultar();
   }, intervalo);
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden) return;
+    clearTimeout(cierreOculto);
+    if (document.hidden) { cierreOculto = setTimeout(cerrarSiOculto, OCULTO_ANTES_DE_CERRAR); return; }
     consultar();
     conectar();
     enviar({ t: 'latido' });
   });
+  // En el celular, con UniVoz oculta un rato (bloqueado, otra app) el teléfono deja de contestar y Heroku
+  // acaba cortando el websocket como «H15 Idle connection» (lo cuenta como error crítico). Se cierra antes,
+  // limpiamente; al volver se reconecta y se pone al día. Las llamadas que entran llegan por push. Durante
+  // una llamada se mantiene. En la computadora no: una pestaña de fondo debe seguir sonando si te llaman.
+  const OCULTO_ANTES_DE_CERRAR = 30000;
+  let cierreOculto = null;
+  function cerrarSiOculto() {
+    const movil = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+    if (!movil || !document.hidden || !socket || (window.UNIVOZ.enLlamada && UNIVOZ.enLlamada())) return;
+    try { socket.close(1000); } catch (_) {}
+  }
   document.addEventListener('DOMContentLoaded', function () { consultar(); conectar(); });
   window.UNIVOZ.modoPrivado = function () { return socketAbierto ? 'websocket' : 'consultas'; };
   window.UNIVOZ.enviarPrivado = enviar;  // p. ej. «escribiendo…» desde el chat

@@ -88,8 +88,19 @@ window.getVivo = function () {
     temporizador = setInterval(function () {
       if (!socketAbierto || Date.now() - ultimaConsulta >= INTERVALO_CON_SOCKET) consultar();
     }, INTERVALO);
+    let cierreOculto = null;
     document.addEventListener('visibilitychange', function () {
-      if (document.hidden) return;
+      clearTimeout(cierreOculto);
+      if (document.hidden) {
+        // En el celular, oculta un rato: se cierra limpiamente (si no, Heroku la corta como «H15 Idle
+        // connection»). Al volver se reconecta y pide lo que se perdió (desde). Igual que en estado.js.
+        cierreOculto = setTimeout(function () {
+          if (document.hidden && socket && window.matchMedia && matchMedia('(pointer: coarse)').matches) {
+            try { socket.close(1000); } catch (_) {}
+          }
+        }, 30000);
+        return;
+      }
       consultar();
       conectar();  // el celular pudo cerrar la conexión mientras estaba en segundo plano
     });
