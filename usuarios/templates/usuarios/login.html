@@ -3,7 +3,7 @@
 {% block title %} Iniciar sesión · UniVoz {% endblock %}
 
 {% block enlace_cabecera %}
-    <a href="{% url 'registro' %}" hx-boost="false" class="uv-btn uv-btn-sm">Crear cuenta</a>
+    <a href="{% url 'registro' %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}" hx-boost="false" class="uv-btn uv-btn-sm">Crear cuenta</a>
 {% endblock %}
 
 {% block poster_titulo %}Vuelve al tablón: <span class="uv-subrayado">el campus te está esperando.</span>{% endblock %}
@@ -50,7 +50,7 @@
 
     <p class="mt-7 border-t-2 border-dashed border-tinta/20 pt-5 text-center text-sm font-semibold text-tinta-suave">
         ¿Aún no tienes cuenta?
-        <a href="{% url 'registro' %}" hx-boost="false" class="font-extrabold text-azul hover:underline">Únete gratis</a>
+        <a href="{% url 'registro' %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}" hx-boost="false" class="font-extrabold text-azul hover:underline">Únete gratis</a>
     </p>
 </div>
 {% endblock %}

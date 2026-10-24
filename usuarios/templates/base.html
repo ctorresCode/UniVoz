@@ -8,19 +8,25 @@
     <meta name="theme-color" content="#f7f3ea" />
     {% include 'tema_head.html' %}
     <title>{%block title%} {%endblock%}</title>
-    {# Vista previa al compartir el enlace (WhatsApp, Instagram, Facebook, X) y resultado en buscadores. #}
-    {% with descripcion="UniVoz: la red social de los universitarios dominicanos. Hilos de tu campus y de todo el país, chat, stickers y buzón de ideas." %}
+    {# Vista previa al compartir el enlace (WhatsApp, Instagram, Facebook, X) y resultado en buscadores. Un hilo o un carnet pone los suyos (og_titulo, og_descripcion, og_imagen). #}
+    {% with descripcion=og_descripcion|default:"UniVoz: la red social de los universitarios dominicanos. Hilos de tu campus y de todo el país, chat, stickers y buzón de ideas." %}
+    {% if og_noindex %}<meta name="robots" content="noindex" />{% endif %}
     <meta name="description" content="{{ descripcion }}" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="UniVoz" />
     <meta property="og:locale" content="es_DO" />
-    <meta property="og:title" content="UniVoz · Lo que se habla en el campus" />
+    <meta property="og:title" content="{{ og_titulo|default:'UniVoz · Lo que se habla en el campus' }}" />
     <meta property="og:description" content="{{ descripcion }}" />
     <meta property="og:url" content="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}" />
+    {% if og_imagen %}
+    <meta property="og:image" content="{{ og_imagen }}" />
+    <meta property="og:image:alt" content="{{ og_titulo }}" />
+    {% else %}
     <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'img/compartir.jpg' %}" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="UniVoz, lo que se habla en el campus" />
+    {% endif %}
     <meta name="twitter:card" content="summary_large_image" />
     {% endwith %}
     {% block head_extra %}{% endblock %}
@@ -95,6 +101,10 @@
       };
     </script>
     <script src="{% static 'js/vivo.js' %}"></script>
+    {% else %}
+    {# Sin cuenta (enlace compartido de un hilo o un carnet): likes y comentarios en vivo también; /vivo/ es público #}
+    <script>window.UNIVOZ = { usuarioId: 0, vivoUrl: "{% url 'vivo' %}" };</script>
+    <script src="{% static 'js/vivo.js' %}"></script>
     {% endif %}
   </head>
   <body class="{% block body_class %}{% endblock %}">
@@ -153,6 +163,8 @@
     <script defer src="{% static 'js/llamadas.js' %}"></script>
     <script defer src="{% static 'js/menciones.js' %}"></script>
     <script defer src="{% static 'js/enviar.js' %}"></script>
+    {% else %}
+    <script defer src="{% static 'js/publico.js' %}"></script>
     {% endif %}
   </body>
 </html>

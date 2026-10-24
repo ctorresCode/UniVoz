@@ -1,0 +1,47 @@
+{% load univoz %}
+{# Para quien abre un enlace compartido sin tener cuenta (foro/app_base.html): barra de arriba, invitación de abajo y la ventana «Únete» que abre static/js/publico.js al intentar dar like, comentar, votar o seguir. #}
+{% url 'registro' as url_registro %}{% url 'login' as url_login %}
+{% with volver=request.get_full_path|urlencode %}
+<header class="sticky top-0 z-40 border-b-2 border-tinta bg-papel/95 backdrop-blur">
+    <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+        <a href="/" aria-label="UniVoz, inicio">{% include 'foro/partials/logo.html' %}</a>
+        <nav class="flex items-center gap-2" aria-label="Cuenta">
+            <button type="button" onclick="cambiarTema(document.documentElement.dataset.tema === 'oscuro' ? 'claro' : 'oscuro')"
+                    class="uv-btn-icono hidden h-9 w-9 min-[400px]:grid" aria-label="Cambiar entre tema claro y oscuro" title="Tema claro / oscuro">
+                <span class="uv-solo-claro">{% icono 'luna' 'h-4 w-4' %}</span>
+                <span class="uv-solo-oscuro">{% icono 'sol' 'h-4 w-4' %}</span>
+            </button>
+            <a href="{{ url_login }}?next={{ volver }}" class="uv-btn uv-btn-sm">Entrar</a>
+            <a href="{{ url_registro }}?next={{ volver }}" class="uv-btn uv-btn-sm uv-btn-azul">Únete gratis</a>
+        </nav>
+    </div>
+</header>
+
+<aside class="fixed inset-x-3 bottom-3 z-40 sm:inset-x-auto sm:left-1/2 sm:w-[560px] sm:-translate-x-1/2" aria-label="Únete a UniVoz">
+    <div class="uv-card flex items-center gap-3 p-3 pl-4">
+        <span class="uv-icono-sticker uv-icono-sticker-sm hidden flex-shrink-0 bg-sol sm:grid">{% icono 'mensaje' %}</span>
+        <p class="min-w-0 flex-1 text-sm font-extrabold leading-snug">Esto se está hablando en UniVoz.
+            <span class="font-semibold text-tinta-suave">Únete gratis para comentar, dar like y chatear.</span></p>
+        <a href="{{ url_registro }}?next={{ volver }}" class="uv-btn uv-btn-azul uv-btn-sm flex-shrink-0">Crear cuenta</a>
+    </div>
+</aside>
+
+<dialog id="dialogo-unete" class="uv-dialogo uv-card m-auto w-[min(400px,calc(100vw-32px))] p-0" aria-labelledby="dialogo-unete-titulo">
+    <div class="flex items-center justify-between gap-3 border-b-2 border-tinta bg-sol px-5 py-4">
+        <div class="flex min-w-0 items-center gap-3">
+            <span class="uv-icono-sticker uv-icono-sticker-sm bg-superficie">{% icono 'usuario_mas' %}</span>
+            <h2 id="dialogo-unete-titulo" tabindex="-1" autofocus class="uv-titulo truncate text-xl outline-none">Únete a UniVoz</h2>
+        </div>
+        <button type="button" data-cerrar-dialogo class="uv-btn-icono h-9 w-9 flex-shrink-0" aria-label="Cerrar">
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+    </div>
+    <div class="p-5">
+        <p class="font-semibold text-tinta-suave">Para dar like, comentar, votar y seguir a la gente necesitas una cuenta. Es gratis, toma menos de un minuto y no pedimos cédula ni carnet.</p>
+        <div class="mt-5 flex flex-col gap-2.5">
+            <a href="{{ url_registro }}?next={{ volver }}" class="uv-btn uv-btn-azul py-3 text-base">Crear mi cuenta</a>
+            <a href="{{ url_login }}?next={{ volver }}" class="uv-btn py-3 text-base">Ya tengo cuenta</a>
+        </div>
+    </div>
+</dialog>
+{% endwith %}

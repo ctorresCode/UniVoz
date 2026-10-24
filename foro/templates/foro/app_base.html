@@ -1,17 +1,23 @@
 {% extends 'base.html' %}
-{# Estructura común de las páginas internas: barra superior, contenido y dock móvil. #}
+{# Estructura común de las páginas internas: barra superior, contenido y dock móvil. Sin cuenta (enlace compartido de un hilo o un carnet): barra pública e invitación a unirse, solo para leer. #}
 
 {% block body_class %}uv-fondo antialiased{% endblock %}
 
 {% block content %}
+    {% if request.user.is_authenticated %}
     {% include 'foro/partials/sidebar.html' %}
+    {% else %}
+    {% include 'foro/partials/barra_publica.html' %}
+    {% endif %}
 
-    <div id="contenido-app" class="mx-auto w-full max-w-6xl px-4 pb-32 pt-5 sm:px-6 md:pb-14 md:pt-8">
+    <div id="contenido-app" class="mx-auto w-full max-w-6xl px-4 pt-5 sm:px-6 md:pt-8 {% if request.user.is_authenticated %}pb-32 md:pb-14{% else %}pb-36{% endif %}">
         {% block app %}{% endblock %}
     </div>
 
+    {% if request.user.is_authenticated %}
     {% block dock %}{% include 'foro/partials/dock.html' %}{% endblock %}
 
     {% include 'foro/partials/dialogo_reporte.html' %}
     {% include 'foro/partials/dialogo_enviar.html' %}
+    {% endif %}
 {% endblock %}

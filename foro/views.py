@@ -6,6 +6,7 @@ from urllib.parse import urlencode
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.views import redirect_to_login
 from django.core.cache import cache
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Exists, F, OuterRef, Q
@@ -13,6 +14,7 @@ from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
+from django.utils.text import Truncator
 from django.views.decorators.http import require_GET, require_POST
 from django.views.generic import CreateView, DeleteView, DetailView, TemplateView, UpdateView
 from django_ratelimit.core import is_ratelimited
@@ -311,12 +313,36 @@ def tanda_de_respuestas(respuestas, antes=None):
     return {'respuestas': tanda, 'anteriores': anteriores, 'cursor': tanda[0].id if tanda else ''}
 
 
-class detalleHilo(LoginRequiredMixin, DetailView):
+def vista_previa_hilo(request, hilo):
+    """Lo que enseñan WhatsApp, Instagram, X… al compartir el enlace del hilo (etiquetas og: de base.html)."""
+    if hilo.anonimo:  # ni nombre ni foto del autor, como dentro de la app
+        quien = 'Anónimo' + (f' de {hilo.universidad.nombre}' if hilo.universidad else '')
+    else:
+        quien = hilo.autor.username
+    imagenes = hilo.imagenes_lista
+    return {
+        'og_titulo': f'{quien} en UniVoz',
+        'og_descripcion': Truncator(' '.join(hilo.contenido.split())).chars(180) or 'Mira esta publicación en UniVoz.',
+        'og_imagen': request.build_absolute_uri(imagenes[0].url) if imagenes else '',
+        'og_noindex': True,  # se ve con el enlace, pero no sale en Google
+    }
+
+
+class detalleHilo(DetailView):
+    """
+    El hilo con sus respuestas. Se puede LEER sin cuenta (quien recibe el enlace por WhatsApp ve el hilo,
+    no la página de entrar); comentar, dar like o votar sí piden cuenta (static/js/publico.js).
+    """
     model = Hilo
     template_name = 'foro/detalle_hilo.html'
     context_object_name = 'hilo'
     slug_field = 'public_id'
     slug_url_kwarg = 'public_id'
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.method != 'GET' and not request.user.is_authenticated:
+            return redirect_to_login(request.get_full_path())
+        return super().dispatch(request, *args, **kwargs)
 
     def get_queryset(self):
         return Hilo.objects.filter(activo=True, autor__isnull=False).con_conteos(self.request.user)
@@ -333,6 +359,7 @@ class detalleHilo(LoginRequiredMixin, DetailView):
         respuestas = self.respuestas_visibles()
         context.update(tanda_de_respuestas(respuestas))
         context['total_respuestas'] = context['anteriores'] + len(context['respuestas'])
+        context.update(vista_previa_hilo(self.request, self.object))
         return context
 
     def respuestas_visibles(self):

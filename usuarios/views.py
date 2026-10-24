@@ -18,6 +18,8 @@ from django.template.loader import render_to_string
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.utils.decorators import method_decorator
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.text import Truncator
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 from django.views.generic import CreateView, DetailView, ListView, TemplateView, UpdateView
@@ -59,6 +61,7 @@ logger = logging.getLogger(__name__)
 RESET_VERIFICACION_SEGUNDOS = 10 * 60  
 CLAVES_SESION_RESET = ('reset_usuario_id', 'reset_esperando', 'reset_verificado_id', 'reset_verificado_en', 'reset_via_codigo')
 SESION_CODIGO_NUEVO = 'codigo_recuperacion_nuevo'  # se muestra una sola vez y se borra de la sesión
+SESION_VOLVER = 'volver_tras_registro'  # a dónde ir al terminar de registrarse (el hilo o perfil que estaba viendo)
 
 @method_decorator(limite_registro, name='post')
 class RegistroUsuarioView(CreateView):
@@ -86,6 +89,9 @@ class RegistroUsuarioView(CreateView):
         # sin este código no podría recuperar la cuenta si olvida la contraseña).
         login(self.request, usuario, backend='django.contrib.auth.backends.ModelBackend')
         self.request.session[SESION_CODIGO_NUEVO] = usuario.generar_codigo_recuperacion()
+        volver = self.request.GET.get('next', '')
+        if volver and url_has_allowed_host_and_scheme(volver, allowed_hosts={self.request.get_host()}, require_https=self.request.is_secure()):
+            self.request.session[SESION_VOLVER] = volver
         return redirect('codigo_recuperacion')
 
 
@@ -110,7 +116,8 @@ def logout_view(request):
     return redirect('login')
 
 
-class PerfilView(LoginRequiredMixin, DetailView):
+class PerfilView(DetailView):
+    """El carnet de alguien. Se puede ver sin cuenta (enlace compartido); seguir o escribir piden cuenta."""
     model = UsuarioForo
     template_name = 'usuarios/perfil.html'
     context_object_name = 'perfil_usuario'
@@ -183,6 +190,15 @@ class PerfilView(LoginRequiredMixin, DetailView):
         context = super().get_context_data(**kwargs)
         context['lo_sigo'] = self.object.lo_sigo
         context['lo_bloquee'] = self.object.lo_bloquee
+        p = self.object
+        partes = ([p.universidad.nombre] if p.universidad else []) + ([' '.join(p.descripcion.split())] if p.descripcion else [])
+        context.update(
+            og_titulo=f'{p.username} en UniVoz',
+            og_descripcion=Truncator(' · '.join(partes)).chars(180)
+            or f'Mira lo que publica {p.username} en UniVoz, la red social universitaria de los dominicanos.',
+            og_imagen=self.request.build_absolute_uri(p.avatar.url) if p.avatar else '',
+            og_noindex=True,
+        )
         if self.object.lo_bloquee:
             context['hilos_usuario'] = []
             return context
@@ -990,7 +1006,8 @@ def codigo_recuperacion(request):
     codigo = request.session.pop(SESION_CODIGO_NUEVO, None)
     if not codigo:
         return redirect('seguridad')
-    return render(request, 'usuarios/codigo_recuperacion.html', {'codigo': codigo})
+    continuar = request.session.pop(SESION_VOLVER, None) or reverse('inicio')
+    return render(request, 'usuarios/codigo_recuperacion.html', {'codigo': codigo, 'continuar': continuar})
 
 
 @login_required

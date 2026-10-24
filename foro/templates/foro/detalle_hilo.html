@@ -65,7 +65,16 @@
         <span>Ojo: tu publicación es anónima, pero los comentarios que escribas aquí sí llevan tu nombre.</span>
     </p>
     {% endif %}
+    {% if request.user.is_authenticated %}
     {% include 'foro/partials/form_respuesta.html' with form_id="form-respuesta-hilo" textarea_id="textarea-respuesta-hilo" placeholder="Suma tu voz a la conversación…" %}
+    {% else %}
+    {# Sin cuenta (enlace compartido): en vez de la caja de comentar, la invitación #}
+    <a href="{% url 'registro' %}?next={{ request.get_full_path|urlencode }}" class="uv-card mt-6 flex items-center gap-3 p-4 transition-transform hover:-translate-y-0.5">
+        <span class="uv-avatar h-10 w-10 flex-shrink-0 bg-sol">{% icono 'mensaje' 'h-5 w-5' %}</span>
+        <span class="min-w-0 flex-1 truncate font-bold text-tinta-suave">Suma tu voz…</span>
+        <span class="uv-btn uv-btn-azul uv-btn-sm flex-shrink-0">Únete para comentar</span>
+    </a>
+    {% endif %}
 
     <h2 class="uv-titulo mb-4 mt-9 text-xl">Respuestas</h2>
     <div id="lista-respuestas" class="flex flex-col gap-4">

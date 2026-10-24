@@ -3,7 +3,7 @@
 {% block title %} Crear cuenta · UniVoz {% endblock %}
 
 {% block enlace_cabecera %}
-    <a href="{% url 'login' %}" hx-boost="false" class="uv-btn uv-btn-sm">Iniciar sesión</a>
+    <a href="{% url 'login' %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}" hx-boost="false" class="uv-btn uv-btn-sm">Iniciar sesión</a>
 {% endblock %}
 
 {% block formulario %}
@@ -106,7 +106,7 @@
 
     <p class="mt-7 border-t-2 border-dashed border-tinta/20 pt-5 text-center text-sm font-semibold text-tinta-suave">
         ¿Ya tienes una cuenta?
-        <a href="{% url 'login' %}" hx-boost="false" class="font-extrabold text-azul hover:underline">Inicia sesión</a>
+        <a href="{% url 'login' %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}" hx-boost="false" class="font-extrabold text-azul hover:underline">Inicia sesión</a>
     </p>
 </div>
 
