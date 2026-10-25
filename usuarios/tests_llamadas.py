@@ -335,3 +335,24 @@ class PushTest(TestCase):
                 push.avisar(ana, 'Hola', 'cuerpo', '/x', clave_antispam='c:1', etiqueta='llamada:9', extra={'insistente': True}, ttl=40)
         _, (suscripciones, datos, ttl) = hilo.call_args.kwargs['target'], hilo.call_args.kwargs['args']
         self.assertEqual((datos['etiqueta'], datos['insistente'], ttl), ('llamada:9', True, 40))
+
+    def test_mensajes_seguidos_del_chat_llegan_todos_pero_sin_sonar_otra_vez(self):
+        # 3 notas de voz en un minuto: antes solo avisaba la primera; ahora llegan las 3 y las otras 2
+        # reemplazan el aviso en silencio. Los demás avisos (likes…) siguen siendo uno por minuto.
+        from django.core.cache import cache
+        from foro import push
+        cache.clear()
+        ana = UsuarioForo.objects.create_user('ana', password='x')
+        ana.suscripciones_push.create(endpoint='https://push.example/1', p256dh='k', auth='a')
+        enviados = []
+        with mock.patch('foro.push.activo', return_value=True), mock.patch('foro.push.threading.Thread') as hilo:
+            hilo.side_effect = lambda target, args, daemon: enviados.append(args[1]) or mock.Mock()
+            with self.captureOnCommitCallbacks(execute=True):
+                for n in (1, 2, 3):
+                    push.avisar(ana, 'Mensaje de bob', f'🎤 Nota de voz (0:0{n})', '/m/', clave_antispam='chat:7', repetir_en_silencio=True)
+                for _ in range(3):
+                    push.avisar(ana, 'A bob le gustó', 'tu hilo', '/h/', clave_antispam='like:1')
+        chat = [d for d in enviados if d['etiqueta'] == 'chat:7']
+        self.assertEqual([d['cuerpo'] for d in chat], ['🎤 Nota de voz (0:01)', '🎤 Nota de voz (0:02)', '🎤 Nota de voz (0:03)'])
+        self.assertEqual([d.get('silencioso', False) for d in chat], [False, True, True])  # solo suena la primera
+        self.assertEqual(len([d for d in enviados if d['etiqueta'] == 'like:1']), 1)

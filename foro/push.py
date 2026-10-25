@@ -55,17 +55,27 @@ def _enviar(suscripciones, datos, ttl=24 * 3600):
         SuscripcionPush.objects.filter(endpoint__in=caducadas).delete()
 
 
-def avisar(usuario, titulo, cuerpo, url='/', clave_antispam=None, etiqueta=None, extra=None, ttl=24 * 3600):
+def avisar(usuario, titulo, cuerpo, url='/', clave_antispam=None, etiqueta=None, extra=None, ttl=24 * 3600,
+           repetir_en_silencio=False):
     """Envía un push a todos los dispositivos de `usuario` (en segundo plano, al confirmar).
 
+    `clave_antispam`: como mucho un aviso por minuto con esa clave; los demás no se mandan…
+    `repetir_en_silencio`: …salvo en los chats: ahí cada mensaje manda su aviso, pero los que llegan dentro
+    del minuto reemplazan al anterior SIN sonar ni vibrar (antes no llegaban: de 3 notas de voz seguidas
+    solo te enterabas de la primera).
     `etiqueta`: un aviso nuevo con la misma etiqueta reemplaza al anterior (p. ej. «Llamada perdida»
     sustituye a «te está llamando»). `extra` va tal cual al service worker (botones, vibración…).
     `ttl`: si el teléfono no lo recibe en ese tiempo, el servicio push lo descarta."""
     if not activo() or usuario is None:
         return
+    silencioso = False
     if clave_antispam and not cache.add(f'push:{usuario.pk}:{clave_antispam}', 1, ESPERA_ENTRE_AVISOS):
-        return
+        if not repetir_en_silencio:
+            return
+        silencioso = True
     datos = {'titulo': titulo[:80], 'cuerpo': (cuerpo or '')[:140], 'url': url, 'etiqueta': etiqueta or clave_antispam or url, **(extra or {})}
+    if silencioso:
+        datos['silencioso'] = True
 
     def lanzar():
         suscripciones = list(usuario.suscripciones_push.values('endpoint', 'p256dh', 'auth'))

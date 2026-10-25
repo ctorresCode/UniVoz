@@ -85,7 +85,8 @@ def notificar_mensaje(grupo, remitente, texto):
     for integrante in Integrante.objects.filter(grupo=grupo, silenciado=False).exclude(usuario=remitente).select_related('usuario'):
         if integrante.usuario_id in bloqueos:
             continue
-        avisar(integrante.usuario, f'{remitente.username} en {grupo.nombre}', texto, url, clave_antispam=f'grupo:{grupo.pk}')
+        avisar(integrante.usuario, f'{remitente.username} en {grupo.nombre}', texto, url, clave_antispam=f'grupo:{grupo.pk}',
+               repetir_en_silencio=True)
 
 
 def asegurar_admin(grupo):

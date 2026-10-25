@@ -600,7 +600,7 @@ def enviar_hilo(request, public_id):
         avisar(
             amigo, f'Mensaje de {request.user.username}', contenido or '🔗 Te envió una publicación',
             reverse('chat_usuario', kwargs={'username': request.user.username}),
-            clave_antispam=f'chat:{request.user.pk}',
+            clave_antispam=f'chat:{request.user.pk}', repetir_en_silencio=True,
         )
     if len(amigos) == 1:
         texto = f'Enviado a {amigos[0].username}.'
@@ -739,7 +739,8 @@ class ChatView(LoginRequiredMixin, TemplateView):
         url_chat = reverse('chat_usuario', kwargs={'username': request.user.username})
 
         def notificar(texto):
-            avisar(otro_usuario, f'Mensaje de {request.user.username}', texto, url_chat, clave_antispam=f'chat:{request.user.pk}')
+            avisar(otro_usuario, f'Mensaje de {request.user.username}', texto, url_chat, clave_antispam=f'chat:{request.user.pk}',
+                   repetir_en_silencio=True)
 
         respuesta = enviar_mensaje(request, conversacion, {'destinatario': otro_usuario}, notificar)
         if respuesta is not None:

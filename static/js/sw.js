@@ -84,6 +84,9 @@ self.addEventListener('push', (event) => {
         renotify: Boolean(etiqueta),
         data: { url: datos.url || '/', llamada: datos.llamada || null },
       };
+      // Otro mensaje del mismo chat dentro del minuto (foro/push.py repetir_en_silencio): cambia el aviso
+      // por el último mensaje sin volver a sonar ni vibrar
+      if (datos.silencioso) { opciones.silent = true; opciones.renotify = false; }
       if (datos.acciones) opciones.actions = datos.acciones.slice(0, 2);
       if (datos.insistente) opciones.requireInteraction = true;
       if (datos.vibrar && !aLaVista) opciones.vibrate = datos.vibrar;
