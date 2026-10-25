@@ -104,23 +104,35 @@
     if (!socketAbierto || Date.now() - ultimaConsulta >= INTERVALO_CON_SOCKET) consultar();
   }, intervalo);
   document.addEventListener('visibilitychange', function () {
-    clearTimeout(cierreOculto);
-    if (document.hidden) { cierreOculto = setTimeout(cerrarSiOculto, OCULTO_ANTES_DE_CERRAR); return; }
+    if (document.hidden) { cerrarSiOculto(); return; }
     consultar();
     conectar();
     enviar({ t: 'latido' });
   });
-  // En el celular, con UniVoz oculta un rato (bloqueado, otra app) el teléfono deja de contestar y Heroku
-  // acaba cortando el websocket como «H15 Idle connection» (lo cuenta como error crítico). Se cierra antes,
-  // limpiamente; al volver se reconecta y se pone al día. Las llamadas que entran llegan por push. Durante
-  // una llamada se mantiene. En la computadora no: una pestaña de fondo debe seguir sonando si te llaman.
-  const OCULTO_ANTES_DE_CERRAR = 30000;
-  let cierreOculto = null;
-  function cerrarSiOculto() {
-    const movil = window.matchMedia && matchMedia('(pointer: coarse)').matches;
-    if (!movil || !document.hidden || !socket || (window.UNIVOZ.enLlamada && UNIVOZ.enLlamada())) return;
-    try { socket.close(1000); } catch (_) {}
+  // Un teléfono dormido (o una pestaña que el navegador congela) deja de contestar y Heroku acaba cortando
+  // el websocket como «H15 Idle connection» (lo cuenta como error crítico). Se cierra antes, limpiamente:
+  //  * celular: en cuanto UniVoz pasa a segundo plano (esperar no sirve: Android congela la página casi
+  //    al instante y ningún temporizador llega a ejecutarse). Las llamadas que entran llegan por push.
+  //  * computadora: solo cuando el navegador congela la pestaña («freeze»); una pestaña de fondo normal
+  //    sigue conectada para que suene si te llaman. Al volver («resume») se reconecta.
+  // Durante una llamada nunca se cierra. Al volver a UniVoz se reconecta y se pone al día.
+  function cerrarAhora() {
+    if (!socket || (window.UNIVOZ.enLlamada && UNIVOZ.enLlamada())) return;
+    // Se olvida ya (sin esperar a su «onclose», que tras una pestaña congelada llega tarde): así, al volver,
+    // conectar() abre una nueva en el acto. Cerrada a propósito: no se intenta reconectar sola.
+    const viejo = socket;
+    socket = null; socketAbierto = false;
+    viejo.onclose = null;
+    try { viejo.close(1000); } catch (_) {}
   }
+  function cerrarSiOculto() {
+    if (window.matchMedia && matchMedia('(pointer: coarse)').matches) cerrarAhora();
+  }
+  document.addEventListener('freeze', cerrarAhora);
+  document.addEventListener('resume', function () {
+    const movil = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+    if (!document.hidden) { consultar(); conectar(); } else if (!movil) conectar();  // pestaña de fondo en la PC: que suene si te llaman
+  });
   document.addEventListener('DOMContentLoaded', function () { consultar(); conectar(); });
   window.UNIVOZ.modoPrivado = function () { return socketAbierto ? 'websocket' : 'consultas'; };
   window.UNIVOZ.enviarPrivado = enviar;  // p. ej. «escribiendo…» desde el chat

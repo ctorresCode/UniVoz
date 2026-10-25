@@ -88,22 +88,26 @@ window.getVivo = function () {
     temporizador = setInterval(function () {
       if (!socketAbierto || Date.now() - ultimaConsulta >= INTERVALO_CON_SOCKET) consultar();
     }, INTERVALO);
-    let cierreOculto = null;
+    // Se cierra limpiamente (si no, Heroku la corta como «H15 Idle connection»): en el celular en cuanto
+    // UniVoz pasa a segundo plano; en la computadora solo si el navegador congela la pestaña. Al volver se
+    // reconecta y pide lo que se perdió (desde). Igual que en estado.js.
+    const cerrarAhora = function () {
+      if (!socket) return;
+      const viejo = socket;  // se olvida ya: al volver, conectar() abre una nueva sin esperar a su «onclose»
+      socket = null; socketAbierto = false;
+      viejo.onclose = null;
+      try { viejo.close(1000); } catch (_) {}
+    };
     document.addEventListener('visibilitychange', function () {
-      clearTimeout(cierreOculto);
       if (document.hidden) {
-        // En el celular, oculta un rato: se cierra limpiamente (si no, Heroku la corta como «H15 Idle
-        // connection»). Al volver se reconecta y pide lo que se perdió (desde). Igual que en estado.js.
-        cierreOculto = setTimeout(function () {
-          if (document.hidden && socket && window.matchMedia && matchMedia('(pointer: coarse)').matches) {
-            try { socket.close(1000); } catch (_) {}
-          }
-        }, 30000);
+        if (window.matchMedia && matchMedia('(pointer: coarse)').matches) cerrarAhora();
         return;
       }
       consultar();
       conectar();  // el celular pudo cerrar la conexión mientras estaba en segundo plano
     });
+    document.addEventListener('freeze', cerrarAhora);
+    document.addEventListener('resume', function () { if (!document.hidden) { consultar(); conectar(); } });
   }
 
   // Encuestas en vivo: cuando alguien vota, se vuelve a pedir esa encuesta (con el voto de quien mira).
