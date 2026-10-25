@@ -356,6 +356,12 @@ class Mensaje(models.Model):
     # Sticker: uno de "Mis stickers" (sticker) o del paquete de UniVoz (sticker_univoz = su clave).
     sticker = models.ForeignKey('Sticker', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
     sticker_univoz = models.CharField(max_length=40, blank=True, default='')
+    # Nota de voz (usuarios/audios.py): el audio va al almacén privado, como las fotos del chat. La duración
+    # (segundos) y la onda (48 alturas del 1 al 9, calculadas en el teléfono al grabar) se guardan aparte
+    # para pintar la burbuja sin descargar el audio.
+    audio = models.FileField(upload_to='chat_audios/', storage=almacen_chat, blank=True, null=True)
+    audio_duracion = models.PositiveSmallIntegerField(null=True, blank=True)
+    audio_onda = models.CharField(max_length=64, blank=True, default='')
     # Publicación enviada por el chat (botón «Enviar» de un hilo). comparte_hilo queda en True aunque el
     # hilo se borre después (hilo_compartido pasa a None): así el chat dice «ya no está disponible».
     hilo_compartido = models.ForeignKey('foro.Hilo', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
@@ -388,6 +394,17 @@ class Mensaje(models.Model):
         return [img for img in (self.imagen, self.imagen2, self.imagen3, self.imagen4) if img]
 
     @property
+    def duracion_audio(self):
+        """«0:12» o «2:05»."""
+        s = self.audio_duracion or 0
+        return f'{s // 60}:{s % 60:02d}'
+
+    @property
+    def alturas_onda(self):
+        """Alturas de las rayitas de la onda, en % (de 18 a 100)."""
+        return [18 + (int(c) - 1) * 82 // 8 for c in self.audio_onda if c.isdigit() and c != '0']
+
+    @property
     def es_sticker(self):
         return bool(self.sticker_id or self.sticker_univoz)
 
@@ -415,6 +432,8 @@ class Mensaje(models.Model):
             return 'Publicación compartida'
         if self.llamada_id:
             return 'Llamada de voz'
+        if self.audio:
+            return f'Nota de voz ({self.duracion_audio})'
         return 'Foto' if self.imagen else ''
 
 

@@ -55,6 +55,7 @@ from usuarios.bloqueos import bloquear, desbloquear, hay_bloqueo, ids_bloqueo
 from usuarios.models import MINUTOS_PARA_EDITAR, Mensaje, PersonaDescartada, Sticker, Universidad, UsuarioForo
 from usuarios import presencia, sugeridos
 from usuarios.stickers import CLAVES_UNIVOZ, MAX_STICKERS, PAQUETE_UNIVOZ, procesar_sticker
+from usuarios.audios import validar_nota_voz
 
 logger = logging.getLogger(__name__)
 
@@ -748,7 +749,7 @@ class ChatView(LoginRequiredMixin, TemplateView):
 
 def enviar_mensaje(request, conversacion, destino, notificar):
     """
-    Guarda un mensaje (texto, hasta 4 fotos, sticker y/o respuesta a otro) en un chat de dos o en un
+    Guarda un mensaje (texto, hasta 4 fotos, sticker, nota de voz y/o respuesta a otro) en un chat de dos o en un
     grupo (usuarios/grupos.py). `conversacion`: los mensajes de esa conversación (para validar a cuál
     se responde); `destino`: {'destinatario': u} o {'grupo': g}; `notificar(texto)`: el aviso push.
     Devuelve el JsonResponse para fetch/htmx, o None si fue un envío normal de formulario.
@@ -780,6 +781,27 @@ def enviar_mensaje(request, conversacion, destino, notificar):
             sticker=sticker, sticker_univoz='' if sticker else sticker_univoz, **destino,
         )
         notificar('🖼️ Sticker')
+        return JsonResponse({'status': 'success'})
+
+    nota = request.FILES.get('audio')
+    if nota:
+        # Nota de voz (static/js/notas_voz.js): va sola, sin texto ni fotos
+        if is_ratelimited(request, group='chat_audios', key='user', rate='20/m', method='POST', increment=True):
+            return JsonResponse({'error': 'Estás enviando notas de voz muy rápido. Espera un momento.'}, status=429)
+        audio, segundos, onda = validar_nota_voz(nota, request.POST.get('audio_duracion'), request.POST.get('audio_onda'))
+        if audio is None:
+            return JsonResponse({'error': onda}, status=400)
+        nuevo_mensaje = Mensaje(remitente=request.user, mensaje_respondido=mensaje_padre, audio_duracion=segundos,
+                                audio_onda=onda, **destino)
+        try:
+            nuevo_mensaje.audio.save(audio.name, audio, save=False)
+            nuevo_mensaje.save()
+        except Exception:
+            logger.exception('Error enviando nota de voz (usuario %s)', request.user.id)
+            if nuevo_mensaje.audio:
+                nuevo_mensaje.audio.delete(save=False)
+            return JsonResponse({'error': 'No se pudo enviar la nota de voz. Intenta de nuevo.'}, status=500)
+        notificar(f'🎤 Nota de voz ({nuevo_mensaje.duracion_audio})')
         return JsonResponse({'status': 'success'})
 
     archivos_subidos = request.FILES.getlist('imagen')
@@ -1130,6 +1152,7 @@ def denunciar_usuario(request, username):
             return JsonResponse({'error': 'No se pudo procesar una de las fotos. Prueba con otra.'}, status=400)
     # Desde un grupo: se adjuntan los últimos mensajes del grupo (si los dos son integrantes)
     copia = None
+    sus_mensajes = Mensaje.objects.filter(remitente=otro, destinatario=request.user)  # de aquí, sus notas de voz
     grupo_id = a_int(request.GET.get('grupo'))
     if grupo_id:
         from usuarios.grupos import copia_de_grupo
@@ -1137,8 +1160,9 @@ def denunciar_usuario(request, username):
         mia = Integrante.objects.filter(grupo_id=grupo_id, usuario=request.user).select_related('grupo').first()
         if mia and Integrante.objects.filter(grupo_id=grupo_id, usuario=otro).exists():
             copia = f'[Grupo «{mia.grupo.nombre}»]\n' + copia_de_grupo(mia.grupo, desde=mia.desde)
+            sus_mensajes = Mensaje.objects.filter(remitente=otro, grupo_id=grupo_id, id__gt=mia.desde)
     try:
-        crear_denuncia(request, otro, pruebas, copia=copia)
+        crear_denuncia(request, otro, pruebas, copia=copia, sus_mensajes=sus_mensajes)
     except Exception:
         logger.exception('No se pudo guardar la denuncia (usuario %s)', request.user.id)
         return JsonResponse({'error': 'No se pudo enviar la denuncia. Intenta de nuevo.'}, status=500)
@@ -1218,12 +1242,13 @@ def guardar_sticker(request, mensaje_id):
 @login_required
 @require_POST
 def eliminar_mensaje(request, mensaje_id):
-    """Elimina para todos un mensaje propio: se borran texto, fotos (también del almacenamiento) y sticker."""
+    """Elimina para todos un mensaje propio: se borran texto, fotos, nota de voz (también del almacenamiento) y sticker."""
     mensaje = get_object_or_404(Mensaje, pk=mensaje_id, remitente=request.user, es_aviso=False)
     if not mensaje.eliminado:
         mensaje.eliminado = True
         mensaje.contenido = None
         mensaje.imagen = mensaje.imagen2 = mensaje.imagen3 = mensaje.imagen4 = None
+        mensaje.audio, mensaje.audio_duracion, mensaje.audio_onda = None, None, ''
         mensaje.sticker = None
         mensaje.sticker_univoz = ''
         mensaje.save()

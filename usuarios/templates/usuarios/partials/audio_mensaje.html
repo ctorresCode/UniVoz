@@ -1,0 +1,20 @@
+{# Nota de voz dentro de la burbuja (static/js/notas_voz.js la reproduce). propio: burbuja azul de quien la mandó. #}
+{% if msj.audio %}
+<div data-nota-voz data-src="{{ msj.audio.url }}" data-duracion="{{ msj.audio_duracion }}"
+     class="uv-nota-voz{% if propio %} uv-nota-voz-propia{% endif %} flex w-[min(270px,64vw)] items-center gap-2.5 px-0.5 pb-0.5 pt-1">
+    <button type="button" data-nv-play aria-label="Reproducir nota de voz ({{ msj.duracion_audio }})"
+            class="grid h-10 w-10 flex-shrink-0 place-items-center rounded-full border-2 transition active:scale-95 {% if propio %}border-white bg-white text-azul{% else %}border-tinta bg-azul text-white{% endif %}">
+        <svg data-nv-icono-play class="ml-0.5 h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.8v14.4c0 .8.9 1.3 1.6.8l11-7.2a1 1 0 000-1.6l-11-7.2C7.9 3.5 7 4 7 4.8z"/></svg>
+        <svg data-nv-icono-pausa class="hidden h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4.5" width="4" height="15" rx="1.2"/><rect x="14" y="4.5" width="4" height="15" rx="1.2"/></svg>
+    </button>
+    <div class="min-w-0 flex-1">
+        <div data-nv-onda role="slider" tabindex="0" aria-label="Posición en la nota de voz" aria-valuemin="0" aria-valuemax="{{ msj.audio_duracion }}" aria-valuenow="0"
+             class="flex h-8 cursor-pointer items-center gap-[1.5px] overflow-hidden">
+            {% for altura in msj.alturas_onda %}<span class="uv-nv-barra" style="height: {{ altura }}%"></span>{% endfor %}
+        </div>
+        <span data-nv-tiempo class="block text-[11px] font-bold tabular-nums {% if propio %}text-white/85{% else %}text-tinta-suave{% endif %}">{{ msj.duracion_audio }}</span>
+    </div>
+    <button type="button" data-nv-velocidad aria-label="Velocidad de reproducción"
+            class="flex-shrink-0 rounded-full border-2 px-1.5 py-0.5 text-[11px] font-extrabold tabular-nums {% if propio %}border-white/70 text-white{% else %}border-tinta/40 text-tinta{% endif %}">1x</button>
+</div>
+{% endif %}

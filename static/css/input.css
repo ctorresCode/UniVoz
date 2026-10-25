@@ -503,6 +503,22 @@ html[data-tema="oscuro"] {
   #llamada:not(.uv-ll-grande) > .uv-card.uv-ll-cambia { animation: uv-ll-crece .18s ease-out; }
 }
 
+/* Con un chat abierto la página no se desplaza (solo los mensajes): la tarjeta «Activa las notificaciones»
+   empujaba la caja de escribir fuera de la pantalla en el celular. Ahí no sale (sí en la lista de chats). */
+body.uv-chat-abierto [data-pwa-push-aviso] { display: none !important; }
+
+/* Notas de voz del chat (usuarios/templates/usuarios/partials/audio_mensaje.html, static/js/notas_voz.js) */
+.uv-nota-voz { --nv-oida: var(--color-azul); }
+.uv-nota-voz-propia { --nv-oida: var(--color-sol); }
+.uv-nv-barra { flex: 1 1 0; min-width: 1.5px; max-width: 4px; border-radius: 9999px; background: currentColor; opacity: .35; transition: opacity .15s, background-color .15s; }
+.uv-nv-barra.oida { background: var(--nv-oida); opacity: 1; }
+#chat-form.uv-grabando #chat-fila > :not(#chat-grabando):not(#chat-mic) { display: none; }
+#chat-form.uv-grabando #chat-grabando { display: flex; }
+#chat-form.uv-grabando #chat-mic { transform: scale(1.35); background: var(--color-coral); }
+#chat-mic { transition: transform .15s; }
+@keyframes uv-parpadeo-rojo { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: no-preference) { .uv-punto-grabando { animation: uv-parpadeo-rojo 1.1s ease-in-out infinite; } }
+
 /* Modo marco (static/js/llamadas.js): durante una llamada, las demás páginas de UniVoz se abren en
    #uv-marco a pantalla completa; la página de debajo (la que lleva la llamada) queda oculta pero viva.
    Se siguen viendo la ventanita de la llamada y los avisos. */

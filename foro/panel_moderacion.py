@@ -85,9 +85,18 @@ def _imagenes(reporte):
 def _pruebas(reportes):
     """Fotos de prueba que adjuntaron quienes denunciaron (bucket privado: enlaces firmados)."""
     try:
-        return [p.imagen.url for r in reportes for p in r.pruebas.all()]
+        return [p.imagen.url for r in reportes for p in r.pruebas.all() if p.imagen]
     except Exception:
         logger.exception('No se pudieron leer las pruebas del caso')
+        return []
+
+
+def _audios(reportes):
+    """Copias de las notas de voz de la persona denunciada (se guardan al denunciar)."""
+    try:
+        return [p.audio.url for r in reportes for p in r.pruebas.all() if p.audio]
+    except Exception:
+        logger.exception('No se pudieron leer las notas de voz del caso')
         return []
 
 
@@ -147,6 +156,7 @@ def casos_pendientes():
             'detalles': list(dict.fromkeys(r.detalle for r in grupo if r.detalle))[:5],
             'imagenes': _imagenes(ultimo),
             'pruebas': _pruebas(grupo),
+            'audios': _audios(grupo),
             'enlace': _enlace(ultimo),
             'oculto': _oculto(ultimo),
             'se_puede_ocultar': bool(ultimo.hilo or ultimo.respuesta) and not _oculto(ultimo),

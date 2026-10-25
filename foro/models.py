@@ -430,11 +430,15 @@ class Reporte(models.Model):
 
 class PruebaReporte(models.Model):
     """
-    Foto que adjunta quien denuncia a alguien desde el chat (capturas de acoso, amenazas…). Va al
-    bucket PRIVADO: solo la ve el equipo de moderación, con enlaces firmados que caducan.
+    Foto que adjunta quien denuncia a alguien desde el chat (capturas de acoso, amenazas…), o copia de
+    una nota de voz de la persona denunciada (se copia al denunciar: así la prueba sigue aunque ella la
+    borre). Va al bucket PRIVADO: solo la ve el equipo de moderación, con enlaces firmados que caducan.
     """
     reporte = models.ForeignKey(Reporte, on_delete=models.CASCADE, related_name='pruebas')
-    imagen = models.ImageField(upload_to='pruebas_reportes/', storage=almacen_chat)
+    imagen = models.ImageField(upload_to='pruebas_reportes/', storage=almacen_chat, blank=True, null=True)
+    audio = models.FileField(upload_to='pruebas_reportes/', storage=almacen_chat, blank=True, null=True)
+    # De qué mensaje es la copia de la nota de voz (para no copiarla dos veces si se vuelve a denunciar)
+    mensaje_origen = models.PositiveIntegerField(null=True, blank=True)
     fecha = models.DateTimeField(auto_now_add=True)
 
     class Meta:

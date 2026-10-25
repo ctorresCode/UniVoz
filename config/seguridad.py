@@ -37,6 +37,8 @@ def _politica():
         imagenes.append(f'https://{dominio_media}')
     if getattr(settings, 'R2_PRIVADO_BUCKET', '') and getattr(settings, 'AWS_S3_ENDPOINT_URL', ''):
         imagenes.append(settings.AWS_S3_ENDPOINT_URL)  # fotos del chat (enlaces firmados)
+    # Notas de voz del chat y sus copias en las denuncias: del mismo almacén privado que las fotos
+    audio = ["'self'", 'blob:'] + [o for o in imagenes if o.startswith('https://')]
     # Websockets (/ws/...): 'self' ya los cubre en Chrome y Firefox, pero algunas versiones de Safari
     # exigen nombrar wss:// explícitamente.
     conexiones = ["'self'"]
@@ -59,6 +61,7 @@ def _politica():
         'frame-src': marcos,
         'style-src': ["'self'", "'unsafe-inline'"],
         'img-src': imagenes,
+        'media-src': audio,
         'font-src': ["'self'"],
         'connect-src': conexiones,
         'worker-src': ["'self'"],

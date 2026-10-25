@@ -776,6 +776,7 @@
   let marco = null, tituloAntesDelMarco = null;
   const enLlamada = function () { return !!(actual && actual.id); };
   window.UNIVOZ.enLlamada = enLlamada;  // estado.js: reconectar enseguida si el servidor se reinicia
+  window.UNIVOZ.ayudaMicrofono = ayudaMicrofono;  // notas_voz.js: los mismos pasos según el teléfono
 
   // Volvió la conexión (p. ej. tras un reinicio del servidor): «sigo en la llamada» sin esperar al próximo latido
   document.addEventListener('univoz:conectado', function () {

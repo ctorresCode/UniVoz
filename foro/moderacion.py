@@ -56,13 +56,15 @@ def copia_de_conversacion(usuario, otro):
     return '\n'.join(lineas)
 
 
-def crear_denuncia(request, reportado, pruebas, copia=None):
+def crear_denuncia(request, reportado, pruebas, copia=None, sus_mensajes=None):
     """
     Denuncia de una persona desde el chat: motivo, texto largo, fotos de prueba (ya validadas) y los
     últimos mensajes de la conversación. Si ya la habías denunciado, se suma a esa denuncia (con su
-    texto nuevo y sus fotos) y vuelve a quedar pendiente.
+    texto nuevo y sus fotos) y vuelve a quedar pendiente. `sus_mensajes`: los que te mandó en esa
+    conversación; de sus últimas notas de voz se guarda una copia para que moderación las escuche.
     """
     from foro.models import PruebaReporte
+    from usuarios.audios import copias_para_denuncia
     motivo, detalle = leer_motivo(request, MAX_DETALLE_DENUNCIA)
     if copia is None:
         copia = copia_de_conversacion(request.user, reportado)
@@ -83,6 +85,10 @@ def crear_denuncia(request, reportado, pruebas, copia=None):
             reporte.save()
         for archivo in pruebas:
             PruebaReporte.objects.create(reporte=reporte, imagen=archivo)
+        if sus_mensajes is not None:
+            ya = set(reporte.pruebas.exclude(mensaje_origen=None).values_list('mensaje_origen', flat=True))
+            for mensaje_id, audio in copias_para_denuncia(sus_mensajes, ya_copiados=ya):
+                PruebaReporte.objects.create(reporte=reporte, audio=audio, mensaje_origen=mensaje_id)
     avisar_reporte_grave(reporte)
     transaction.on_commit(_avisar_panel)
     return reporte

@@ -187,7 +187,7 @@
                 </div>
             </div>
 
-            <form id="chat-form" data-hx-disable="true" {% if not puede_escribir %}hidden {% endif %}method="post" action="{% if grupo_activo %}{% url 'chat_grupo' grupo_activo.pk %}{% else %}{% url 'chat_usuario' chat_activo.username %}{% endif %}" enctype="multipart/form-data" class="z-10 border-t-2 border-tinta bg-superficie p-3">
+            <form id="chat-form" data-hx-disable="true" {% if not puede_escribir %}hidden {% endif %}data-max-segundos-voz="180" method="post" action="{% if grupo_activo %}{% url 'chat_grupo' grupo_activo.pk %}{% else %}{% url 'chat_usuario' chat_activo.username %}{% endif %}" enctype="multipart/form-data" class="z-10 border-t-2 border-tinta bg-superficie p-3">
                 {% csrf_token %}
                 <input type="hidden" name="mensaje_respondido_id" id="reply-id-input" value="">
 
@@ -218,7 +218,14 @@
                     <div id="chat-preview" class="hidden px-1 pb-1 pt-2">
                         <div id="chat-preview-list" class="flex flex-wrap items-center gap-3"></div>
                     </div>
-                    <div class="flex items-center gap-2 py-0.5">
+                    <div id="chat-fila" class="flex items-center gap-2 py-0.5">
+                        {# Grabando una nota de voz (static/js/notas_voz.js): ocupa la fila, menos el micrófono #}
+                        <div id="chat-grabando" class="hidden min-w-0 flex-1 items-center gap-3 py-1.5 pl-1" aria-live="polite">
+                            <span class="uv-punto-grabando h-3 w-3 flex-shrink-0 rounded-full bg-coral" aria-hidden="true"></span>
+                            <span data-grabando-tiempo class="font-mono text-[15px] font-extrabold tabular-nums">0:00</span>
+                            <span data-grabando-aviso class="min-w-0 flex-1 truncate text-center text-sm font-bold text-tinta-suave">‹ Desliza para cancelar</span>
+                            <span class="sr-only">Grabando nota de voz. Suelta para enviarla.</span>
+                        </div>
                         <label id="chat-clip-label" class="flex-shrink-0 cursor-pointer rounded-xl p-2 text-tinta-suave transition-colors hover:bg-superficie hover:text-tinta" title="Adjuntar imágenes">
                             <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                             <input type="file" id="chat-file" name="imagen" accept="image/*" multiple class="hidden">
@@ -230,8 +237,13 @@
                         <label for="chat-input" class="sr-only">Mensaje</label>
                         <input type="text" id="chat-input" name="contenido" maxlength="1000" placeholder="Mensaje…" autocomplete="off" autofocus
                                class="min-w-0 flex-1 border-none bg-transparent text-[15px] font-semibold text-tinta placeholder-tinta/45 outline-none focus:ring-0">
-                        <button type="submit" class="uv-btn uv-btn-azul uv-btn-sm px-3" aria-label="Enviar">
+                        <button type="submit" id="chat-enviar" class="uv-btn uv-btn-azul uv-btn-sm px-3" aria-label="Enviar">
                             <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24"><path d="M3.4 20.4l17.45-7.48a1 1 0 000-1.84L3.4 3.6a.993.993 0 00-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z"/></svg>
+                        </button>
+                        {# Nota de voz: mantener apretado para grabar, soltar para enviar, deslizar a la izquierda para cancelar #}
+                        <button type="button" id="chat-mic" class="uv-btn uv-btn-azul uv-btn-sm hidden touch-none select-none px-3"
+                                aria-label="Nota de voz: mantén apretado para grabar" title="Mantén apretado para grabar una nota de voz">
+                            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>
                         </button>
                     </div>
                 </div>
@@ -265,6 +277,20 @@
 {% endif %}
 
 {% if chat_activo or grupo_activo %}
+{# Ayuda cuando el micrófono no se puede usar para las notas de voz (los pasos dependen del teléfono) #}
+<dialog id="dialogo-microfono" class="uv-dialogo uv-card m-auto w-[min(420px,calc(100vw-32px))] p-0" aria-labelledby="dialogo-microfono-titulo">
+    <div class="flex items-center justify-between gap-3 border-b-2 border-tinta bg-sol-claro px-5 py-4">
+        <h2 id="dialogo-microfono-titulo" class="uv-titulo text-xl" data-mic-titulo>Permite el micrófono</h2>
+        <button type="button" data-cerrar-dialogo class="uv-btn-icono h-9 w-9 flex-shrink-0" aria-label="Cerrar">
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+    </div>
+    <div class="p-5">
+        <p data-mic-texto class="text-sm font-semibold text-tinta-suave"></p>
+        <ol data-mic-pasos class="mt-2 list-decimal space-y-1.5 pl-5 text-sm font-semibold"></ol>
+    </div>
+</dialog>
+<script defer src="{% static 'js/notas_voz.js' %}"></script>
 <script defer src="{% static 'js/editor-fotos.js' %}"></script>
 <script>
     window.prepararRespuesta = function(id, username, content) {
@@ -780,7 +806,7 @@
                     empezarEdicion(fila);
                     break;
                 case 'eliminar':
-                    if (!confirm('¿Eliminar este mensaje para todos?')) return;
+                    if (!confirm(fila.querySelector('[data-nota-voz]') ? '¿Eliminar esta nota de voz para todos?' : '¿Eliminar este mensaje para todos?')) return;
                     try {
                         await postJson(d.eliminar, new FormData());
                         if (editando === d.editar) cancelarEdicion();

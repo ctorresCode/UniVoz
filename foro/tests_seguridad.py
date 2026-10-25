@@ -201,6 +201,17 @@ class CabecerasYLimitesTest(BaseSeguridad):
         self.assertIn('camera=()', r['Permissions-Policy'])
         self.assertEqual(r['X-Frame-Options'], 'SAMEORIGIN')
 
+    def test_las_notas_de_voz_del_almacen_privado_se_pueden_oir(self):
+        # Sin media-src, el audio solo podía venir del propio sitio: las notas de voz (en R2) no sonaban
+        from django.test import override_settings
+        from config.seguridad import _politica
+        with override_settings(R2_PRIVADO_BUCKET='privado', AWS_S3_ENDPOINT_URL='https://abc.r2.cloudflarestorage.com',
+                               AWS_S3_CUSTOM_DOMAIN='fotos.univoz.com.do', ADSENSE_ACTIVO=True):
+            csp = dict(d.strip().split(' ', 1) for d in _politica().split(';'))
+        self.assertIn('https://abc.r2.cloudflarestorage.com', csp['media-src'])
+        self.assertIn("'self'", csp['media-src'])
+        self.assertNotIn('https: ', csp['media-src'] + ' ')               # la apertura de AdSense no llega al audio
+
     def test_tope_de_intentos_de_login_por_conexion(self):
         self.client.logout()
         from unittest import mock

@@ -46,6 +46,7 @@ que solo envía los mensajes nuevos.
                 </button>
             {% endif %}
             {% include 'usuarios/partials/imagenes_mensaje.html' %}
+            {% include 'usuarios/partials/audio_mensaje.html' with propio=True %}
             {% include 'usuarios/partials/hilo_compartido.html' %}
             {% if msj.contenido %}<span class="whitespace-pre-line wrap-anywhere px-1 pt-0.5 text-[15px] font-medium leading-relaxed">{{ msj.contenido|enlazar }}</span>{% endif %}
             <div class="mt-1 flex items-center gap-1 px-1">
@@ -73,6 +74,7 @@ que solo envía los mensajes nuevos.
                 </button>
             {% endif %}
             {% include 'usuarios/partials/imagenes_mensaje.html' %}
+            {% include 'usuarios/partials/audio_mensaje.html' %}
             {% include 'usuarios/partials/hilo_compartido.html' %}
             {% if msj.contenido %}<span class="whitespace-pre-line wrap-anywhere px-1 pt-0.5 text-[15px] font-medium leading-relaxed">{{ msj.contenido|enlazar }}</span>{% endif %}
             <div class="mt-1 flex items-center gap-1 px-1">
