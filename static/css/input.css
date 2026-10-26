@@ -324,7 +324,7 @@ html[data-tema="oscuro"] {
      desplazan los mensajes. Sin esto, al seguir deslizando al final, se movía toda la página. */
   @media (max-width: 767px) {
     html:has(body.uv-chat-abierto) { overflow: hidden; overscroll-behavior: none; }
-    body.uv-chat-abierto { overflow: hidden; height: 100dvh; overscroll-behavior: none; }
+    body.uv-chat-abierto { overflow: hidden; height: var(--alto-app, 100dvh); overscroll-behavior: none; }
     body.uv-chat-abierto #chat-container { overscroll-behavior: contain; }
     /* El espacio de abajo es para el dock, que en el chat no está: sobraba y hacía desplazable la página */
     body.uv-chat-abierto #contenido-app { padding-bottom: calc(.75rem + env(safe-area-inset-bottom)); }

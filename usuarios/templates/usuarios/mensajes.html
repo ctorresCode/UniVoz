@@ -39,7 +39,7 @@
     </section>
 
     {# ---------- Conversación ---------- #}
-    <section class="uv-card relative flex min-h-0 flex-col overflow-hidden {% if chat_activo or grupo_activo %}h-[calc(100dvh-110px-env(safe-area-inset-bottom))] md:h-auto{% else %}hidden md:flex{% endif %}">
+    <section class="uv-card relative flex min-h-0 flex-col overflow-hidden {% if chat_activo or grupo_activo %}h-[calc(var(--alto-app,100dvh)-110px-env(safe-area-inset-bottom))] md:h-auto{% else %}hidden md:flex{% endif %}">
         {% if chat_activo or grupo_activo %}
             {# Barra que aparece al mantener presionado (o clic derecho en) un mensaje #}
             <div id="barra-mensaje" role="toolbar" aria-label="Opciones del mensaje"
@@ -251,6 +251,29 @@
             {% if chat_activo or grupo_activo %}
             {# El chat baja al último mensaje antes de que el navegador pinte la página (ver base.html). #}
             <script>(function () { var c = document.getElementById('chat-container'); if (c) c.scrollTop = c.scrollHeight; })();</script>
+            {% comment %}Alto real de la pantalla (--alto-app). Al abrir la app desde una notificación, Android la arranca un instante a
+               pantalla completa y luego pone su barra de botones, pero 100dvh no se recalculaba: la caja de escribir
+               quedaba tapada hasta abrir el teclado. Se mide al cargar, poco después y cada vez que cambie. {% endcomment %}
+            <script>
+            (function () {
+                var raiz = document.documentElement, c = document.getElementById('chat-container');
+                function medir() {
+                    var vv = window.visualViewport;  // (× scale: hacer zoom con los dedos no encoge el chat; el teclado sí)
+                    var alto = Math.round(vv ? vv.height * vv.scale : window.innerHeight);
+                    if (!alto) return;
+                    var antes = raiz.style.getPropertyValue('--alto-app');
+                    raiz.style.setProperty('--alto-app', alto + 'px');
+                    // si cambió y se estaba viendo lo último, seguir abajo
+                    if (antes !== alto + 'px' && c && c.scrollHeight - c.scrollTop - c.clientHeight < 120) c.scrollTop = c.scrollHeight;
+                }
+                medir();
+                [150, 500, 1200].forEach(function (ms) { setTimeout(medir, ms); });
+                window.addEventListener('resize', medir);
+                window.addEventListener('pageshow', medir);
+                if (window.visualViewport) window.visualViewport.addEventListener('resize', medir);
+                document.addEventListener('visibilitychange', function () { if (!document.hidden) { medir(); setTimeout(medir, 300); } });
+            })();
+            </script>
             {% endif %}
         {% else %}
             <div class="uv-fondo flex flex-1 flex-col items-center justify-center p-8 text-center">
