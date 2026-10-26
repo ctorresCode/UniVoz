@@ -50,6 +50,8 @@ ADSENSE_ACTIVO = config('ADSENSE_ACTIVO', default=not (DEBUG or TESTING), cast=b
 ADMIN_URL = config('ADMIN_URL', default='admin').strip('/') + '/'
 # Correos que reciben los avisos de moderación (reportes graves y resumen diario), separados por comas.
 CORREOS_MODERACION = config('CORREOS_MODERACION', default=CORREO_CONTACTO, cast=Csv())
+# Discord del equipo (foro/discord.py): webhook del canal #moderación. Vacío = no se avisa por Discord.
+DISCORD_WEBHOOK_MODERACION = config('DISCORD_WEBHOOK_MODERACION', default='')
 # Notificaciones push (Web Push). Sin ellas la app funciona igual, solo que sin avisos. Ver foro/push.py.
 VAPID_PUBLIC_KEY = config('VAPID_PUBLIC_KEY', default='')
 # Llamadas de voz (usuarios/llamadas.py): TURN de Cloudflare. Sin estas dos, las llamadas usan solo STUN.

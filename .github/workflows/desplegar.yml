@@ -1,6 +1,7 @@
 # En cada push a main: pasa los tests y, si todo va bien, publica en Heroku.
-# Secreto necesario (GitHub > Settings > Secrets and variables > Actions):
-#   HEROKU_API_KEY  token de Heroku (heroku authorizations:create)
+# Secretos (GitHub > Settings > Secrets and variables > Actions):
+#   HEROKU_API_KEY               token de Heroku (heroku authorizations:create)
+#   DISCORD_WEBHOOK_DESPLIEGUES  (opcional) webhook del canal #despliegues del Discord del equipo
 name: Tests y despliegue
 
 on:
@@ -48,3 +49,30 @@ jobs:
         run: |
           if [ -z "$HEROKU_API_KEY" ]; then echo "Falta el secreto HEROKU_API_KEY: no se publica."; exit 0; fi
           git push --force "https://heroku:${HEROKU_API_KEY}@git.heroku.com/univoz.git" HEAD:main
+
+  # Aviso en #despliegues: salió la versión nueva, o falló (tests o publicación) y no se publicó nada
+  avisar:
+    needs: [tests, desplegar]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Avisar en Discord
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_DESPLIEGUES }}
+          TESTS: ${{ needs.tests.result }}
+          DESPLIEGUE: ${{ needs.desplegar.result }}
+          MENSAJE: ${{ github.event.head_commit.message }}
+          AUTOR: ${{ github.actor }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$WEBHOOK" ]; then echo "Sin DISCORD_WEBHOOK_DESPLIEGUES: no se avisa."; exit 0; fi
+          TITULO=$(printf '%s' "$MENSAJE" | head -n 1 | cut -c1-200)
+          if [ "$DESPLIEGUE" = "success" ]; then
+            TEXTO="✅ **Publicado en univoz.com.do** · ${TITULO} (por ${AUTOR})"
+          elif [ "$TESTS" = "failure" ]; then
+            TEXTO="❌ **No se publicó: fallaron las pruebas** · ${TITULO} (por ${AUTOR})\nDetalles: ${RUN}"
+          else
+            TEXTO="❌ **Falló la publicación en Heroku** · ${TITULO} (por ${AUTOR})\nDetalles: ${RUN}"
+          fi
+          jq -n --arg t "$(printf '%b' "$TEXTO")" '{username: "UniVoz", content: $t, allowed_mentions: {parse: []}}' \
+            | curl -sS -f -H 'Content-Type: application/json' -d @- "$WEBHOOK" || echo "No se pudo avisar en Discord."

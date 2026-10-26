@@ -1,5 +1,6 @@
 """
-Resumen diario de moderación por correo (CORREOS_MODERACION).
+Resumen diario de moderación por correo (CORREOS_MODERACION) y, si está configurado, en el canal
+#moderación del Discord del equipo (solo cifras y el enlace: nada de nombres ni textos de nadie).
 
     python manage.py resumen_reportes
 
@@ -28,10 +29,6 @@ class Command(BaseCommand):
             self.stdout.write('Sin reportes pendientes: no se envía nada.')
             return
         correos = correos_de_moderacion()
-        if not correos:
-            self.stdout.write(self.style.WARNING('CORREOS_MODERACION está vacío.'))
-            return
-
         hace_un_dia = timezone.now() - timedelta(days=1)
         nuevos = [r for r in pendientes if r.fecha >= hace_un_dia]
         graves = [r for r in pendientes if r.motivo in MOTIVOS_GRAVES]
@@ -56,6 +53,19 @@ class Command(BaseCommand):
             lineas.append(f'  · [{r.get_motivo_display()}] {r.get_tipo_display()} de {r.reportado or "?"}: {texto}')
         lineas += ['', f"Revisarlos: {url_del_sitio(reverse('moderacion'))}"]
 
+        from foro import discord
+        if discord.configurado('moderacion'):
+            ok = discord.avisar('moderacion', '\n'.join([
+                f'📋 **Resumen de moderación** · {timezone.localtime():%d/%m/%Y}',
+                f'Pendientes: **{len(pendientes)}** · nuevos en 24 h: {len(nuevos)} · graves: **{len(graves)}**',
+                'Por motivo: ' + ', '.join(f'{motivo} {n}' for motivo, n in por_motivo.most_common()),
+                f"Revísalos en el panel: {url_del_sitio(reverse('moderacion'))}",
+            ]), esperar=True)
+            self.stdout.write('Resumen publicado en Discord.' if ok else self.style.WARNING('No se pudo publicar en Discord.'))
+
+        if not correos:
+            self.stdout.write(self.style.WARNING('CORREOS_MODERACION está vacío: sin correo.'))
+            return
         send_mail(
             f'UniVoz · {len(pendientes)} reportes pendientes' + (f' ({len(graves)} graves)' if graves else ''),
             '\n'.join(lineas), settings.DEFAULT_FROM_EMAIL, correos, fail_silently=False,

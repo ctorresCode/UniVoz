@@ -1,6 +1,7 @@
 """
-Avisos de moderación: correo a CORREOS_MODERACION (soporte.univoz@gmail.com) y notificación
-push al equipo (usuarios con rol staff o admin activos).
+Avisos de moderación: correo a CORREOS_MODERACION (soporte.univoz@gmail.com), notificación
+push al equipo (usuarios con rol staff o admin activos) y, si está configurado, el canal #moderación
+del Discord del equipo (foro/discord.py: ahí solo el motivo y el enlace, nunca datos de nadie).
 
   * Reporte GRAVE (acoso, contenido sexual, exponer a alguien, violencia): correo + notificación
     push al instante. Si el mismo contenido recibe varios reportes seguidos, se avisa una vez cada
@@ -81,6 +82,9 @@ def avisar_reporte_grave(reporte):
                 target=_enviar_correos, args=(correos, f'⚠️ Reporte grave: {motivo} ({reportado})', cuerpo),
                 daemon=True,
             ).start()
+        from foro import discord
+        discord.avisar('moderacion', f'🚨 **Reporte grave pendiente** · {motivo} ({reporte.get_tipo_display().lower()})\n'
+                                     f'Atiéndelo en el panel de moderación: {enlace}')
         for persona in equipo:
             avisar(persona, '⚠️ Reporte grave', f'{motivo} · {reportado}',
                    reverse('moderacion') + f'#caso-{reporte.pk}',
