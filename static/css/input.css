@@ -327,7 +327,7 @@ html[data-tema="oscuro"] {
     body.uv-chat-abierto { overflow: hidden; height: 100dvh; overscroll-behavior: none; }
     body.uv-chat-abierto #chat-container { overscroll-behavior: contain; }
     /* El espacio de abajo es para el dock, que en el chat no está: sobraba y hacía desplazable la página */
-    body.uv-chat-abierto #contenido-app { padding-bottom: .75rem; }
+    body.uv-chat-abierto #contenido-app { padding-bottom: calc(.75rem + env(safe-area-inset-bottom)); }
     body.uv-chat-abierto #pwa-banner { display: none !important; }
   }
 
@@ -506,6 +506,8 @@ html[data-tema="oscuro"] {
 /* Con un chat abierto la página no se desplaza (solo los mensajes): la tarjeta «Activa las notificaciones»
    empujaba la caja de escribir fuera de la pantalla en el celular. Ahí no sale (sí en la lista de chats). */
 body.uv-chat-abierto [data-pwa-push-aviso] { display: none !important; }
+/* Con viewport-fit=cover (base.html): en un iPhone de lado, que nada quede debajo de la muesca */
+body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
 
 /* Notas de voz del chat (usuarios/templates/usuarios/partials/audio_mensaje.html, static/js/notas_voz.js) */
 .uv-nota-voz { --nv-oida: var(--color-azul); }

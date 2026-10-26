@@ -76,6 +76,11 @@ self.addEventListener('push', (event) => {
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((ventanas) => {
       // Con UniVoz a la vista, la llamada ya se ve en la pantalla: el aviso no suena encima.
       const aLaVista = ventanas.some((v) => v.visibilityState === 'visible');
+      // Mirando justo ese chat: el mensaje ya aparece en la pantalla, no hace falta aviso (como en WhatsApp)
+      const destino = new URL(datos.url || '/', self.location.origin).pathname;
+      const mirandoEseChat = !datos.llamada && destino.startsWith('/mensajes/') && destino !== '/mensajes/'
+        && ventanas.some((v) => v.visibilityState === 'visible' && v.focused && new URL(v.url).pathname === destino);
+      if (mirandoEseChat) return undefined;
       const opciones = {
         body: datos.cuerpo || '',
         icon: '/static/img/icono-192.png',
@@ -94,6 +99,14 @@ self.addEventListener('push', (event) => {
       return self.registration.showNotification(datos.titulo || 'UniVoz', opciones);
     })
   );
+});
+
+// El navegador a veces renueva el registro de avisos (p. ej. Android al actualizar Chrome). Se saca uno nuevo
+// con la misma clave; static/js/pwa.js se lo da al servidor la próxima vez que se abra UniVoz.
+self.addEventListener('pushsubscriptionchange', (event) => {
+  const opciones = event.oldSubscription && event.oldSubscription.options;
+  if (!opciones || !opciones.applicationServerKey) return;
+  event.waitUntil(self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: opciones.applicationServerKey }).catch(() => {}));
 });
 
 self.addEventListener('notificationclick', (event) => {

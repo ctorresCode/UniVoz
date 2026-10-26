@@ -31,7 +31,7 @@
         const buscarVersion = () => { reg.update().catch(() => {}); };
         document.addEventListener('visibilitychange', () => { if (!document.hidden) buscarVersion(); });
         setInterval(buscarVersion, 30 * 60 * 1000);
-        return actualizarPush();
+        return actualizarPush().then(sincronizarPush);
       }).catch(() => {});
     });
   }
@@ -122,6 +122,29 @@
       if (t) t.textContent = bloqueada ? 'Notificaciones bloqueadas' : activa ? 'Notificaciones activadas' : 'Activar notificaciones';
     });
   }
+
+  // El servidor tiene que tener ESTE dispositivo a nombre de quien tiene la sesión AHORA. Si no:
+  //  * al cambiar de cuenta en el mismo celular, los avisos seguían yendo a la cuenta anterior (¡y se veían
+  //    aquí!) y la nueva no recibía ninguno, sin que saliera la tarjeta para activarlas;
+  //  * si el servidor borró el registro, o el navegador lo renovó (sw.js pushsubscriptionchange), dejaban de llegar.
+  // Se le recuerda al abrir UniVoz (una vez al día por cuenta y dispositivo; enseguida si algo cambió).
+  const CLAVE_SINCRONIZADO = 'univoz:push-sincronizado';
+  async function sincronizarPush() {
+    if (!soportaPush() || Notification.permission !== 'granted') return;
+    let sus = null;
+    try { sus = await suscripcionActual(); } catch (e) { return; }
+    if (!sus) return;
+    const marca = String((window.UNIVOZ && UNIVOZ.usuarioId) || '') + '|' + sus.endpoint;
+    try {
+      const v = JSON.parse(localStorage.getItem(CLAVE_SINCRONIZADO) || 'null');
+      if (v && v.marca === marca && Date.now() - v.cuando < 864e5) return;
+    } catch (e) {}
+    try {
+      await enviar('/push/suscribir/', sus.toJSON());
+      try { localStorage.setItem(CLAVE_SINCRONIZADO, JSON.stringify({ marca: marca, cuando: Date.now() })); } catch (e) {}
+    } catch (e) { /* sin conexión: la próxima vez */ }
+  }
+  window.UNIVOZ_PUSH = { olvidar: function () { try { localStorage.removeItem(CLAVE_SINCRONIZADO); } catch (e) {} } };
 
   async function enviar(url, cuerpo) {
     const r = await fetch(url, {

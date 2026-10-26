@@ -356,3 +356,12 @@ class PushTest(TestCase):
         self.assertEqual([d['cuerpo'] for d in chat], ['🎤 Nota de voz (0:01)', '🎤 Nota de voz (0:02)', '🎤 Nota de voz (0:03)'])
         self.assertEqual([d.get('silencioso', False) for d in chat], [False, True, True])  # solo suena la primera
         self.assertEqual(len([d for d in enviados if d['etiqueta'] == 'like:1']), 1)
+
+    def test_cada_envio_queda_en_los_registros_sin_datos_personales(self):
+        from foro import push
+        respuesta = mock.Mock(status_code=201)
+        with mock.patch('pywebpush.webpush', return_value=respuesta), self.assertLogs('foro.push', level='INFO') as registro:
+            push._enviar([{'endpoint': 'https://fcm.googleapis.com/fcm/send/secreto123', 'p256dh': 'k', 'auth': 'a'}],
+                         {'etiqueta': 'chat:7', 'silencioso': True})
+        self.assertIn('Push «chat:7» → fcm.googleapis.com: 201 (en silencio)', registro.output[0])
+        self.assertNotIn('secreto123', registro.output[0])               # el registro no guarda el dispositivo

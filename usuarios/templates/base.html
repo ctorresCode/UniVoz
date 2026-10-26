@@ -3,7 +3,8 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    {# viewport-fit=cover: así el teléfono dice cuánto ocupa su barra de abajo (env(safe-area-inset-bottom)); con la app instalada, Android dibuja la página por detrás de sus botones y tapaban la caja de escribir del chat #}
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="htmx-config" content='{"historyCacheSize": 10}' />
     <meta name="theme-color" content="#f7f3ea" />
     {% include 'tema_head.html' %}
@@ -135,7 +136,7 @@
     <span id="uv-pagina-lista" hidden></span>
 
     {% include 'pwa_extras.html' %}
-    <div id="toasts" aria-live="polite" style="position:fixed; left:50%; bottom:88px; transform:translateX(-50%); z-index:100000; display:flex; flex-direction:column; gap:8px; width:max-content; max-width:92vw; pointer-events:none;"></div>
+    <div id="toasts" aria-live="polite" style="position:fixed; left:50%; bottom:calc(88px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:100000; display:flex; flex-direction:column; gap:8px; width:max-content; max-width:92vw; pointer-events:none;"></div>
     {% block mensajes_globales %}
       {% if messages %}
         <script>

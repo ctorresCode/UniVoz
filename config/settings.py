@@ -369,6 +369,8 @@ LOGGING = {
         # Los 404 y peticiones sospechosas son ruido normal en internet
         'django.request': {'handlers': ['consola'], 'level': 'ERROR', 'propagate': False},
         'django.security.DisallowedHost': {'handlers': [], 'propagate': False},
+        # Cada notificación push enviada y su respuesta (201 = el servicio la aceptó): se ve en Better Stack
+        'foro.push': {'handlers': ['consola'], 'level': 'INFO', 'propagate': False},
     },
 }
 

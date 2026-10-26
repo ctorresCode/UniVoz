@@ -162,7 +162,20 @@ document.addEventListener('click', function (event) {
 });
 
 // Logout por POST con el token CSRF fresco de la página (el sidebar está cacheado).
-function cerrarSesion() {
+async function cerrarSesion() {
+  // Este dispositivo deja de recibir los avisos de esta cuenta (si entra otra persona en el mismo celular,
+  // no le llegan los mensajes de la anterior). Como mucho 1,5 s: cerrar sesión nunca se queda colgado.
+  try {
+    const desvincular = (async () => {
+      const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+      const sus = reg && reg.pushManager && await reg.pushManager.getSubscription();
+      if (!sus) return;
+      await fetch('/push/desuscribir/', { method: 'POST', body: JSON.stringify({ endpoint: sus.endpoint }),
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken() } });
+    })();
+    await Promise.race([desvincular, new Promise((r) => setTimeout(r, 1500))]);
+  } catch (e) { /* se cierra la sesión igual */ }
+  if (window.UNIVOZ_PUSH) window.UNIVOZ_PUSH.olvidar();
   const form = document.createElement('form');
   form.method = 'post';
   form.action = window.UNIVOZ ? UNIVOZ.logoutUrl : '/logout/';

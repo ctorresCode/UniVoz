@@ -39,7 +39,7 @@
     </section>
 
     {# ---------- Conversación ---------- #}
-    <section class="uv-card relative flex min-h-0 flex-col overflow-hidden {% if chat_activo or grupo_activo %}h-[calc(100dvh-110px)] md:h-auto{% else %}hidden md:flex{% endif %}">
+    <section class="uv-card relative flex min-h-0 flex-col overflow-hidden {% if chat_activo or grupo_activo %}h-[calc(100dvh-110px-env(safe-area-inset-bottom))] md:h-auto{% else %}hidden md:flex{% endif %}">
         {% if chat_activo or grupo_activo %}
             {# Barra que aparece al mantener presionado (o clic derecho en) un mensaje #}
             <div id="barra-mensaje" role="toolbar" aria-label="Opciones del mensaje"

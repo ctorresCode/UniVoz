@@ -32,7 +32,7 @@ def _enviar(suscripciones, datos, ttl=24 * 3600):
     caducadas = []
     for s in suscripciones:
         try:
-            webpush(
+            r = webpush(
                 subscription_info={'endpoint': s['endpoint'], 'keys': {'p256dh': s['p256dh'], 'auth': s['auth']}},
                 data=json.dumps(datos),
                 vapid_private_key=settings.VAPID_PRIVATE_KEY,
@@ -43,9 +43,13 @@ def _enviar(suscripciones, datos, ttl=24 * 3600):
                 # y la app cerrada (con "normal" lo retiene hasta que se despierta, para ahorrar batería).
                 headers={'Urgency': 'high'},
             )
+            # Sin datos personales: el tipo de aviso, el servicio (Google/Apple/Mozilla) y la respuesta
+            logger.info('Push «%s» → %s: %s%s', datos.get('etiqueta', ''), s['endpoint'].split('/')[2],
+                        getattr(r, 'status_code', '?'), ' (en silencio)' if datos.get('silencioso') else '')
         except WebPushException as e:
             codigo = getattr(e.response, 'status_code', None)
             if codigo in (404, 410):
+                logger.info('Push: dispositivo dado de baja por el servicio (%s), se borra', codigo)
                 caducadas.append(s['endpoint'])
             else:
                 logger.warning('Push rechazado (%s): %s', codigo, str(e)[:200])
