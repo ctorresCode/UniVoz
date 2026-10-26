@@ -31,8 +31,9 @@
     <meta name="twitter:card" content="summary_large_image" />
     {% endwith %}
     {% block head_extra %}{% endblock %}
+    {% if ADSENSE_CLIENT %}<meta name="google-adsense-account" content="{{ ADSENSE_CLIENT }}">{% endif %}
+    {# Anuncios solo en páginas con contenido: las políticas de AdSense no los permiten en pantallas sin él (entrar, registrarse, ajustes de la cuenta, errores…). Esas páginas dejan este bloque vacío. #}
     {% block adsense %}{% if ADSENSE_CLIENT %}
-    <meta name="google-adsense-account" content="{{ ADSENSE_CLIENT }}">
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ ADSENSE_CLIENT }}" crossorigin="anonymous"></script>
     {% endif %}{% endblock %}
     {% comment %}

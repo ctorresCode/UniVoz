@@ -1,0 +1,55 @@
+{% extends 'foro/info/base.html' %}
+{% block titulo_info %}Normas de la comunidad{% endblock %}
+{% block info %}
+<article class="uv-prosa">
+    <h1>Normas de la comunidad</h1>
+    <p class="uv-entrada-intro">UniVoz funciona porque la gente se siente con confianza para contar lo que pasa en su universidad. Estas normas existen para cuidar eso. Son cortas y en palabras claras; al usar UniVoz aceptas cumplirlas, junto con los <a href="{% url 'terminos' %}">términos y condiciones</a>.</p>
+
+    <h2>1. Trata a los demás como persona</h2>
+    <p>Puedes criticar una clase, un horario o una decisión de tu universidad, y discutir con quien piense distinto. Lo que no se permite:</p>
+    <ul>
+        <li>Insultar, humillar, amenazar o acosar a alguien, en público o por el chat.</li>
+        <li>Discriminar por raza, nacionalidad, religión, sexo, orientación sexual, discapacidad o cualquier otra condición.</li>
+        <li>Organizar ataques en grupo contra una persona.</li>
+    </ul>
+
+    <h2>2. No expongas a nadie</h2>
+    <ul>
+        <li>No publiques datos personales de otros: teléfonos, direcciones, cédulas, matrículas, horarios para encontrarlos o capturas de conversaciones privadas.</li>
+        <li>No publiques fotos de otras personas para burlarte de ellas ni sin su permiso.</li>
+        <li>No acuses a alguien con nombre y apellido de algo grave sin pruebas. Si algo serio te pasó, repórtalo a las autoridades de tu universidad o a la policía.</li>
+    </ul>
+
+    <h2>3. Nada de contenido sexual explícito</h2>
+    <ul>
+        <li>No se permiten desnudos ni contenido sexual explícito, ni en publicaciones ni en el chat.</li>
+        <li>Compartir fotos o videos íntimos de alguien sin su consentimiento está prohibido y es un delito.</li>
+        <li>Cualquier contenido sexual que involucre a menores de edad se elimina de inmediato, se suspende la cuenta y se denuncia a las autoridades.</li>
+    </ul>
+
+    <h2>4. Lo anónimo no es para atacar</h2>
+    <p>Publicar como «Anónimo» sirve para contar cosas delicadas sin miedo. No es un permiso para acosar ni mentir: las publicaciones anónimas siguen estas mismas normas, y el equipo de moderación puede saber quién las escribió si incumplen alguna.</p>
+
+    <h2>5. Sé tú mismo</h2>
+    <ul>
+        <li>Una cuenta por persona. No te hagas pasar por otro estudiante, un profesor o una universidad.</li>
+        <li>Nada de spam, estafas, venta de trabajos o exámenes, ni promoción engañosa.</li>
+        <li>Respeta los derechos de autor: no publiques libros, apuntes o materiales que no son tuyos si su autor no lo permite.</li>
+    </ul>
+
+    <h2>6. Cosas ilegales, fuera</h2>
+    <p>No se permite promover la violencia, el uso de armas, la venta de drogas ni ninguna actividad ilegal. Muchas conductas de esta lista son delitos según la ley dominicana, incluida la Ley 53-07 sobre Crímenes y Delitos de Alta Tecnología, y usar un nombre de usuario no te protege de sus consecuencias.</p>
+
+    <h2>Cómo se hacen cumplir</h2>
+    <ul>
+        <li><strong>Reportar:</strong> desde el menú «⋯» de cualquier publicación, comentario o perfil. En el chat, mantén presionada la conversación (o usa «⋯») para <strong>denunciar</strong> o <strong>bloquear</strong>; al denunciar puedes explicar qué pasó y adjuntar capturas, que solo ve el equipo.</li>
+        <li><strong>Revisión:</strong> el equipo de moderación revisa cada reporte. Lo grave (acoso, amenazas, contenido íntimo, menores) llega con aviso urgente y se atiende primero.</li>
+        <li><strong>Ocultado automático:</strong> si una publicación recibe {{ reportes_para_ocultar }} reportes de cuentas distintas, se oculta sola mientras se revisa.</li>
+        <li><strong>Filtro de fotos:</strong> cada foto se revisa automáticamente antes de publicarse y el contenido sexual explícito se bloquea.</li>
+        <li><strong>Sanciones:</strong> según la gravedad, se oculta o borra el contenido, se suspende la cuenta un tiempo o se elimina para siempre.</li>
+    </ul>
+
+    <h2>¿Crees que fue un error?</h2>
+    <p>Si se ocultó algo tuyo o se suspendió tu cuenta y crees que fue un error, <a href="{% url 'contacto' %}">escríbenos</a> contando qué pasó. Lo revisamos de nuevo.</p>
+</article>
+{% endblock %}

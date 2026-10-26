@@ -1,5 +1,6 @@
 from django.urls import path
 from foro import portada
+from foro.informacion import AcercaView, ContactoView, NormasView, PreguntasView, UniversidadesView
 from foro.vivo import vivo
 from foro.panel_moderacion import moderacion, moderar_reporte
 from foro.estadisticas import estadisticas
@@ -7,6 +8,12 @@ from foro.views import estado_tiempo_real, EditarHilos, EliminarHilos, eliminar_
 
 urlpatterns = [
     path('', InicioView.as_view(), name='inicio'),
+    # Páginas públicas de información (foro/informacion.py)
+    path('acerca/', AcercaView.as_view(), name='acerca'),
+    path('universidades/', UniversidadesView.as_view(), name='universidades'),
+    path('normas/', NormasView.as_view(), name='normas'),
+    path('preguntas-frecuentes/', PreguntasView.as_view(), name='preguntas_frecuentes'),
+    path('contacto/', ContactoView.as_view(), name='contacto'),
     path('detalle/<uuid:public_id>/', detalleHilo.as_view(), name='detalle_hilo'),
     path('hilo/<int:hilo_id>/like/', boton_like, name='boton_like'),
     path('hilo/<uuid:public_id>/votar/', votar_encuesta, name='votar_encuesta'),

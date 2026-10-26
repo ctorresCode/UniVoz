@@ -1,0 +1,51 @@
+{% extends 'foro/info/base.html' %}
+{% load univoz %}
+{% block titulo_info %}Acerca de UniVoz{% endblock %}
+{% block info %}
+<article class="uv-prosa">
+    <h1>Acerca de UniVoz</h1>
+    <p class="uv-entrada-intro">UniVoz es la red social de los universitarios de República Dominicana: un lugar para contar lo que pasa en tu universidad, enterarte de lo que pasa en las demás y hablar con tus compañeros.</p>
+    {% if cifras %}
+    <div class="not-prose mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {% for n, texto in cifras %}
+        <div class="rounded-2xl border-2 border-tinta bg-sol-claro px-4 py-3 text-center">
+            <p class="m-0 font-mono text-2xl font-extrabold tabular-nums" style="margin:0">{{ n|miles }}</p>
+            <p class="m-0 text-xs font-extrabold uppercase tracking-wider text-tinta-suave" style="margin:0">{{ texto }}</p>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <h2>Por qué existe</h2>
+    <p>En cada universidad pasan cosas que solo entienden los que están ahí: el profesor que pone parciales imposibles, la fila de la cafetería, la inscripción que se cae justo el día que abre, el grupo de estudio que se arma la noche antes del examen. Esas conversaciones vivían repartidas en chats de WhatsApp que se pierden, en comentarios sueltos de Instagram o en el pasillo.</p>
+    <p>UniVoz las junta en un solo sitio, ordenadas por universidad, para que cualquier estudiante pueda encontrarlas, sumarse y ayudar a otros. Es gratis, funciona en el celular y en la computadora, y no hace falta dar la cédula ni el carnet para usarla.</p>
+
+    <h2>Qué puedes hacer</h2>
+    <ul>
+        <li><strong>Publicar hilos</strong> con texto, fotos o encuestas. Salen en el tablón de todos y en el de tu universidad, para que tus compañeros los encuentren fácil.</li>
+        <li><strong>Publicar de forma anónima</strong> cuando lo que quieres contar es delicado: el resto ve «Anónimo de tu universidad», nunca tu nombre.</li>
+        <li><strong>Comentar, dar «me gusta» y enviar hilos</strong> a tus amigos por el chat.</li>
+        <li><strong>Chatear</strong> con quien te sigue de vuelta, en conversaciones de dos o en grupos, con fotos, stickers y notas de voz.</li>
+        <li><strong>Llamar</strong> por voz a tus amigos desde la web, sin dar tu número de teléfono.</li>
+        <li><strong>La Guerra de Campus</strong>: cada semana las universidades compiten por ser la más activa de UniVoz. Mira el marcador en la página de <a href="{% url 'universidades' %}">universidades</a>.</li>
+        <li><strong>El buzón de ideas</strong>: propón mejoras para UniVoz y vota las de otros. Muchas funciones nacieron ahí.</li>
+    </ul>
+
+    <h2>Cómo cuidamos la comunidad</h2>
+    <p>UniVoz es para conversar, no para hacer daño. Por eso:</p>
+    <ul>
+        <li>Cualquier publicación, comentario o persona se puede <strong>reportar</strong> en dos toques, y en el chat puedes <strong>denunciar o bloquear</strong> a quien te moleste.</li>
+        <li>Un equipo de moderación revisa los reportes; lo grave (acoso, amenazas, fotos íntimas) se atiende primero.</li>
+        <li>Un filtro automático revisa las fotos antes de publicarlas y frena el contenido sexual explícito.</li>
+        <li>Los mensajes directos solo funcionan entre personas que se siguen mutuamente: nadie que no conozcas puede escribirte.</li>
+    </ul>
+    <p>Las reglas completas están en las <a href="{% url 'normas' %}">normas de la comunidad</a>.</p>
+
+    <h2>Tu privacidad</h2>
+    <p>Pedimos lo mínimo: un nombre de usuario, una contraseña y tu universidad. El correo es opcional. Las fotos del chat y las notas de voz se guardan en un almacén privado y solo las ven las personas de esa conversación. Puedes borrar tu cuenta y todo lo que publicaste cuando quieras, desde tu cuenta. Los detalles están en la <a href="{% url 'privacidad' %}">política de privacidad</a>.</p>
+
+    <h2>Quién está detrás</h2>
+    <p>UniVoz es un proyecto independiente, hecho en República Dominicana por estudiantes y para estudiantes. No pertenece a ninguna universidad ni habla en nombre de ellas. Se mantiene con publicidad, que nunca usa tus mensajes privados.</p>
+    <p>¿Tienes una pregunta, una idea o un problema? Mira las <a href="{% url 'preguntas_frecuentes' %}">preguntas frecuentes</a> o <a href="{% url 'contacto' %}">escríbenos</a>.</p>
+</article>
+{% endblock %}

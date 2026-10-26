@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% load static univoz %}
+{# Páginas públicas de información (foro/informacion.py): Acerca de, Universidades, Normas, Preguntas frecuentes y Contacto. Las lee cualquiera, sin cuenta, y Google también. #}
+
+{% block title %}{% block titulo_info %}{% endblock %} · UniVoz{% endblock %}
+{% block body_class %}uv-fondo antialiased{% endblock %}
+{% block head_extra %}<link rel="canonical" href="https://{{ request.get_host }}{{ request.path }}" />{% endblock %}
+
+{% block content %}
+<div class="min-h-screen px-4 pb-16 pt-5 sm:px-6 sm:pt-8">
+    <header class="mx-auto flex max-w-4xl items-center justify-between gap-3">
+        <a href="/" aria-label="UniVoz, inicio">{% include 'foro/partials/logo.html' %}</a>
+        <nav class="flex items-center gap-2" aria-label="Cuenta">
+            {% if request.user.is_authenticated %}
+            <a href="{% url 'inicio' %}" class="uv-btn uv-btn-sm">Volver a UniVoz</a>
+            {% else %}
+            <a href="{% url 'login' %}" class="uv-btn uv-btn-sm">Entrar</a>
+            <a href="{% url 'registro' %}" class="uv-btn uv-btn-sm uv-btn-azul">Únete gratis</a>
+            {% endif %}
+        </nav>
+    </header>
+
+    <nav class="mx-auto mt-6 flex max-w-4xl gap-2 overflow-x-auto pb-1 text-sm font-extrabold" aria-label="Sobre UniVoz">
+        {% for clave, ruta, texto in secciones_info %}
+        <a href="{% url ruta %}" class="flex-shrink-0 rounded-full border-2 border-tinta px-3.5 py-1.5 transition {% if seccion == clave %}bg-tinta text-superficie{% else %}bg-superficie hover:bg-sol-claro{% endif %}"{% if seccion == clave %} aria-current="page"{% endif %}>{{ texto }}</a>
+        {% endfor %}
+    </nav>
+
+    <main class="uv-card mx-auto mt-5 max-w-4xl p-6 sm:p-10">
+        {% block info %}{% endblock %}
+    </main>
+
+    {% if not request.user.is_authenticated %}
+    <section class="uv-card mx-auto mt-6 flex max-w-4xl flex-col items-center gap-3 p-6 text-center sm:flex-row sm:text-left">
+        <span class="uv-icono-sticker flex-shrink-0 bg-sol">{% icono 'mensaje' %}</span>
+        <p class="min-w-0 flex-1 font-extrabold">¿Eres universitario en República Dominicana?
+            <span class="block font-semibold text-tinta-suave">Crea tu cuenta gratis en menos de un minuto: no pedimos cédula ni carnet.</span></p>
+        <a href="{% url 'registro' %}" class="uv-btn uv-btn-azul flex-shrink-0">Crear mi cuenta</a>
+    </section>
+    {% endif %}
+
+    <footer class="mx-auto mt-10 flex max-w-4xl flex-wrap justify-center gap-x-4 gap-y-1 text-xs font-bold text-tinta-suave">
+        {% for clave, ruta, texto in secciones_info %}<a href="{% url ruta %}" class="hover:underline">{{ texto }}</a>{% endfor %}
+        <a href="{% url 'terminos' %}" class="hover:underline">Términos</a>
+        <a href="{% url 'privacidad' %}" class="hover:underline">Privacidad</a>
+        <span>UniVoz · Hecho en RD</span>
+    </footer>
+</div>
+{% endblock %}

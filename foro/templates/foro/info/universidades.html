@@ -1,0 +1,47 @@
+{% extends 'foro/info/base.html' %}
+{% load univoz %}
+{% block titulo_info %}Universidades en UniVoz{% endblock %}
+{% block info %}
+<article class="uv-prosa">
+    <h1>Universidades en UniVoz</h1>
+    <p class="uv-entrada-intro">Estudiantes de universidades de todo el país ya conversan en UniVoz. Cada universidad tiene su propio tablón con lo que pasa en su campus, y todas compiten cada semana en la Guerra de Campus.</p>
+
+    {% if universidades %}
+    <h2>Quién está en UniVoz</h2>
+    <div class="not-prose mt-4 overflow-hidden rounded-2xl border-2 border-tinta">
+        <table class="w-full text-left text-sm">
+            <thead class="bg-tinta text-superficie">
+                <tr><th class="px-4 py-2.5 font-extrabold">Universidad</th>{% if con_cifras %}<th class="px-3 py-2.5 text-right font-extrabold">Estudiantes</th><th class="px-3 py-2.5 text-right font-extrabold">Hilos</th>{% endif %}<th class="px-4 py-2.5 text-right font-extrabold">Guerra de Campus</th></tr>
+            </thead>
+            <tbody>
+                {% for u in universidades %}
+                <tr class="border-t-2 border-tinta/10 {% cycle 'bg-superficie' 'bg-papel' %}">
+                    <td class="px-4 py-2.5 font-extrabold">{{ u.nombre }}</td>
+                    {% if con_cifras %}<td class="px-3 py-2.5 text-right font-mono font-bold tabular-nums">{{ u.estudiantes|miles }}</td>
+                    <td class="px-3 py-2.5 text-right font-mono font-bold tabular-nums">{{ u.hilos|miles }}</td>{% endif %}
+                    <td class="px-4 py-2.5 text-right font-bold">{% if u.posicion %}{{ u.posicion }}.º esta semana{% else %}<span class="text-tinta-suave">aún sin puntos</span>{% endif %}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <p class="text-sm text-tinta-suave">{% if con_cifras %}Cifras de la comunidad, actualizadas cada pocos minutos. {% endif %}¿No ves la tuya? Puedes elegirla al registrarte.</p>
+    {% endif %}
+
+    <h2>El tablón de tu universidad</h2>
+    <p>Al registrarte eliges tu universidad. Desde ahí, todo lo que publiques sale en el tablón general y en el de tu universidad, y puedes filtrar el tablón para ver solo lo de tu campus o lo de cualquier otro. Es la forma más rápida de enterarte de cambios de horario, profesores, eventos, becas o de encontrar a alguien de tu misma carrera.</p>
+
+    <h2>La Guerra de Campus</h2>
+    <p>Cada semana, de lunes a domingo, las universidades compiten por ser la más activa de UniVoz:</p>
+    <ul>
+        <li>Cada hilo, comentario y «me gusta» de sus estudiantes suma puntos para su universidad.</li>
+        <li>Hay un tope de puntos por estudiante a la semana, para que gane la universidad con más gente participando y no la de un solo usuario muy activo.</li>
+        <li>Las cuentas nuevas empiezan a sumar a los 3 días, para evitar trampas con cuentas falsas.</li>
+        <li>La ganadora lleva una corona 👑 junto a su nombre durante toda la semana siguiente.</li>
+    </ul>
+
+    <h2>¿Tu universidad no está?</h2>
+    <p>UniVoz está abierta a estudiantes de cualquier universidad o instituto de educación superior de República Dominicana. Si la tuya no aparece en la lista al registrarte, <a href="{% url 'contacto' %}">escríbenos</a> y la añadimos.</p>
+    <p>UniVoz es un proyecto independiente: no pertenece a ninguna de estas universidades ni habla en su nombre.</p>
+</article>
+{% endblock %}

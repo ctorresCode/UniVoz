@@ -29,7 +29,8 @@ Disallow: /portada/
 
 Sitemap: https://{host}/sitemap.xml
 """
-PAGINAS_PUBLICAS = ['/', '/registro/', '/login/', '/terminos/', '/privacidad/']
+PAGINAS_PUBLICAS = ['/', '/acerca/', '/universidades/', '/normas/', '/preguntas-frecuentes/', '/contacto/',
+                    '/registro/', '/terminos/', '/privacidad/']
 
 
 def robots(request):
