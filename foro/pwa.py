@@ -20,7 +20,9 @@ PRECARGA = ['css/output.css', 'css/fuentes.css', 'fonts/plus-jakarta-sans-latin.
 
 
 @require_GET
-@cache_control(public=True, max_age=3600)
+# 5 min: al cambiar el icono o el nombre, quien instala la app recibe enseguida la versión nueva (con 1 h,
+# reinstalar justo después de publicar seguía poniendo el icono viejo). Pesa muy poco: no afecta la velocidad.
+@cache_control(public=True, max_age=300)
 def manifest(request):
     datos = {
         'id': '/',
