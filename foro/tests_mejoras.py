@@ -166,7 +166,7 @@ class NotificacionesPushTest(BaseMejorasTest):
         self.assertEqual(enviar.call_count, 1)
         suscripciones, datos = enviar.call_args[0][:2]  # el tercero es la caducidad (ttl)
         self.assertEqual(suscripciones[0]['endpoint'], 'https://push.example/abc')
-        self.assertEqual(datos['cuerpo'], 'A bob le ha gustado tu hilo')
+        self.assertEqual((datos['titulo'], datos['cuerpo']), ('Nuevo me gusta', 'A bob le ha gustado tu hilo'))
         self.assertEqual(datos['url'], reverse('detalle_hilo', args=[hilo.public_id]))
 
     def test_mensaje_de_chat_avisa(self):
@@ -181,7 +181,8 @@ class NotificacionesPushTest(BaseMejorasTest):
                 self.client.post(reverse('chat_usuario', args=['ana']), {'contenido': 'hola ana'},
                                  HTTP_X_REQUESTED_WITH='XMLHttpRequest')
         datos = enviar.call_args[0][1]
-        self.assertEqual((datos['titulo'], datos['cuerpo']), ('Mensaje de bob', 'hola ana'))
+        self.assertEqual((datos['titulo'], datos['cuerpo']), ('bob', 'hola ana'))  # como WhatsApp: solo el nombre
+        self.assertEqual(datos['icono'], '')  # bob no tiene foto: sw.js pone el logo
         # sw.js los va sumando en la misma notificación del chat (como WhatsApp)
         self.assertEqual((datos['acumular'], datos['remitente'], datos['etiqueta']), (True, 'bob', f'chat:{self.bob.pk}'))
         self.assertNotIn('grupo', datos)
@@ -274,3 +275,22 @@ class PortadaPublicaTest(TestCase):
         self.assertEqual(sitemap['Content-Type'], 'application/xml')
         self.assertIn('<loc>https://testserver/</loc>', sitemap.content.decode())
         self.assertIn('Sitemap: https://testserver/sitemap.xml', self.client.get('/robots.txt').content.decode())
+
+
+class FotoEnNotificacionesTest(BaseMejorasTest):
+    """Como en WhatsApp: la notificación lleva la foto de quien escribe, da like o llama (foro/push.py foto_de)."""
+
+    def test_con_foto_va_su_foto_y_sin_foto_nada(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from foro.push import foto_de
+        self.assertEqual(foto_de(self.bob), '')
+        self.assertEqual(foto_de(None), '')
+        self.bob.avatar = SimpleUploadedFile('bob.jpg', b'x', content_type='image/jpeg')
+        self.bob.avatar.name = 'avatars/bob.jpg'
+        self.assertTrue(foto_de(self.bob).endswith('avatars/bob.jpg'))
+
+    def test_cada_tipo_de_aviso_tiene_titulo(self):
+        from foro.models import Notificacion
+        from foro.push import titulo_de
+        for tipo, _ in Notificacion.TIPO_CHOICES:
+            self.assertNotEqual(titulo_de(Notificacion(tipo=tipo)), 'UniVoz', tipo)

@@ -38,7 +38,7 @@ from foro.limites import (
 )
 from foro.models import Hilo, Reporte, Sugerencia
 from foro.moderacion import crear_reporte
-from foro.push import avisar
+from foro.push import avisar, foto_de
 from foro import filtro_imagenes
 from usuarios.correos import enviar_codigo
 from foro.utils import MAX_LADO, MAX_LADO_AVATAR, MAX_MENSAJE, a_int, asignar_imagenes_en_paralelo, limpiar_texto, procesar_imagenes
@@ -598,10 +598,10 @@ def enviar_hilo(request, public_id):
             hilo_compartido=hilo, comparte_hilo=True,
         )
         avisar(
-            amigo, f'Mensaje de {request.user.username}', contenido or '🔗 Te envió una publicación',
+            amigo, request.user.username, contenido or '🔗 Te envió una publicación',
             reverse('chat_usuario', kwargs={'username': request.user.username}),
             clave_antispam=f'chat:{request.user.pk}', repetir_en_silencio=True,
-            extra={'acumular': True, 'remitente': request.user.username},
+            extra={'acumular': True, 'remitente': request.user.username, 'icono': foto_de(request.user)},
         )
     if len(amigos) == 1:
         texto = f'Enviado a {amigos[0].username}.'
@@ -740,9 +740,11 @@ class ChatView(LoginRequiredMixin, TemplateView):
         url_chat = reverse('chat_usuario', kwargs={'username': request.user.username})
 
         def notificar(texto):
-            # extra «acumular»: en el celular los mensajes se van sumando en la misma notificación (static/js/sw.js)
-            avisar(otro_usuario, f'Mensaje de {request.user.username}', texto, url_chat, clave_antispam=f'chat:{request.user.pk}',
-                   repetir_en_silencio=True, extra={'acumular': True, 'remitente': request.user.username})
+            # Como WhatsApp: de título solo el nombre, con su foto; los mensajes se van sumando en la misma
+            # notificación (extra «acumular», static/js/sw.js)
+            avisar(otro_usuario, request.user.username, texto, url_chat, clave_antispam=f'chat:{request.user.pk}',
+                   repetir_en_silencio=True,
+                   extra={'acumular': True, 'remitente': request.user.username, 'icono': foto_de(request.user)})
 
         respuesta = enviar_mensaje(request, conversacion, {'destinatario': otro_usuario}, notificar)
         if respuesta is not None:

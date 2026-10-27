@@ -35,7 +35,7 @@ from django.views.decorators.http import require_POST
 from django_ratelimit.core import is_ratelimited
 
 from foro.notificaciones import grupo_usuario
-from foro.push import avisar
+from foro.push import avisar, foto_de
 from usuarios.bloqueos import hay_bloqueo
 from usuarios.models import Llamada, Mensaje, UsuarioForo
 
@@ -144,7 +144,7 @@ def finalizar(llamada, estado, ahora=None):
     if perdida:
         avisar(fila.receptor, f'Llamada perdida de {fila.llamador.username}', 'Toca para devolverle la llamada',
                reverse('chat_usuario', args=[fila.llamador.username]), clave_antispam=f'llamada-perdida:{fila.pk}',
-               etiqueta=etiqueta_push(fila.pk))  # misma etiqueta: reemplaza al «te está llamando»
+               etiqueta=etiqueta_push(fila.pk), extra={'icono': foto_de(fila.llamador)})  # misma etiqueta: reemplaza al «te está llamando»
     elif fila.estado == Llamada.RECHAZADA:
         cerrar_aviso(fila, 'Rechazada')  # la rechazó: el aviso que sonaba se quita de sus otros dispositivos
     return fila
@@ -168,7 +168,7 @@ def avisar_que_suena(llamada, repique=0):
     avisar(llamada.receptor, f'{llamador.username} te está llamando', 'Llamada de voz de UniVoz',
            f'{chat}?llamada={llamada.pk}', clave_antispam=f'llamada:{llamada.pk}:{repique}', etiqueta=etiqueta_push(llamada.pk),
            ttl=SEGUNDOS_TIMBRE,  # si llega tarde, ya no sirve
-           extra={'insistente': True, 'vibrar': VIBRACION_LLAMADA,
+           extra={'insistente': True, 'vibrar': VIBRACION_LLAMADA, 'icono': foto_de(llamador),
                   'acciones': [{'action': 'contestar', 'title': 'Contestar'}, {'action': 'rechazar', 'title': 'Rechazar'}],
                   'llamada': {'id': llamada.pk, 'contestar': f'{chat}?llamada={llamada.pk}&contestar=1',
                               'rechazar': reverse('llamada_rechazar_push', args=[llamada.pk]) + f'?t={token}' if token else ''}})

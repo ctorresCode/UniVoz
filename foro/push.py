@@ -89,6 +89,29 @@ def avisar(usuario, titulo, cuerpo, url='/', clave_antispam=None, etiqueta=None,
     transaction.on_commit(lanzar)
 
 
+def foto_de(usuario):
+    """La foto de perfil de quien escribe, da like o llama: sale en la notificación como en WhatsApp (en Android;
+    iPhone pone siempre el icono de la app). Sin foto, el logo de UniVoz (static/js/sw.js)."""
+    try:
+        return usuario.avatar.url if usuario is not None and usuario.avatar else ''
+    except Exception:
+        return ''
+
+
+def titulo_de(notif):
+    """Título de cada aviso: qué pasó, de un vistazo (el texto de abajo dice quién y dónde)."""
+    from foro.models import Notificacion as N
+    return {
+        N.TIPO_LIKE_HILO: 'Nuevo me gusta',
+        N.TIPO_LIKE_RESPUESTA: 'Nuevo me gusta',
+        N.TIPO_COMENTARIO: 'Nuevo comentario',
+        N.TIPO_SEGUIDOR: 'Nuevo seguidor',
+        N.TIPO_LIKE_SUGERENCIA: 'Apoyaron tu idea',
+        N.TIPO_COMENTARIO_SUGERENCIA: 'Respondieron a tu idea',
+        N.TIPO_MENCION: 'Te mencionaron',
+    }.get(notif.tipo, 'UniVoz')
+
+
 def url_de_notificacion(notif, actor):
     return notif.url(actor)
 
@@ -104,8 +127,9 @@ def avisar_notificacion(notif, actor):
     texto = f"{'A ' if accion.startswith(('le ', 'les ')) else ''}{sujeto} {accion}"
     avisar(
         notif.destinatario,
-        'UniVoz',
+        titulo_de(notif),
         texto,
         url_de_notificacion(notif, actor),
         clave_antispam=f'{notif.tipo}:{objeto}',
+        extra={'icono': foto_de(actor)},
     )

@@ -102,7 +102,8 @@ self.addEventListener('push', (event) => {
       }
       const opciones = {
         body: cuerpo,
-        icon: '/static/img/icono-192.png',
+        // La foto de quien escribe, da like o llama (foro/push.py foto_de); sin foto, el logo
+        icon: datos.icono || '/static/img/icono-192.png',
         badge: '/static/img/badge-notificacion.png',  // silueta: Android solo usa la forma
         tag: etiqueta,
         renotify: Boolean(etiqueta),

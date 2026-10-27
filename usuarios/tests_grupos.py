@@ -130,8 +130,9 @@ class GruposTest(TestCase):
         self.crear('bob', 'caro')
         with mock.patch('usuarios.grupos.avisar') as avisar:
             self.escribir(self.bob, 'hola')
-        extra = avisar.call_args_list[0].kwargs['extra']
-        self.assertEqual(extra, {'acumular': True, 'remitente': 'bob', 'grupo': self.grupo().nombre})
+        llamada = avisar.call_args_list[0]
+        self.assertEqual(llamada.args[1], self.grupo().nombre)  # título: el grupo; «bob: hola» lo arma sw.js
+        self.assertEqual(llamada.kwargs['extra'], {'acumular': True, 'remitente': 'bob', 'grupo': self.grupo().nombre, 'icono': ''})
 
     def test_editar_borrar_y_nuevos_en_vivo(self):
         self.crear('bob', 'caro')

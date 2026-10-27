@@ -29,7 +29,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django_ratelimit.core import is_ratelimited
 
 from foro.limites import limite_chat
-from foro.push import avisar
+from foro.push import avisar, foto_de
 from foro.utils import MAX_LADO_AVATAR, a_int, limpiar_texto, procesar_imagenes
 from usuarios.bloqueos import hay_bloqueo, ids_bloqueo
 from usuarios.models import Grupo, Integrante, Mensaje, UsuarioForo
@@ -85,8 +85,9 @@ def notificar_mensaje(grupo, remitente, texto):
     for integrante in Integrante.objects.filter(grupo=grupo, silenciado=False).exclude(usuario=remitente).select_related('usuario'):
         if integrante.usuario_id in bloqueos:
             continue
-        avisar(integrante.usuario, f'{remitente.username} en {grupo.nombre}', texto, url, clave_antispam=f'grupo:{grupo.pk}',
-               repetir_en_silencio=True, extra={'acumular': True, 'remitente': remitente.username, 'grupo': grupo.nombre})
+        # Título: el grupo; cada línea «bob: hola» (sw.js); la foto de quien escribe (la del grupo es privada y caduca)
+        avisar(integrante.usuario, grupo.nombre, texto, url, clave_antispam=f'grupo:{grupo.pk}', repetir_en_silencio=True,
+               extra={'acumular': True, 'remitente': remitente.username, 'grupo': grupo.nombre, 'icono': foto_de(remitente)})
 
 
 def asegurar_admin(grupo):
