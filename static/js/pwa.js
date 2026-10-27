@@ -128,11 +128,23 @@
   //    aquí!) y la nueva no recibía ninguno, sin que saliera la tarjeta para activarlas;
   //  * si el servidor borró el registro, o el navegador lo renovó (sw.js pushsubscriptionchange), dejaban de llegar.
   // Se le recuerda al abrir UniVoz (una vez al día por cuenta y dispositivo; enseguida si algo cambió).
+  // Si el permiso se dio desde los ajustes de Chrome (no con el botón), o al quitarlo y volverlo a dar ahí, el
+  // navegador queda «Permitido» pero SIN registro: la persona cree tenerlas y no le llegaba nada. Se registra
+  // sola, salvo que la haya apagado con el botón de UniVoz (CLAVE_APAGADO).
   const CLAVE_SINCRONIZADO = 'univoz:push-sincronizado';
+  const CLAVE_APAGADO = 'univoz:push-apagado';
+  const apagadoAMano = () => { try { return localStorage.getItem(CLAVE_APAGADO) === '1'; } catch (e) { return false; } };
   async function sincronizarPush() {
     if (!soportaPush() || Notification.permission !== 'granted') return;
     let sus = null;
     try { sus = await suscripcionActual(); } catch (e) { return; }
+    if (!sus && !apagadoAMano()) {
+      try {
+        const reg = await navigator.serviceWorker.ready;
+        sus = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: base64AUint8(cfg.vapid) });
+      } catch (e) { return; }
+      actualizarPush();
+    }
     if (!sus) return;
     const marca = String((window.UNIVOZ && UNIVOZ.usuarioId) || '') + '|' + sus.endpoint;
     try {
@@ -163,6 +175,7 @@
     const reg = await navigator.serviceWorker.ready;
     const sus = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: base64AUint8(cfg.vapid) });
     await enviar('/push/suscribir/', sus.toJSON());
+    try { localStorage.removeItem(CLAVE_APAGADO); } catch (e) {}
     aviso('¡Listo! Te avisaremos de respuestas, likes y mensajes.');
   }
 
@@ -172,6 +185,7 @@
       await enviar('/push/desuscribir/', { endpoint: sus.endpoint }).catch(() => {});
       await sus.unsubscribe();
     }
+    try { localStorage.setItem(CLAVE_APAGADO, '1'); } catch (e) {}
     aviso('Notificaciones desactivadas en este dispositivo.');
   }
 
