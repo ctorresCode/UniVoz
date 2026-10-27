@@ -182,6 +182,9 @@ class NotificacionesPushTest(BaseMejorasTest):
                                  HTTP_X_REQUESTED_WITH='XMLHttpRequest')
         datos = enviar.call_args[0][1]
         self.assertEqual((datos['titulo'], datos['cuerpo']), ('Mensaje de bob', 'hola ana'))
+        # sw.js los va sumando en la misma notificación del chat (como WhatsApp)
+        self.assertEqual((datos['acumular'], datos['remitente'], datos['etiqueta']), (True, 'bob', f'chat:{self.bob.pk}'))
+        self.assertNotIn('grupo', datos)
 
     def test_sin_claves_no_hace_nada(self):
         from unittest import mock

@@ -86,7 +86,7 @@ def notificar_mensaje(grupo, remitente, texto):
         if integrante.usuario_id in bloqueos:
             continue
         avisar(integrante.usuario, f'{remitente.username} en {grupo.nombre}', texto, url, clave_antispam=f'grupo:{grupo.pk}',
-               repetir_en_silencio=True)
+               repetir_en_silencio=True, extra={'acumular': True, 'remitente': remitente.username, 'grupo': grupo.nombre})
 
 
 def asegurar_admin(grupo):

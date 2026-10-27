@@ -126,6 +126,13 @@ class GruposTest(TestCase):
             self.escribir(self.bob, 'hola')
         self.assertEqual([c.args[0].username for c in avisar.call_args_list], ['ana'])  # ni bob (quien escribe) ni caro
 
+    def test_avisos_del_grupo_se_acumulan_con_el_nombre(self):
+        self.crear('bob', 'caro')
+        with mock.patch('usuarios.grupos.avisar') as avisar:
+            self.escribir(self.bob, 'hola')
+        extra = avisar.call_args_list[0].kwargs['extra']
+        self.assertEqual(extra, {'acumular': True, 'remitente': 'bob', 'grupo': self.grupo().nombre})
+
     def test_editar_borrar_y_nuevos_en_vivo(self):
         self.crear('bob', 'caro')
         self.escribir(self.bob, 'primer intento')

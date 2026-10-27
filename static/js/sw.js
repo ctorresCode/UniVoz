@@ -45,6 +45,7 @@ self.addEventListener('fetch', (event) => {
 // como una llamada y se repite mientras suena (misma etiqueta). {cerrar: true} quita el aviso que
 // sonaba (ya se contestó o se rechazó en otro dispositivo). Ya en la llamada, el aviso «En llamada»
 // con el tiempo y «Colgar» lo pone la propia página (static/js/llamadas.js).
+const MAX_LINEAS = 6;  // mensajes que se ven en una notificación de chat; los de antes quedan como «…»
 self.addEventListener('push', (event) => {
   // Con UniVoz cerrada, el navegador no busca versión nueva de este archivo hasta pasadas 24 h: se busca
   // aquí (sin esperar), así tras un despliegue el siguiente aviso ya usa la versión nueva.
@@ -73,21 +74,39 @@ self.addEventListener('push', (event) => {
   }
 
   event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((ventanas) => {
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (ventanas) => {
       // Con UniVoz a la vista, la llamada ya se ve en la pantalla: el aviso no suena encima.
       const aLaVista = ventanas.some((v) => v.visibilityState === 'visible');
       // Mirando justo ese chat: el mensaje ya aparece en la pantalla, no hace falta aviso (como en WhatsApp)
       const destino = new URL(datos.url || '/', self.location.origin).pathname;
       const mirandoEseChat = !datos.llamada && destino.startsWith('/mensajes/') && destino !== '/mensajes/'
         && ventanas.some((v) => v.visibilityState === 'visible' && v.focused && new URL(v.url).pathname === destino);
-      if (mirandoEseChat) return undefined;
+      if (mirandoEseChat) {
+        if (etiqueta) (await self.registration.getNotifications({ tag: etiqueta })).forEach((n) => n.close());
+        return undefined;
+      }
+      let titulo = datos.titulo || 'UniVoz';
+      let cuerpo = datos.cuerpo || '';
+      let lineas = null;
+      let total = 1;
+      // Mensajes (foro/push.py extra «acumular»): como en WhatsApp, cada mensaje se añade DEBAJO de los anteriores en
+      // la notificación de ese chat (al deslizarla se ven todos), con cuántos van en el título. Se vacía al tocarla o
+      // al abrir el chat (static/js/pwa.js).
+      if (datos.acumular && etiqueta) {
+        const anterior = (await self.registration.getNotifications({ tag: etiqueta }))[0];
+        const previas = (anterior && anterior.data && anterior.data.lineas) || [];
+        total = ((anterior && anterior.data && anterior.data.total) || 0) + 1;
+        lineas = previas.concat(datos.grupo ? `${datos.remitente}: ${cuerpo}` : cuerpo).slice(-MAX_LINEAS);
+        cuerpo = (total > lineas.length ? '…\n' : '') + lineas.join('\n');
+        if (total > 1) titulo = `${datos.grupo || datos.remitente} · ${total} mensajes nuevos`;
+      }
       const opciones = {
-        body: datos.cuerpo || '',
+        body: cuerpo,
         icon: '/static/img/icono-192.png',
         badge: '/static/img/badge-notificacion.png',  // silueta: Android solo usa la forma
         tag: etiqueta,
         renotify: Boolean(etiqueta),
-        data: { url: datos.url || '/', llamada: datos.llamada || null },
+        data: { url: datos.url || '/', llamada: datos.llamada || null, lineas: lineas, total: total },
       };
       // Otro mensaje del mismo chat dentro del minuto (foro/push.py repetir_en_silencio): cambia el aviso
       // por el último mensaje sin volver a sonar ni vibrar
@@ -96,7 +115,7 @@ self.addEventListener('push', (event) => {
       if (datos.insistente) opciones.requireInteraction = true;
       if (datos.vibrar && !aLaVista) opciones.vibrate = datos.vibrar;
       if (datos.llamada && aLaVista) opciones.silent = true;
-      return self.registration.showNotification(datos.titulo || 'UniVoz', opciones);
+      return self.registration.showNotification(titulo, opciones);
     })
   );
 });

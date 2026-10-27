@@ -35,9 +35,26 @@
       const buscarVersion = () => { reg.update().catch(() => {}); };
       document.addEventListener('visibilitychange', () => { if (!document.hidden) buscarVersion(); });
       setInterval(buscarVersion, 30 * 60 * 1000);
+      quitarAvisosDeEsteChat();
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) quitarAvisosDeEsteChat(); });
       return actualizarPush().then(sincronizarPush).then(ofrecerBienvenida);
     }).catch(() => {});
   });
+
+  // Al abrir un chat (o volver a UniVoz con él abierto), su notificación con los mensajes acumulados (sw.js) ya
+  // no hace falta: se quita, y la próxima empieza de cero, como en WhatsApp.
+  async function quitarAvisosDeEsteChat() {
+    const ruta = decodeURI(location.pathname);
+    if (!ruta.startsWith('/mensajes/') || ruta === '/mensajes/') return;
+    try {
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (!reg) return;
+      (await reg.getNotifications()).forEach((n) => {
+        const url = n.data && n.data.url;
+        if (url && decodeURI(new URL(url, location.origin).pathname) === ruta) n.close();
+      });
+    } catch (e) { /* sin notificaciones en este navegador */ }
+  }
 
   // ---------- Instalar ----------
   function mostrarInstalar(si) {

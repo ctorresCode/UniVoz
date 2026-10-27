@@ -601,6 +601,7 @@ def enviar_hilo(request, public_id):
             amigo, f'Mensaje de {request.user.username}', contenido or '🔗 Te envió una publicación',
             reverse('chat_usuario', kwargs={'username': request.user.username}),
             clave_antispam=f'chat:{request.user.pk}', repetir_en_silencio=True,
+            extra={'acumular': True, 'remitente': request.user.username},
         )
     if len(amigos) == 1:
         texto = f'Enviado a {amigos[0].username}.'
@@ -739,8 +740,9 @@ class ChatView(LoginRequiredMixin, TemplateView):
         url_chat = reverse('chat_usuario', kwargs={'username': request.user.username})
 
         def notificar(texto):
+            # extra «acumular»: en el celular los mensajes se van sumando en la misma notificación (static/js/sw.js)
             avisar(otro_usuario, f'Mensaje de {request.user.username}', texto, url_chat, clave_antispam=f'chat:{request.user.pk}',
-                   repetir_en_silencio=True)
+                   repetir_en_silencio=True, extra={'acumular': True, 'remitente': request.user.username})
 
         respuesta = enviar_mensaje(request, conversacion, {'destinatario': otro_usuario}, notificar)
         if respuesta is not None:
