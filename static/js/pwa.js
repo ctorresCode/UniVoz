@@ -132,7 +132,9 @@
     let activa = false;
     try { activa = Boolean(await suscripcionActual()) && Notification.permission === 'granted'; } catch (e) {}
     const bloqueada = Notification.permission === 'denied';
-    verAviso(!activa && !bloqueada && !avisoPushCerrado() && !document.querySelector('[data-pwa-push-bienvenida][open]'));
+    // Solo en pantallas con contenido (las que traen la bienvenida): no en el código de recuperación ni en trámites
+    const bienvenida = document.querySelector('[data-pwa-push-bienvenida]');
+    verAviso(!activa && !bloqueada && !avisoPushCerrado() && !!bienvenida && !bienvenida.open);
     ponerEstado(bloqueada ? 'Bloqueadas en el navegador: toca el interruptor y te decimos cómo desbloquearlas.'
       : activa ? 'Activadas en este dispositivo.' : 'Desactivadas en este dispositivo.',
     bloqueada ? 'text-coral' : activa ? 'text-menta' : 'text-tinta-suave');

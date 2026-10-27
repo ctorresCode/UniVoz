@@ -1,4 +1,5 @@
 {% extends 'foro/app_base.html' %}
+{% block bienvenida_push %}{% include 'foro/partials/bienvenida_push.html' %}{% endblock %}
 {% load static univoz %}
 {% block title %} {% if chat_activo %}{{ chat_activo.username }} · {% elif grupo_activo %}{{ grupo_activo.nombre }} · {% endif %}Mensajes · UniVoz {% endblock %}
 
