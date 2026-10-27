@@ -25,16 +25,19 @@
   // se recarga (Android la retoma tal como estaba): tras un despliegue, las notificaciones seguían con la
   // versión vieja. Por eso se busca también al volver a UniVoz y cada 30 min; la nueva se activa al momento
   // (skipWaiting en sw.js), sin desactivar y activar las notificaciones.
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js', { scope: '/' }).then((reg) => {
-        const buscarVersion = () => { reg.update().catch(() => {}); };
-        document.addEventListener('visibilitychange', () => { if (!document.hidden) buscarVersion(); });
-        setInterval(buscarVersion, 30 * 60 * 1000);
-        return actualizarPush().then(sincronizarPush);
-      }).catch(() => {});
-    });
-  }
+  // Si el navegador no lo deja instalar (navegador dentro de WhatsApp/Instagram, modo privado, certificado no
+  // válido…), no hay notificaciones: se dice así en vez de quedarse en «Comprobando…».
+  let swFallo = false;
+  window.addEventListener('load', () => {
+    if (!('serviceWorker' in navigator)) { actualizarPush(); return; }
+    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => null).then((reg) => {
+      if (!reg) { swFallo = true; return actualizarPush(); }
+      const buscarVersion = () => { reg.update().catch(() => {}); };
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) buscarVersion(); });
+      setInterval(buscarVersion, 30 * 60 * 1000);
+      return actualizarPush().then(sincronizarPush).then(ofrecerBienvenida);
+    }).catch(() => {});
+  });
 
   // ---------- Instalar ----------
   function mostrarInstalar(si) {
@@ -92,7 +95,7 @@
 
   function soportaPush() {
     // En iPhone las notificaciones solo funcionan con la app instalada (iOS 16.4+).
-    return cfg.vapid && cfg.conSesion && 'serviceWorker' in navigator && 'PushManager' in window
+    return cfg.vapid && cfg.conSesion && !swFallo && 'serviceWorker' in navigator && 'PushManager' in window
       && 'Notification' in window && (!esIOS || instalada);
   }
 
@@ -105,19 +108,38 @@
     try { return Date.now() - Number(localStorage.getItem(CLAVE_AVISO_PUSH) || 0) < DIAS_AVISO_PUSH * 864e5; } catch (e) { return false; }
   }
 
+  // Configuración → Notificaciones: qué pasa en ESTE dispositivo, en palabras
+  function ponerEstado(texto, color) {
+    todos('[data-pwa-push-estado]').forEach((p) => {
+      p.textContent = texto;
+      p.classList.remove('text-menta', 'text-coral', 'text-tinta-suave');
+      p.classList.add(color);
+    });
+  }
+
   async function actualizarPush() {
     const botones = todos('[data-pwa-push]');
     const avisoPush = document.querySelector('[data-pwa-push-aviso]');
     const verAviso = (si) => { if (avisoPush) { avisoPush.classList.toggle('hidden', !si); avisoPush.classList.toggle('flex', si); } };
     if (!botones.length) return;
-    if (!soportaPush()) { botones.forEach((b) => b.classList.add('hidden')); verAviso(false); return; }
+    if (!soportaPush()) {
+      botones.forEach((b) => b.classList.add('hidden')); verAviso(false);
+      ponerEstado(esIOS && !instalada
+        ? 'En iPhone solo llegan con UniVoz instalada: en Safari toca compartir → «Añadir a pantalla de inicio» y ábrela desde ahí.'
+        : 'Este navegador no permite notificaciones aquí. Abre UniVoz en Chrome (no dentro de WhatsApp o Instagram) o instálala como app.', 'text-tinta-suave');
+      return;
+    }
     let activa = false;
     try { activa = Boolean(await suscripcionActual()) && Notification.permission === 'granted'; } catch (e) {}
     const bloqueada = Notification.permission === 'denied';
-    verAviso(!activa && !bloqueada && !avisoPushCerrado());
+    verAviso(!activa && !bloqueada && !avisoPushCerrado() && !document.querySelector('[data-pwa-push-bienvenida][open]'));
+    ponerEstado(bloqueada ? 'Bloqueadas en el navegador: toca el interruptor y te decimos cómo desbloquearlas.'
+      : activa ? 'Activadas en este dispositivo.' : 'Desactivadas en este dispositivo.',
+    bloqueada ? 'text-coral' : activa ? 'text-menta' : 'text-tinta-suave');
     botones.forEach((b) => {
       b.classList.remove('hidden');
       b.setAttribute('aria-pressed', String(activa));
+      if (b.getAttribute('role') === 'switch') b.setAttribute('aria-checked', String(activa));  // interruptor de Configuración
       const t = b.querySelector('[data-pwa-push-texto]');
       if (t) t.textContent = bloqueada ? 'Notificaciones bloqueadas' : activa ? 'Notificaciones activadas' : 'Activar notificaciones';
     });
@@ -169,7 +191,8 @@
   async function activarPush() {
     const permiso = await Notification.requestPermission();
     if (permiso !== 'granted') {
-      aviso('Sin permiso no podemos avisarte. Puedes activarlo en los ajustes del navegador.', 'error');
+      // Lo eligió en el cuadro del navegador: se respeta, sin insistir
+      aviso('Sin permiso no podemos avisarte. Si cambias de idea, actívalas en Configuración.', 'error');
       return;
     }
     const reg = await navigator.serviceWorker.ready;
@@ -177,6 +200,65 @@
     await enviar('/push/suscribir/', sus.toJSON());
     try { localStorage.removeItem(CLAVE_APAGADO); } catch (e) {}
     aviso('¡Listo! Te avisaremos de respuestas, likes y mensajes.');
+  }
+
+  // Bienvenida: una vez por dispositivo (y otra al abrir la app instalada, que es otro «sitio» para quien la usa),
+  // solo si aún no decidió el permiso. Nunca encima de un chat abierto, de una llamada o de otra ventana.
+  const CLAVE_BIENVENIDA = 'univoz:push-bienvenida' + (instalada ? ':app' : '');
+  async function ofrecerBienvenida() {
+    const d = document.querySelector('[data-pwa-push-bienvenida]');
+    if (!d || !soportaPush() || Notification.permission !== 'default' || apagadoAMano()) return;
+    try { if (localStorage.getItem(CLAVE_BIENVENIDA)) return; } catch (e) { return; }
+    if (document.body.classList.contains('uv-chat-abierto') || document.querySelector('dialog[open]')
+      || (window.UNIVOZ && UNIVOZ.enLlamada && UNIVOZ.enLlamada())) return;
+    try { if (await suscripcionActual()) return; } catch (e) {}
+    try { localStorage.setItem(CLAVE_BIENVENIDA, String(Date.now())); } catch (e) { return; }
+    // «Ahora no» (o Escape): tampoco sale enseguida la tarjeta pequeña; vuelve a ofrecerse en 2 semanas
+    d.addEventListener('close', () => {
+      if (Notification.permission === 'default') { try { localStorage.setItem(CLAVE_AVISO_PUSH, String(Date.now())); } catch (e) {} }
+      actualizarPush();
+    }, { once: true });
+    abrirSinScroll(d);
+    actualizarPush();  // la tarjeta «Activa las notificaciones» no sale a la vez
+  }
+
+  // Mientras la ventana está abierta, los hilos de detrás no se mueven
+  function abrirSinScroll(d) {
+    const raiz = document.documentElement;
+    const antes = raiz.style.overflow;
+    raiz.style.overflow = 'hidden';
+    d.addEventListener('close', () => { raiz.style.overflow = antes; }, { once: true });
+    d.showModal();
+  }
+
+  // Bloqueadas: la página ya no puede volver a preguntar. Solo los pasos de ESTE dispositivo, sin leer la guía entera.
+  function pasosDesbloquear() {
+    const sitio = location.host;
+    const android = /android/i.test(navigator.userAgent);
+    if (esIOS) return ['Abre los <strong>Ajustes</strong> del iPhone y toca <strong>Notificaciones</strong>.',
+      'Busca <strong>UniVoz</strong> en la lista.', 'Activa <strong>«Permitir notificaciones»</strong>.'];
+    if (instalada && android) return ['Mantén apretado el <strong>icono de UniVoz</strong> en tu pantalla y toca <strong>«Información de la app»</strong> (ⓘ).',
+      'Toca <strong>Notificaciones</strong> y actívalas.', 'Vuelve aquí y toca <strong>«Ya lo hice»</strong>.'];
+    if (esMovil) return ['En Chrome, toca <strong>⋮</strong> (arriba a la derecha) → <strong>Configuración</strong> → <strong>Configuración de sitios</strong> → <strong>Notificaciones</strong>.',
+      `Busca <strong>${sitio}</strong> y cámbialo a <strong>«Permitir»</strong>.`, 'Vuelve aquí y toca <strong>«Ya lo hice»</strong>.'];
+    return [`Haz clic en el icono que está a la izquierda de <strong>${sitio}</strong>, arriba en la barra de direcciones.`,
+      'En <strong>Notificaciones</strong>, elige <strong>«Permitir»</strong>.', 'Toca <strong>«Ya lo hice, recargar»</strong>.'];
+  }
+  function mostrarDesbloquear() {
+    const d = document.querySelector('[data-pwa-push-desbloquear]');
+    if (!d) { window.location.href = '/preguntas-frecuentes/#notificaciones'; return; }
+    d.querySelector('[data-pwa-push-desbloquear-pasos]').innerHTML = pasosDesbloquear().map((p) => `<li>${p}</li>`).join('');
+    if (!d.open) abrirSinScroll(d);
+  }
+
+  // Brave trae el servicio push de Google apagado: subscribe() falla sin decir por qué. Se le lleva a la guía.
+  function falloAlActivar() {
+    if (navigator.brave) {
+      aviso('En Brave hay que activar «Usar los servicios de Google para mensajes push». Te mostramos dónde.', 'error');
+      setTimeout(() => { window.location.href = '/preguntas-frecuentes/#notificaciones'; }, 1800);
+      return;
+    }
+    aviso('No se pudieron configurar las notificaciones. Inténtalo de nuevo.', 'error');
   }
 
   async function desactivarPush() {
@@ -190,6 +272,20 @@
   }
 
   document.addEventListener('click', async (e) => {
+    const bienvenida = e.target.closest('[data-pwa-push-bienvenida]');
+    if (bienvenida && e.target.closest('[data-pwa-push-bienvenida-si]')) {
+      bienvenida.close();
+      try { await activarPush(); } catch (err) { falloAlActivar(); }
+      actualizarPush();
+      return;
+    }
+    if (bienvenida && e.target.closest('[data-pwa-push-bienvenida-no]')) {
+      bienvenida.close();
+      return;
+    }
+    const desbloquear = e.target.closest('[data-pwa-push-desbloquear]');
+    if (desbloquear && e.target.closest('[data-pwa-push-desbloquear-listo]')) { window.location.reload(); return; }
+    if (desbloquear && (e.target === desbloquear || e.target.closest('[data-pwa-push-desbloquear-cerrar]'))) { desbloquear.close(); return; }
     if (e.target.closest('[data-pwa-push-cerrar]')) {
       try { localStorage.setItem(CLAVE_AVISO_PUSH, String(Date.now())); } catch (err) {}
       actualizarPush();
@@ -199,14 +295,14 @@
     if (!boton) return;
     e.preventDefault();
     if (Notification.permission === 'denied') {
-      aviso('Las bloqueaste en el navegador: actívalas en los ajustes del sitio (candado junto a la dirección).', 'error');
+      mostrarDesbloquear();
       return;
     }
     boton.disabled = true;
     try {
       if (boton.getAttribute('aria-pressed') === 'true') await desactivarPush(); else await activarPush();
     } catch (err) {
-      aviso('No se pudieron configurar las notificaciones. Inténtalo de nuevo.', 'error');
+      falloAlActivar();
     } finally {
       boton.disabled = false;
       actualizarPush();

@@ -73,8 +73,8 @@
   document.addEventListener('click', function (e) {
     const cerrar = e.target.closest('[data-cerrar-dialogo]');
     if (cerrar) cerrar.closest('dialog').close();
-    // Clic en el fondo oscuro (fuera de la tarjeta) también cierra
-    if (e.target.tagName === 'DIALOG' && e.target.classList.contains('uv-dialogo')) e.target.close();
+    // Clic en el fondo oscuro (fuera de la tarjeta) también cierra, salvo las que llevan data-fijo (bienvenida de las notificaciones)
+    if (e.target.tagName === 'DIALOG' && e.target.classList.contains('uv-dialogo') && !e.target.hasAttribute('data-fijo')) e.target.close();
   });
 
   document.addEventListener('submit', async function (e) {

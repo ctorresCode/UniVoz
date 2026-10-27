@@ -59,6 +59,24 @@
         </div>
     </section>
 
+    {# ---------- Notificaciones en este dispositivo (static/js/pwa.js) ---------- #}
+    <section id="notificaciones" class="uv-card mt-6 scroll-mt-24 p-5 sm:p-7">
+        <div class="flex items-start gap-4">
+            <span class="uv-icono-sticker uv-icono-sticker-sm bg-sol-claro">{% icono 'campana' %}</span>
+            <div class="min-w-0 flex-1">
+                <h2 class="uv-titulo text-xl">Notificaciones</h2>
+                <p class="mt-1 text-sm font-semibold text-tinta-suave">Mensajes, llamadas, respuestas y likes, aunque tengas UniVoz cerrada.</p>
+                <p data-pwa-push-estado class="mt-2 text-sm font-extrabold text-tinta-suave">Comprobando este dispositivo…</p>
+            </div>
+            <button type="button" data-pwa-push role="switch" aria-pressed="false" aria-checked="false" class="group relative mt-1 inline-flex hidden flex-shrink-0 cursor-pointer items-center disabled:opacity-60">
+                <span class="sr-only">Notificaciones en este dispositivo</span>
+                <span class="h-7 w-12 rounded-full border-2 border-tinta bg-papel transition-colors group-aria-pressed:bg-menta group-focus-visible:ring-2 group-focus-visible:ring-azul"></span>
+                <span class="absolute left-1 h-5 w-5 rounded-full border-2 border-tinta bg-superficie transition-transform group-aria-pressed:translate-x-5"></span>
+            </button>
+        </div>
+        <a href="{% url 'preguntas_frecuentes' %}#notificaciones" class="mt-4 inline-block text-sm font-bold text-azul underline-offset-2 hover:underline">¿No te llegan? Mira cómo arreglarlo</a>
+    </section>
+
     {# ---------- Privacidad del chat ---------- #}
     <section class="uv-card mt-6 p-5 sm:p-7">
         <form method="post" action="{% url 'preferencia_en_linea' %}" class="flex items-start gap-4">
