@@ -743,6 +743,8 @@ class ChatView(LoginRequiredMixin, TemplateView):
         otro_usuario = get_object_or_404(UsuarioForo, username=self.kwargs['username'])
         if hay_bloqueo(request.user, otro_usuario):
             return JsonResponse({'error': 'No puedes escribir a este usuario.'}, status=403)
+        if not otro_usuario.is_active:  # suspendida (usuarios/suspension.py)
+            return JsonResponse({'error': 'Esta cuenta está suspendida: no se le puede escribir.'}, status=403)
         son_amigos = request.user.seguidos.filter(id=otro_usuario.id).exists() and otro_usuario.seguidos.filter(id=request.user.id).exists()
 
         if not son_amigos:

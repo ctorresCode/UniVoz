@@ -54,13 +54,17 @@ class UsuarioForoAdmin(UserAdmin):
     def hacer_estudiante(self, request, queryset):
         self._cambiar_rol(request, queryset, UsuarioForo.ROL_ESTUDIANTE)
 
-    @admin.action(description='Suspender (no podrá iniciar sesión)')
+    @admin.action(description='Suspender (no podrá iniciar sesión y se oculta su contenido)')
     def suspender(self, request, queryset):
-        queryset.exclude(rol=UsuarioForo.ROL_ADMIN).update(is_active=False)
+        from usuarios.suspension import suspender
+        n = suspender(queryset)
+        self.message_user(request, f'{n} cuenta(s) suspendida(s).', messages.WARNING)
 
-    @admin.action(description='Reactivar')
+    @admin.action(description='Reactivar (vuelve a verse lo que ocultó la suspensión)')
     def reactivar(self, request, queryset):
-        queryset.update(is_active=True)
+        from usuarios.suspension import reactivar
+        n = reactivar(queryset)
+        self.message_user(request, f'{n} cuenta(s) reactivada(s).')
 
 @admin.register(Universidad)
 class UniversidadAdmin(admin.ModelAdmin):

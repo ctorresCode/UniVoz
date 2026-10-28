@@ -245,9 +245,8 @@ def moderar_reporte(request, pk):
             if not usuario or usuario.rol != UsuarioForo.ROL_ESTUDIANTE:
                 messages.error(request, 'Solo se pueden suspender cuentas de estudiantes.')
                 return redirect('moderacion')
-            UsuarioForo.objects.filter(pk=usuario.pk).update(is_active=False)
-            actualizar_visibilidad(Hilo.objects.filter(autor=usuario), False)
-            actualizar_visibilidad(Respuesta.objects.filter(autor=usuario), False)
+            from usuarios.suspension import suspender
+            suspender(UsuarioForo.objects.filter(pk=usuario.pk))
             _cerrar(caso, Reporte.RESUELTO, 'suspender', yo)
             _cerrar(Reporte.objects.filter(estado=Reporte.PENDIENTE, reportado=usuario), Reporte.RESUELTO, 'suspender', yo)
             texto = f'@{usuario.username} quedó suspendido: no puede iniciar sesión y su contenido se ocultó.'

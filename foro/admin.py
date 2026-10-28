@@ -147,9 +147,8 @@ class ReporteAdmin(admin.ModelAdmin):
     def suspender_cuenta(self, request, queryset):
         ids = set(queryset.exclude(reportado=None).values_list('reportado_id', flat=True))
         ids -= set(UsuarioForo.objects.filter(pk__in=ids, is_superuser=True).values_list('pk', flat=True))
-        UsuarioForo.objects.filter(pk__in=ids).update(is_active=False)
-        actualizar_visibilidad(Hilo.objects.filter(autor_id__in=ids), False)
-        actualizar_visibilidad(Respuesta.objects.filter(autor_id__in=ids), False)
+        from usuarios.suspension import suspender
+        suspender(UsuarioForo.objects.filter(pk__in=ids))
         self._cerrar(request, Reporte.objects.filter(reportado_id__in=ids, estado=Reporte.PENDIENTE), Reporte.RESUELTO, 'suspender')
         self.message_user(request, f'{len(ids)} cuenta(s) suspendida(s). Ya no pueden iniciar sesión.', messages.WARNING)
 

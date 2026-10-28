@@ -67,6 +67,9 @@ class Hilo(models.Model):
     fecha_creacion = models.DateTimeField(auto_now_add=True, db_index=True)
     ultima_actividad = models.DateTimeField(default=timezone.now, db_index=True) 
     activo = models.BooleanField(default=True)
+    # Lo ocultó la suspensión de su autor (usuarios/suspension.py): al reactivar la cuenta vuelve a verse.
+    # Lo ocultado por un reporte o por el equipo no lleva esta marca y sigue oculto.
+    oculto_por_suspension = models.BooleanField(default=False)
     # «🎭 Anónimo de <universidad>»: nadie ve quién lo publicó (ni en el tablón, ni en su carnet, ni en
     # los avisos en vivo); el equipo de moderación sí, si lo reportan. Ver foro/anonimo.py.
     anonimo = models.BooleanField(default=False)
@@ -150,6 +153,9 @@ class Respuesta(models.Model):
     respuesta_padre = models.ForeignKey('self', on_delete=models.CASCADE, null=True, blank=True, related_name='respuestas_hijas')
     fecha_creacion = models.DateTimeField(auto_now_add=True, db_index=True)
     activo = models.BooleanField(default=True) 
+    # Lo ocultó la suspensión de su autor (usuarios/suspension.py): al reactivar la cuenta vuelve a verse.
+    # Lo ocultado por un reporte o por el equipo no lleva esta marca y sigue oculto.
+    oculto_por_suspension = models.BooleanField(default=False)
     likes = models.ManyToManyField(settings.AUTH_USER_MODEL, related_name='respuestas_likeadas', blank=True)  
 
     objects = RespuestaQuerySet.as_manager()

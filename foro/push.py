@@ -70,7 +70,7 @@ def avisar(usuario, titulo, cuerpo, url='/', clave_antispam=None, etiqueta=None,
     `etiqueta`: un aviso nuevo con la misma etiqueta reemplaza al anterior (p. ej. «Llamada perdida»
     sustituye a «te está llamando»). `extra` va tal cual al service worker (botones, vibración…).
     `ttl`: si el teléfono no lo recibe en ese tiempo, el servicio push lo descarta."""
-    if not activo() or usuario is None:
+    if not activo() or usuario is None or not usuario.is_active:  # una cuenta suspendida no recibe avisos
         return
     silencioso = False
     if clave_antispam and not cache.add(f'push:{usuario.pk}:{clave_antispam}', 1, ESPERA_ENTRE_AVISOS):
