@@ -5,6 +5,8 @@ Cada estudiante suma puntos a SU universidad por lo que hace esa semana (lunes 0
 23:59, hora de RD):
   * publicar un hilo: 5 · comentar en el hilo de OTRA persona: 2 · dar like (a hilos o comentarios
     ajenos) o votar en una encuesta: 1
+  * traer a un amigo con tu enlace de invitación: 10, la semana en que su invitación empieza a contar
+    (cuando ya entró varios días distintos, ver usuarios/invitaciones.py)
 
 Para que gane la universidad con más gente activa (y no quien más spamea):
   * cada estudiante aporta como mucho TOPE_POR_ESTUDIANTE puntos a la semana;
@@ -30,6 +32,7 @@ PUNTOS_HILO = 5
 PUNTOS_COMENTARIO = 2
 PUNTOS_LIKE = 1
 PUNTOS_VOTO = 1
+PUNTOS_INVITACION = 10
 TOPE_POR_ESTUDIANTE = 100
 TOPE_POR_PAREJA = 3
 ANTIGUEDAD_MINIMA = timedelta(days=3)
@@ -69,6 +72,11 @@ def puntos_por_estudiante(desde):
     # Likes a otras personas, con el mismo tope por pareja
     for uid, n in LikesSemana.objects.filter(semana=desde.date(), likes__gt=0).values_list('usuario_id', 'likes'):
         puntos[uid] += min(n, TOPE_POR_PAREJA) * PUNTOS_LIKE
+    # Amigos que trajo con su enlace y que esta semana empezaron a contar (no se pueden fabricar: deben volver)
+    from usuarios.models import UsuarioForo
+    sumar(UsuarioForo.objects.filter(is_active=True, invitado_por__isnull=False,
+                                     **{f'invitacion_contada{k}': v for k, v in fechas.items()})
+          .values('invitado_por_id').annotate(n=Count('id')).values_list('invitado_por_id', 'n'), PUNTOS_INVITACION)
     return {uid: min(p, TOPE_POR_ESTUDIANTE) for uid, p in puntos.items() if uid and p > 0}
 
 
@@ -172,6 +180,7 @@ def resumen(usuario):
         'termina': 'Termina hoy a medianoche' if dias <= 1 else f'Termina en {dias} días',
         'espera_dias': espera_dias,
         'puntos': {'hilo': PUNTOS_HILO, 'comentario': PUNTOS_COMENTARIO, 'like': PUNTOS_LIKE, 'tope': TOPE_POR_ESTUDIANTE,
+                   'invitacion': PUNTOS_INVITACION,
                    'pareja': TOPE_POR_PAREJA, 'antiguedad': ANTIGUEDAD_MINIMA.days},
     }
 

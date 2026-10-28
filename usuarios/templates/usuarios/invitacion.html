@@ -1,0 +1,28 @@
+{% extends 'usuarios/auth_base.html' %}
+{% load univoz %}
+{% block title %} {{ invita.username }} te invita · UniVoz {% endblock %}
+{# Lo que ve quien abre un enlace de invitación (usuarios/invitaciones.py). #}
+
+{% block enlace_cabecera %}
+<a href="{% url 'login' %}" class="uv-btn uv-btn-sm">Iniciar sesión</a>
+{% endblock %}
+
+{% block formulario %}
+<div class="uv-card p-6 text-center sm:p-8">
+    <span class="uv-avatar mx-auto h-20 w-20 rotate-[-3deg] text-3xl shadow-[4px_4px_0_var(--color-sombra)]">
+        {% if invita.avatar %}<img src="{{ invita.avatar.url }}" alt="">{% else %}{{ invita.username|inicial }}{% endif %}
+    </span>
+    <h1 class="uv-titulo mt-5 text-3xl"><span class="text-azul">{{ invita.username }}</span> te invita a UniVoz</h1>
+    {% if invita.universidad %}
+        <p class="mt-2"><span class="uv-chip {{ invita.universidad|uni_color }}">{{ invita.universidad.nombre }}</span></p>
+    {% endif %}
+    <p class="mt-4 text-sm font-semibold text-tinta-suave">La red social de los universitarios dominicanos: lo que se habla en tu campus, y chat y llamadas con tus amigos.</p>
+    <ul class="mx-auto mt-5 max-w-xs space-y-2 text-left text-sm font-bold">
+        <li class="flex items-center gap-2.5">{% icono 'amigos' 'h-5 w-5 flex-shrink-0 text-azul' %} Ya estarás conectado con {{ invita.username }}</li>
+        <li class="flex items-center gap-2.5">{% icono 'mensaje' 'h-5 w-5 flex-shrink-0 text-azul' %} Podrán chatear y llamarse de una vez</li>
+        <li class="flex items-center gap-2.5">{% icono 'trofeo' 'h-5 w-5 flex-shrink-0 text-azul' %} Sumas puntos para tu universidad</li>
+    </ul>
+    <a href="{% url 'registro' %}" class="uv-btn uv-btn-azul mt-6 w-full justify-center">Crear mi cuenta gratis</a>
+    <p class="mt-4 text-sm font-semibold text-tinta-suave">¿Ya tienes cuenta? <a href="{% url 'login' %}" class="font-extrabold text-azul hover:underline">Inicia sesión</a></p>
+</div>
+{% endblock %}

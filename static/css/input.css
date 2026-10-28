@@ -274,6 +274,30 @@ html[data-tema="oscuro"] {
     color: var(--color-tinta); white-space: nowrap; line-height: 1.2;
   }
   .uv-chip-girado { transform: rotate(-2.5deg); }
+  /* Insignias por traer amigos (usuarios/invitaciones.py): un logro, así que resaltan más que una etiqueta.
+     Color sólido, sombra de botón, girada como un sticker y un brillo que la recorre cada pocos segundos. */
+  .uv-insignia {
+    position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: .4rem;
+    padding: .32rem .85rem .32rem .6rem; border: 2px solid var(--color-tinta); border-radius: 999px;
+    box-shadow: 3px 3px 0 var(--color-sombra); transform: rotate(2deg);
+    font-size: .74rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; line-height: 1.2;
+    white-space: nowrap; color: #fff;
+  }
+  .uv-insignia svg { width: 1.05rem; height: 1.05rem; stroke-width: 2.6; }
+  /* Carnet en celular: a la derecha del nombre, más compacta (y «Leyenda del campus» en dos líneas) */
+  .uv-insignia-movil { white-space: normal; max-width: 7.2rem; border-radius: .9rem; gap: .3rem; padding: .28rem .6rem .28rem .45rem; font-size: .62rem; letter-spacing: .04em; }
+  .uv-insignia-movil svg { width: .9rem; height: .9rem; flex-shrink: 0; }
+  .uv-insignia-tarjeta { white-space: normal; max-width: 100%; border-radius: 1rem; transform: none; }  /* /invitar/: si no cabe, en dos líneas */
+  .uv-insignia-conector { background: var(--color-azul); }
+  .uv-insignia-embajador { background: var(--color-sol); color: #0f1b3d; }
+  .uv-insignia-leyenda { background: linear-gradient(120deg, #ffd23f 0%, #ff8a3d 45%, #ff5a4e 100%); color: #0f1b3d; }
+  .uv-insignia::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none; transform: translateX(-120%);
+    background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / .6) 50%, transparent 70%);
+    animation: uv-brillo 3.6s ease-in-out infinite;
+  }
+  @keyframes uv-brillo { 0%, 55% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
+  @media (prefers-reduced-motion: reduce) { .uv-insignia::after { animation: none; } }
   .uv-uni-0 { background: #ffd23f; }
   .uv-uni-1 { background: #b9f3dd; }
   .uv-uni-2 { background: #d9d2ff; }

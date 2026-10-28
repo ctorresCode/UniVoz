@@ -92,7 +92,10 @@ class ActividadMiddleware:
         if usuario is not None and usuario.is_authenticated:
             if cache.add(f'actividad:{usuario.pk}:{hoy}', 1, 26 * 3600):
                 from foro.models import ActividadDiaria
-                ActividadDiaria.objects.get_or_create(usuario_id=usuario.pk, fecha=hoy)
+                _, nuevo = ActividadDiaria.objects.get_or_create(usuario_id=usuario.pk, fecha=hoy)
+                if nuevo and usuario.invitado_por_id and not usuario.invitacion_contada:
+                    from usuarios.invitaciones import revisar
+                    revisar(usuario.pk)  # un día más: ¿ya cuenta para quien le invitó?
             return
         if request.path not in PAGINAS_PUBLICAS or es_robot(request):
             return

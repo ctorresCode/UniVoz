@@ -83,6 +83,7 @@ Colores fijos (no del tema): se ve igual en claro y oscuro.
                         <li><strong class="text-[#ffd23f]">+{{ guerra.puntos.hilo }}</strong> por cada publicación</li>
                         <li><strong class="text-[#ffd23f]">+{{ guerra.puntos.comentario }}</strong> por cada comentario en el hilo de otra persona</li>
                         <li><strong class="text-[#ffd23f]">+{{ guerra.puntos.like }}</strong> por cada like o voto en encuesta ajena</li>
+                        <li><strong class="text-[#ffd23f]">+{{ guerra.puntos.invitacion }}</strong> por cada amigo que traigas con tu <a href="{% url 'invitar' %}" class="underline">enlace de invitación</a> (cuando ya usa UniVoz)</li>
                     </ul>
                     <p class="mt-2 text-white/70">Comentarte, darte like o votar en tu propia encuesta no suma. De una misma persona a otra cuentan como mucho {{ guerra.puntos.pareja }} comentarios y {{ guerra.puntos.pareja }} likes por semana, y cada estudiante aporta como mucho {{ guerra.puntos.tope }} puntos. Las cuentas nuevas suman a partir de los {{ guerra.puntos.antiguedad }} días. Lo borrado o retirado por moderación no cuenta. Se reinicia el domingo a medianoche y la ganadora lleva la corona {% corona 'inline h-3.5 w-3.5 align-[-2px]' %} toda la semana siguiente.</p>
                 </div>

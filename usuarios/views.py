@@ -39,6 +39,7 @@ from foro.limites import (
 from foro.models import Hilo, Reporte, Sugerencia
 from foro.moderacion import crear_reporte
 from foro.push import avisar, foto_de
+from usuarios import invitaciones
 from foro import filtro_imagenes
 from usuarios.correos import enviar_codigo
 from foro.utils import MAX_LADO, MAX_LADO_AVATAR, MAX_MENSAJE, a_int, asignar_imagenes_en_paralelo, limpiar_texto, procesar_imagenes
@@ -79,6 +80,7 @@ class RegistroUsuarioView(CreateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['universidades'] = Universidad.cacheadas()
+        context['invita'] = invitaciones.quien_invita(self.request)  # «Te invitó X»
         return context
 
     def form_valid(self, form):
@@ -86,6 +88,8 @@ class RegistroUsuarioView(CreateView):
         # De dónde llegó (lo anotó foro/actividad.py al ver la portada), para las estadísticas.
         usuario.origen = (self.request.COOKIES.get('uv_origen') or 'Directo')[:20]
         usuario.save(update_fields=['origen'])
+        # Con enlace de invitación: quedan conectados con quien le invitó (usuarios/invitaciones.py)
+        invitaciones.aplicar_al_registrarse(self.request, usuario)
         # Entra directamente y recibe su código de recuperación (el correo es opcional, así que
         # sin este código no podría recuperar la cuenta si olvida la contraseña).
         login(self.request, usuario, backend='django.contrib.auth.backends.ModelBackend')
@@ -93,7 +97,9 @@ class RegistroUsuarioView(CreateView):
         volver = self.request.GET.get('next', '')
         if volver and url_has_allowed_host_and_scheme(volver, allowed_hosts={self.request.get_host()}, require_https=self.request.is_secure()):
             self.request.session[SESION_VOLVER] = volver
-        return redirect('codigo_recuperacion')
+        respuesta = redirect('codigo_recuperacion')
+        respuesta.delete_cookie(invitaciones.COOKIE)  # ya se usó
+        return respuesta
 
 
 class LoginLimitadoView(LoginView):
@@ -176,6 +182,12 @@ class PerfilView(DetailView):
                 .values('autor').annotate(total=Count('*')).values('total'),
                 output_field=IntegerField(),
             ), Value(0)),
+            # Amigos que trajo y ya cuentan (insignia del carnet, usuarios/invitaciones.py)
+            num_invitados=Coalesce(Subquery(
+                UsuarioForo.objects.filter(invitado_por=OuterRef('pk'), invitacion_contada__isnull=False, is_active=True)
+                .order_by().values('invitado_por').annotate(total=Count('*')).values('total'),
+                output_field=IntegerField(),
+            ), Value(0)),
         )
 
     def get_object(self, queryset=None):
@@ -191,6 +203,8 @@ class PerfilView(DetailView):
         context = super().get_context_data(**kwargs)
         context['lo_sigo'] = self.object.lo_sigo
         context['lo_bloquee'] = self.object.lo_bloquee
+        # Insignia por traer amigos (Conector, Embajador, Leyenda del campus): sale en el carnet
+        context['insignia_invitaciones'] = invitaciones.insignia(self.object.num_invitados)
         p = self.object
         partes = ([p.universidad.nombre] if p.universidad else []) + ([' '.join(p.descripcion.split())] if p.descripcion else [])
         context.update(

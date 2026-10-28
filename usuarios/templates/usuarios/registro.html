@@ -16,6 +16,13 @@
         </div>
     </div>
 
+    {% if invita %}{# llegó con un enlace de invitación (usuarios/invitaciones.py) #}
+    <div class="mb-5 flex items-center gap-3 rounded-2xl border-2 border-tinta bg-azul-claro p-3">
+        <span class="uv-avatar h-10 w-10 flex-shrink-0 text-sm">{% if invita.avatar %}<img src="{{ invita.avatar.url }}" alt="">{% else %}{{ invita.username|inicial }}{% endif %}</span>
+        <p class="text-sm font-bold leading-snug">Te invitó <strong>{{ invita.username }}</strong>. Al crear tu cuenta ya estarán conectados y podrán chatear.</p>
+    </div>
+    {% endif %}
+
     {% if form.non_field_errors %}
         {% include 'usuarios/partials/aviso_error.html' with texto=form.non_field_errors|join:" " %}
     {% endif %}

@@ -70,11 +70,22 @@
                 </div>
             </div>
 
-            <div class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
-                <h1 class="uv-titulo text-3xl sm:text-4xl">{{ perfil_usuario.username }}</h1>
-                {% if perfil_usuario.universidad %}<span class="uv-chip uv-chip-girado {{ perfil_usuario.universidad|uni_color }}">{{ perfil_usuario.universidad.nombre }}</span>{% endif %}
+            {# Insignia por traer amigos: en PC al lado de la universidad; en celular a la derecha del nombre #}
+            <div class="mt-4 flex items-center gap-3">
+                <div class="min-w-0 flex-1">
+                    <div class="flex flex-wrap items-center gap-x-2 sm:gap-x-3 gap-y-2">
+                        <h1 class="uv-titulo min-w-0 break-words text-3xl sm:text-4xl">{{ perfil_usuario.username }}</h1>
+                        {% if perfil_usuario.universidad %}<span class="uv-chip uv-chip-girado {{ perfil_usuario.universidad|uni_color }}">{{ perfil_usuario.universidad.nombre }}</span>{% endif %}
+                        {% if insignia_invitaciones %}
+                            <span class="uv-insignia {{ insignia_invitaciones.clase }} hidden sm:inline-flex" title="Ha traído {{ insignia_invitaciones.minimo }} amigos o más a UniVoz">{% icono insignia_invitaciones.icono %} {{ insignia_invitaciones.nombre }}</span>
+                        {% endif %}
+                    </div>
+                    <p class="text-sm font-semibold text-tinta-suave">@{{ perfil_usuario.username|lower }} · se unió en {{ perfil_usuario.date_joined|date:"F Y" }}</p>
+                </div>
+                {% if insignia_invitaciones %}
+                    <span class="uv-insignia uv-insignia-movil {{ insignia_invitaciones.clase }} flex-shrink-0 sm:hidden" title="Ha traído {{ insignia_invitaciones.minimo }} amigos o más a UniVoz">{% icono insignia_invitaciones.icono %} {{ insignia_invitaciones.nombre }}</span>
+                {% endif %}
             </div>
-            <p class="text-sm font-semibold text-tinta-suave">@{{ perfil_usuario.username|lower }} · se unió en {{ perfil_usuario.date_joined|date:"F Y" }}</p>
 
             {% if perfil_usuario.descripcion %}
                 <p class="mt-4 whitespace-pre-wrap text-[15px] font-medium leading-relaxed">{{ perfil_usuario.descripcion }}</p>

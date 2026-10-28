@@ -1,6 +1,6 @@
 from django.urls import path
 
-from usuarios import fondos, grupos, llamadas
+from usuarios import fondos, grupos, invitaciones, llamadas
 
 from usuarios.views import (
     EditarPerfilView,
@@ -45,6 +45,8 @@ from usuarios.views import (
 
 urlpatterns = [
     path('registro/', RegistroUsuarioView.as_view(), name='registro' ),
+    path('i/<str:username>/', invitaciones.enlace, name='invitacion'),
+    path('invitar/', invitaciones.invitar, name='invitar'),
     path('login/', LoginLimitadoView.as_view(), name='login'),
     path('logout/', logout_view, name='logout' ),
 

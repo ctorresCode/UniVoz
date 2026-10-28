@@ -90,6 +90,10 @@ class UsuarioForo(AbstractUser):
     recibir_llamadas = models.BooleanField(default=True)
     # Tarjeta «Primeros pasos» del tablón (cuentas nuevas): se cerró con la X.
     ocultar_primeros_pasos = models.BooleanField(default=False)
+    # Invitaciones (usuarios/invitaciones.py): quién le invitó, y cuándo empezó a «contar» para esa persona (cuando
+    # entró varios días distintos: así las cuentas falsas no dan insignias ni puntos).
+    invitado_por = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True, related_name='invitados')
+    invitacion_contada = models.DateTimeField(null=True, blank=True, db_index=True)
 
     objects = UsuarioForoManager()
 
