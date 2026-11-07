@@ -128,6 +128,97 @@ UNIVERSIDADES = [
             'Las carreras de salud piden mucha práctica: empieza a buscar dónde hacer tus pasantías con tiempo.',
         ],
     },
+    {
+        'slug': 'isfodosu', 'sigla': 'ISFODOSU', 'el': 'el', 'nombre': 'Instituto Superior de Formación Docente Salomé Ureña',
+        'tipo': 'Pública (formación de maestros)', 'sede': 'Santo Domingo, con recintos en varias provincias',
+        'fundada': '2003 (raíces en 1880)', 'web': 'https://isfodosu.edu.do',
+        'resumen': 'La institución pública que forma a los maestros del país, heredera de las escuelas normales de Hostos y Salomé Ureña.',
+        'texto': [
+            'El ISFODOSU continúa la tradición de la Escuela Normal fundada por Eugenio María de Hostos en 1880 y del Instituto de Señoritas que dirigió Salomé Ureña. Con su nombre actual existe desde 2003 y depende del Ministerio de Educación (MINERD), con autonomía académica y administrativa.',
+            'Su misión es formar a los docentes de la escuela dominicana. Tiene recintos en Santo Domingo, Santiago, San Juan de la Maguana, San Pedro de Macorís y Licey al Medio, y muchos de sus estudiantes entran con becas del programa Formación Docente de Excelencia.',
+        ],
+        'carreras': ['Educación Inicial', 'Educación Primaria', 'Matemática', 'Lengua Española y Literatura', 'Ciencias Sociales', 'Ciencias Naturales', 'Educación Física', 'Inglés'],
+        'consejos': [
+            'Si entras con beca, revisa bien sus condiciones: suele pedir mantener un índice mínimo cada período.',
+            'Las prácticas en escuelas empiezan pronto: aprovéchalas para aprender de maestros con experiencia.',
+            'Si el recinto te queda lejos, organízate con compañeros de tu zona para el transporte.',
+        ],
+    },
+    {
+        'slug': 'ucsd', 'sigla': 'UCSD', 'nombre': 'Universidad Católica Santo Domingo', 'tipo': 'Privada (católica)',
+        'sede': 'Santo Domingo', 'fundada': '1982', 'web': 'https://www.ucsd.edu.do',
+        'resumen': 'Universidad católica de la capital, dirigida por la Fundación Universitaria Católica bajo el Arzobispado de Santo Domingo.',
+        'texto': [
+            'La UCSD abrió en 1982 y obtuvo su personalidad jurídica en 1984. Es una universidad privada católica: su máximo órgano es la Fundación Universitaria Católica y el arzobispo de Santo Domingo es su gran canciller.',
+            'Ofrece carreras en áreas como derecho, negocios, salud, ingeniería, humanidades y educación, en un ambiente de tamaño medio donde es fácil conocer a compañeros y profesores.',
+        ],
+        'carreras': ['Derecho', 'Administración de Empresas', 'Contabilidad', 'Psicología', 'Educación', 'Ingeniería Industrial', 'Informática', 'Enfermería'],
+        'consejos': [
+            'Pregunta por los programas de ayuda económica de la universidad antes de inscribirte.',
+            'Participa en las actividades de pastoral y voluntariado si te interesan: hay mucha vida estudiantil ahí.',
+            'Ten en cuenta el tráfico de la capital al elegir tus secciones.',
+        ],
+    },
+    {
+        'slug': 'uapa', 'sigla': 'UAPA', 'nombre': 'Universidad Abierta para Adultos', 'tipo': 'Privada (a distancia)',
+        'sede': 'Santiago de los Caballeros, con recintos en Santo Domingo y Nagua', 'fundada': '1991', 'web': 'https://www.uapa.edu.do',
+        'resumen': 'Pionera de la educación a distancia en el país: pensada para quienes trabajan y quieren estudiar a su ritmo.',
+        'texto': [
+            'La UAPA nació en Santiago en 1991 con una idea distinta: una universidad para adultos que trabajan, con un modelo a distancia y semipresencial. Es considerada la pionera de la educación superior a distancia en República Dominicana.',
+            'Además de su sede en Santiago tiene recintos en Santo Domingo y Nagua, y ha graduado a decenas de miles de profesionales. También ha llevado sus programas a centros correccionales del país.',
+        ],
+        'carreras': ['Educación', 'Psicología', 'Derecho', 'Contabilidad', 'Administración de Empresas', 'Informática', 'Mercadeo', 'Trabajo Social'],
+        'consejos': [
+            'Estudiar a distancia exige disciplina: fija días y horas fijas a la semana para tus asignaciones.',
+            'Aprovecha los encuentros presenciales con tu facilitador para aclarar dudas: valen oro.',
+            'Forma un grupo de WhatsApp con tus compañeros de asignatura para no quedarte solo.',
+        ],
+    },
+    {
+        'slug': 'unicaribe', 'sigla': 'UNICARIBE', 'nombre': 'Universidad del Caribe', 'tipo': 'Privada (a distancia y semipresencial)',
+        'sede': 'Santo Domingo', 'fundada': '1995', 'web': 'https://unicaribe.edu.do',
+        'resumen': 'Universidad de la capital con un modelo semipresencial y virtual, para estudiar sin dejar el trabajo.',
+        'texto': [
+            'UNICARIBE empezó a funcionar en 1995 y fue reconocida ese mismo año por decreto. Se define como una universidad a distancia e inclusiva, con un modelo semipresencial que usa mucho la tecnología.',
+            'Sus programas virtuales y semipresenciales permiten acomodar los estudios al horario de cada uno, por eso la eligen muchas personas que trabajan o tienen familia.',
+        ],
+        'carreras': ['Educación', 'Contabilidad', 'Administración de Empresas', 'Mercadeo', 'Derecho', 'Informática', 'Psicología', 'Turismo'],
+        'consejos': [
+            'En las materias virtuales, revisa la plataforma a diario: las fechas de entrega se pasan rápido.',
+            'Ten un buen lugar y una buena conexión para tus clases y evaluaciones en línea.',
+            'Si trabajas, planifica cuántas materias puedes llevar de verdad cada período.',
+        ],
+    },
+    {
+        'slug': 'uce', 'sigla': 'UCE', 'nombre': 'Universidad Central del Este', 'tipo': 'Privada',
+        'sede': 'San Pedro de Macorís', 'fundada': '1970', 'web': 'https://www.uce.edu.do',
+        'resumen': 'La primera universidad privada del Este, en San Pedro de Macorís, muy conocida por su escuela de medicina.',
+        'texto': [
+            'La UCE fue fundada en octubre de 1970 en San Pedro de Macorís por iniciativa del Dr. José A. Hazim Azar, con el apoyo de empresarios de la provincia. Fue la primera universidad privada de la región Este del país.',
+            'Es especialmente conocida por su escuela de medicina, que recibe también a estudiantes de otros países, y de ella han egresado decenas de miles de profesionales.',
+        ],
+        'carreras': ['Medicina', 'Odontología', 'Derecho', 'Arquitectura', 'Ingeniería Civil', 'Contabilidad', 'Administración de Empresas', 'Turismo'],
+        'consejos': [
+            'Si vienes de otra ciudad, busca alojamiento cerca de la universidad desde antes de empezar.',
+            'En medicina, organiza tu estudio desde el primer período: las materias básicas son la base de todo.',
+            'Haz amigos estudiantes de otros países: practicas idiomas y amplías tus contactos.',
+        ],
+    },
+    {
+        'slug': 'unev', 'sigla': 'UNEV', 'nombre': 'Universidad Nacional Evangélica', 'tipo': 'Privada (evangélica)',
+        'sede': 'Santo Domingo, con recinto en Santiago', 'fundada': '1986', 'web': 'https://unev.edu.do',
+        'resumen': 'Universidad privada de inspiración evangélica, con recintos en Santo Domingo y Santiago.',
+        'texto': [
+            'La UNEV fue fundada en 1986 y está vinculada a la Fundación Evangélica Universitaria. Está reconocida por el Ministerio de Educación Superior, Ciencia y Tecnología y tiene recintos en Santo Domingo y en Santiago de los Caballeros.',
+            'Ofrece carreras de grado y posgrado en educación, negocios, salud, tecnología y teología, y en los últimos años ha abierto un centro de investigación y tecnología en Gazcue.',
+        ],
+        'carreras': ['Educación', 'Psicología', 'Contabilidad', 'Administración de Empresas', 'Derecho', 'Informática', 'Enfermería', 'Teología'],
+        'consejos': [
+            'Pregunta por los horarios de fin de semana si trabajas entre semana.',
+            'Aprovecha los grupos pequeños para participar y conocer a tus profesores.',
+            'Si estudias en Santiago, consulta qué carreras se ofrecen en ese recinto.',
+        ],
+    },
 ]
 
 GUIAS = [
@@ -150,6 +241,36 @@ GUIAS = [
         'slug': 'prepararse-para-los-finales', 'titulo': 'Cómo prepararte para los finales sin morir en el intento',
         'resumen': 'Un plan de estudio para las últimas semanas del cuatrimestre: organización, técnicas que funcionan y cómo cuidarte.',
         'minutos': 5, 'icono': 'reloj', 'color': 'bg-coral-claro',
+    },
+    {
+        'slug': 'como-elegir-carrera', 'titulo': 'Cómo elegir carrera sin equivocarte (tanto)',
+        'resumen': 'Preguntas que te ayudan a decidir qué estudiar, cómo investigar una carrera y qué hacer si ya empezaste y dudas.',
+        'minutos': 6, 'icono': 'brujula', 'color': 'bg-lila-claro',
+    },
+    {
+        'slug': 'indice-academico', 'titulo': 'Cómo funciona el índice académico y cómo subirlo',
+        'resumen': 'Qué es el índice, cómo se calcula con los créditos, por qué importa y qué hacer para mejorarlo.',
+        'minutos': 5, 'icono': 'trofeo', 'color': 'bg-sol-claro',
+    },
+    {
+        'slug': 'inscribirse-en-la-uasd', 'titulo': 'Cómo inscribirte en la UASD paso a paso',
+        'resumen': 'Los documentos que necesitas, la solicitud en línea, la prueba de admisión y qué hacer después.',
+        'minutos': 5, 'icono': 'edificio', 'color': 'bg-azul-claro',
+    },
+    {
+        'slug': 'becas-para-estudiar-fuera', 'titulo': 'Becas para estudiar fuera del país',
+        'resumen': 'Cómo prepararte para estudiar en el extranjero con beca: idioma, documentos, carta de motivación y dónde buscar.',
+        'minutos': 6, 'icono': 'mundo', 'color': 'bg-menta-claro',
+    },
+    {
+        'slug': 'como-preparar-una-exposicion', 'titulo': 'Cómo preparar una exposición que no dé sueño',
+        'resumen': 'Estructura, diapositivas, ensayo y nervios: todo para exponer bien en clase, solo o en grupo.',
+        'minutos': 5, 'icono': 'mensaje', 'color': 'bg-coral-claro',
+    },
+    {
+        'slug': 'cuanto-cuesta-estudiar', 'titulo': 'Cuánto cuesta estudiar en la universidad en RD: los gastos que debes calcular',
+        'resumen': 'Matrícula, créditos, libros, transporte y más: cómo calcular el costo real de tu carrera y ahorrar.',
+        'minutos': 6, 'icono': 'llave', 'color': 'bg-azul-claro',
     },
 ]
 

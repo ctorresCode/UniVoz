@@ -1,0 +1,45 @@
+{% extends 'foro/info/guias/_guia.html' %}
+{% block guia %}
+<p>Cuando alguien pregunta cuánto cuesta una carrera, casi siempre piensa solo en la inscripción o en el precio del crédito. Pero el costo real de estudiar en la universidad en República Dominicana incluye muchos otros gastos que, sumados, pueden ser tanto como la matrícula. Esta guía te ayuda a calcularlo bien. No ponemos precios porque cambian cada período y son muy distintos entre universidades: consúltalos siempre en la web oficial de cada una.</p>
+
+<h2>1. Lo que cobra la universidad</h2>
+<ul>
+    <li><strong>Admisión e inscripción:</strong> un pago al entrar y, en muchas universidades, otro cada período.</li>
+    <li><strong>Créditos:</strong> en la mayoría de las privadas pagas por cada crédito que inscribes. Multiplica el precio del crédito por los créditos de la carrera para tener una idea del total.</li>
+    <li><strong>Laboratorios y prácticas:</strong> algunas materias tienen cargos extra.</li>
+    <li><strong>Otros cargos:</strong> carnet, seguro estudiantil, exámenes especiales, trámites de documentos.</li>
+    <li><strong>Graduación:</strong> derechos de grado, toga, fotos.</li>
+</ul>
+<p>La universidad pública, la UASD, tiene una matrícula muy baja comparada con las privadas, pero los demás gastos de esta lista siguen existiendo.</p>
+
+<h2>2. Lo que no cobra la universidad (pero pagas igual)</h2>
+<ul>
+    <li><strong>Transporte:</strong> guaguas, conchos, gasolina o parqueo, todos los días que tengas clase. Es uno de los gastos más grandes.</li>
+    <li><strong>Comida:</strong> almuerzos y meriendas en el campus.</li>
+    <li><strong>Materiales:</strong> libros, copias, materiales de dibujo, uniformes de laboratorio, instrumentos.</li>
+    <li><strong>Tecnología:</strong> una laptop que aguante la carrera, internet en casa y datos móviles.</li>
+    <li><strong>Vivienda:</strong> si te mudas a otra ciudad, alquiler, servicios y comida.</li>
+</ul>
+
+<h2>3. Cómo calcular tu costo real</h2>
+<ol>
+    <li>Busca en la web de la universidad el precio del crédito y el total de créditos de tu carrera.</li>
+    <li>Calcula los gastos de un cuatrimestre: lo de la universidad más transporte, comida y materiales.</li>
+    <li>Multiplica por el número de períodos de la carrera.</li>
+    <li>Súmale un margen del 10 al 15 % para imprevistos y aumentos.</li>
+</ol>
+<p>Hacer esta cuenta antes de escoger universidad evita sorpresas a mitad de carrera.</p>
+
+<h2>4. Cómo gastar menos</h2>
+<ul>
+    <li><strong>Becas y descuentos por índice:</strong> mantener buenas notas puede bajarte mucho el costo (<a href="{% url 'guia' 'becas-universitarias' %}">guía de becas</a>).</li>
+    <li><strong>Crédito educativo:</strong> si lo necesitas, compara opciones como FUNDAPEC antes de firmar.</li>
+    <li><strong>Libros usados</strong> y materiales compartidos con compañeros de períodos anteriores.</li>
+    <li><strong>Trabajo-estudio</strong> en la propia universidad, si lo ofrece.</li>
+    <li><strong>Organiza tu horario</strong> para ir menos días al campus y ahorrar en transporte.</li>
+    <li><strong>No te atrases:</strong> repetir materias es pagarlas dos veces.</li>
+</ul>
+
+<h2>En resumen</h2>
+<p>El costo de una carrera es mucho más que la inscripción: suma créditos, transporte, comida, materiales y tecnología, y calcula el total antes de decidir. En UniVoz puedes preguntar a estudiantes de cada universidad cuánto gastan de verdad: nadie te lo explica mejor que quien ya lo vive.</p>
+{% endblock %}

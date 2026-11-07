@@ -1,0 +1,38 @@
+{% extends 'foro/info/guias/_guia.html' %}
+{% block guia %}
+<p>El índice académico es el número que resume tus notas en la universidad. Te lo piden para becas, para graduarte con honores, para pasantías y hasta para algunos empleos. Entender cómo se calcula te ayuda a saber qué materias pesan más y dónde poner tu esfuerzo.</p>
+
+<h2>Qué es el índice</h2>
+<p>Es un <strong>promedio ponderado</strong> de tus calificaciones: cada materia cuenta según sus <strong>créditos</strong>. Una materia de 4 créditos pesa el doble que una de 2. Por eso sacar una mala nota en una materia «grande» baja mucho más tu índice que en una pequeña.</p>
+<p>Cada universidad tiene su propia escala y sus reglas. Muchas usan una escala de <strong>0 a 4</strong> (donde la A vale 4 puntos, la B 3, la C 2…), y otras expresan el índice sobre <strong>100</strong>. Busca en el reglamento académico de tu universidad cuál usa y cómo convierte las notas.</p>
+
+<h2>Cómo se calcula (ejemplo en escala de 0 a 4)</h2>
+<p>Imagina que este cuatrimestre llevaste tres materias:</p>
+<ul>
+    <li>Cálculo, 4 créditos, sacaste B (3 puntos): 4 × 3 = <strong>12</strong></li>
+    <li>Inglés, 3 créditos, sacaste A (4 puntos): 3 × 4 = <strong>12</strong></li>
+    <li>Historia, 2 créditos, sacaste C (2 puntos): 2 × 2 = <strong>4</strong></li>
+</ul>
+<p>Sumas los resultados (12 + 12 + 4 = 28) y lo divides entre el total de créditos (4 + 3 + 2 = 9). Tu índice del cuatrimestre es <strong>28 ÷ 9 = 3.11</strong>.</p>
+<p>El <strong>índice acumulado</strong> se calcula igual, pero con todas las materias de toda la carrera. Por eso, al principio sube y baja mucho, y con el tiempo se mueve cada vez menos.</p>
+
+<h2>Por qué importa</h2>
+<ul>
+    <li><strong>Permanencia:</strong> si baja de cierto mínimo, puedes quedar en prueba académica o perder el derecho a seguir.</li>
+    <li><strong>Becas y descuentos:</strong> casi todas piden un índice mínimo para obtenerlas y mantenerlas.</li>
+    <li><strong>Honores:</strong> graduarte Cum Laude, Magna Cum Laude o Summa Cum Laude depende de tu índice final.</li>
+    <li><strong>Pasantías y maestrías:</strong> muchas empresas y programas de posgrado lo revisan.</li>
+</ul>
+
+<h2>Cómo subirlo</h2>
+<ul>
+    <li><strong>Cuida las materias con más créditos.</strong> Son las que más mueven tu índice.</li>
+    <li><strong>Los primeros cuatrimestres cuentan mucho:</strong> con pocos créditos acumulados, cada nota pesa más.</li>
+    <li><strong>No te sobrecargues.</strong> Llevar menos materias y sacarlas bien suele ser mejor que llevar muchas y salir regular en todas.</li>
+    <li><strong>Pregunta por el retiro de materias:</strong> si una materia se te complica, muchas universidades permiten retirarla antes de cierta fecha sin que afecte tu índice. Infórmate de los plazos.</li>
+    <li><strong>Estudia con método</strong> para los parciales y finales (<a href="{% url 'guia' 'prepararse-para-los-finales' %}">tenemos una guía</a>).</li>
+</ul>
+
+<h2>En resumen</h2>
+<p>Tu índice es un promedio donde las materias con más créditos pesan más. Conoce la escala y las reglas de tu universidad, cuida las materias grandes y no te sobrecargues. Y si quieres saber cómo lo calcula tu universidad en concreto, pregunta en su tablón de UniVoz: siempre hay alguien que ya lo sacó.</p>
+{% endblock %}
