@@ -1,0 +1,17 @@
+{% extends 'foro/info/base.html' %}
+{% load univoz %}
+{% comment %}Plantilla común de las guías (foro/contenido.py GUIAS): cabecera, el texto de cada guía y las demás guías.{% endcomment %}
+{% block titulo_info %}{{ guia.titulo }}{% endblock %}
+{% block info %}
+<article class="uv-prosa">
+    <p class="text-sm font-extrabold"><a href="{% url 'guias' %}">Guías</a> <span class="text-tinta-suave">/ {{ guia.minutos }} min de lectura</span></p>
+    <h1 style="margin-top:.5rem">{{ guia.titulo }}</h1>
+    <p class="uv-entrada-intro">{{ guia.resumen }}</p>
+    {% block guia %}{% endblock %}
+
+    <h2>Sigue leyendo</h2>
+    <ul>{% for o in otras %}<li><a href="{% url 'guia' o.slug %}">{{ o.titulo }}</a></li>{% endfor %}</ul>
+    <p class="mt-8 text-sm text-tinta-suave">Guía del equipo de UniVoz. Si ves algo desactualizado o quieres sugerir un tema, <a href="{% url 'contacto' %}">escríbenos</a>.</p>
+</article>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"{{ guia.titulo|escapejs }}","description":"{{ guia.resumen|escapejs }}","inLanguage":"es-DO","author":{"@type":"Organization","name":"UniVoz"},"publisher":{"@type":"Organization","name":"UniVoz"}}</script>
+{% endblock %}

@@ -1,6 +1,7 @@
 from django.urls import path
 from foro import portada
-from foro.informacion import AcercaView, ContactoView, NormasView, PreguntasView, UniversidadesView
+from foro.informacion import (AcercaView, ContactoView, GuiasView, GuiaView, NormasView, PreguntasView, UniversidadView,
+                              UniversidadesView)
 from foro.vivo import vivo
 from foro.panel_moderacion import moderacion, moderar_reporte
 from foro.estadisticas import estadisticas
@@ -11,6 +12,9 @@ urlpatterns = [
     # Páginas públicas de información (foro/informacion.py)
     path('acerca/', AcercaView.as_view(), name='acerca'),
     path('universidades/', UniversidadesView.as_view(), name='universidades'),
+    path('universidades/<slug:slug>/', UniversidadView.as_view(), name='universidad'),
+    path('guias/', GuiasView.as_view(), name='guias'),
+    path('guias/<slug:slug>/', GuiaView.as_view(), name='guia'),
     path('normas/', NormasView.as_view(), name='normas'),
     path('preguntas-frecuentes/', PreguntasView.as_view(), name='preguntas_frecuentes'),
     path('contacto/', ContactoView.as_view(), name='contacto'),

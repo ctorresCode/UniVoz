@@ -28,6 +28,18 @@
     <p class="text-sm text-tinta-suave">{% if con_cifras %}Cifras de la comunidad, actualizadas cada pocos minutos. {% endif %}¿No ves la tuya? Puedes elegirla al registrarte.</p>
     {% endif %}
 
+    <h2>Conoce cada universidad</h2>
+    <p>Fichas con lo esencial de cada universidad: dónde está, sus carreras más conocidas y consejos de estudiantes.</p>
+    <div class="not-prose mt-4 grid gap-3 sm:grid-cols-2">
+        {% for f in fichas %}
+        <a href="{% url 'universidad' f.slug %}" class="flex items-start gap-3 rounded-2xl border-2 border-tinta bg-superficie p-4 transition hover:bg-sol-claro">
+            <span class="uv-chip uv-chip-girado flex-shrink-0 bg-sol">{{ f.sigla }}</span>
+            <span class="min-w-0"><span class="block font-extrabold leading-snug">{{ f.nombre }}</span>
+                <span class="block text-sm font-semibold text-tinta-suave">{{ f.tipo }} · {{ f.sede }}</span></span>
+        </a>
+        {% endfor %}
+    </div>
+
     <h2>El tablón de tu universidad</h2>
     <p>Al registrarte eliges tu universidad. Desde ahí, todo lo que publiques sale en el tablón general y en el de tu universidad, y puedes filtrar el tablón para ver solo lo de tu campus o lo de cualquier otro. Es la forma más rápida de enterarte de cambios de horario, profesores, eventos, becas o de encontrar a alguien de tu misma carrera.</p>
 

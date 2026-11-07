@@ -1,0 +1,53 @@
+{% extends 'foro/info/base.html' %}
+{% load univoz %}
+{% block titulo_info %}{{ uni.sigla }}: {{ uni.nombre }}{% endblock %}
+{% block info %}
+<article class="uv-prosa">
+    <p class="text-sm font-extrabold"><a href="{% url 'universidades' %}">Universidades</a> <span class="text-tinta-suave">/ {{ uni.sigla }}</span></p>
+    <div class="not-prose mt-2 flex flex-wrap items-center gap-3">
+        <span class="uv-chip uv-chip-girado bg-sol" style="font-size:.85rem">{{ uni.sigla }}</span>
+        <span class="uv-chip">{{ uni.tipo }}</span>
+        {% if fila and fila.posicion %}<span class="uv-chip bg-menta-claro">{{ fila.posicion }}.º en la Guerra de Campus</span>{% endif %}
+    </div>
+    <h1 style="margin-top:.75rem">{{ uni.nombre }}</h1>
+    <p class="uv-entrada-intro">{{ uni.resumen }}</p>
+
+    <div class="not-prose my-6 grid gap-3 sm:grid-cols-3">
+        <div class="rounded-2xl border-2 border-tinta bg-azul-claro px-4 py-3 sm:p-4"><p class="text-xs font-extrabold uppercase tracking-wider text-tinta-suave">Sede</p><p class="mt-1 font-extrabold">{{ uni.sede }}</p></div>
+        <div class="rounded-2xl border-2 border-tinta bg-sol-claro px-4 py-3 sm:p-4"><p class="text-xs font-extrabold uppercase tracking-wider text-tinta-suave">Fundada</p><p class="mt-1 font-extrabold">{{ uni.fundada }}</p></div>
+        <div class="rounded-2xl border-2 border-tinta bg-menta-claro px-4 py-3 sm:p-4"><p class="text-xs font-extrabold uppercase tracking-wider text-tinta-suave">Sitio oficial</p>
+            <p class="mt-1 font-extrabold"><a href="{{ uni.web }}" rel="noopener nofollow" target="_blank" class="text-azul underline">{{ uni.web|cut:'https://'|cut:'www.' }}</a></p></div>
+    </div>
+
+    <h2>Sobre {{ uni.el }} {{ uni.sigla }}</h2>
+    {% for p in uni.texto %}<p>{{ p }}</p>{% endfor %}
+
+    <h2>Algunas de sus carreras más conocidas</h2>
+    <div class="not-prose flex flex-wrap gap-2">
+        {% for c in uni.carreras %}<span class="rounded-full border-2 border-tinta bg-superficie px-3 py-1 text-sm font-bold">{{ c }}</span>{% endfor %}
+    </div>
+    <p class="text-sm text-tinta-suave">La lista completa de carreras, precios y fechas de admisión cambia cada período: consúltala siempre en <a href="{{ uni.web }}" rel="noopener nofollow" target="_blank">su sitio oficial</a>.</p>
+
+    <h2>Consejos de estudiantes {{ uni.del }} {{ uni.sigla }}</h2>
+    <ul>{% for c in uni.consejos %}<li>{{ c }}</li>{% endfor %}</ul>
+
+    <h2>{{ uni.el|capfirst }} {{ uni.sigla }} en UniVoz</h2>
+    {% if fila and con_cifras %}
+    <p>Ya hay <strong>{{ fila.estudiantes|miles }} estudiantes</strong> {{ uni.del }} {{ uni.sigla }} en UniVoz, con <strong>{{ fila.hilos|miles }} hilos</strong> publicados{% if fila.posicion %}, y esta semana va <strong>{{ fila.posicion }}.ª</strong> en la Guerra de Campus{% endif %}.</p>
+    {% else %}
+    <p>Los estudiantes {{ uni.del }} {{ uni.sigla }} tienen su propio tablón en UniVoz: cambios de horario, profesores, eventos, becas y todo lo que se comenta en el campus. Además, cada hilo, comentario y «me gusta» suma puntos para {{ uni.el }} {{ uni.sigla }} en la <a href="{% url 'universidades' %}">Guerra de Campus</a>.</p>
+    {% endif %}
+    {% if not request.user.is_authenticated %}<p><a href="{% url 'registro' %}">Crea tu cuenta gratis</a> y elige {{ uni.el }} {{ uni.sigla }} para ver lo que se habla en tu campus.</p>{% endif %}
+
+    <h2>Guías que te pueden servir</h2>
+    <ul>{% for g in guias %}<li><a href="{% url 'guia' g.slug %}">{{ g.titulo }}</a></li>{% endfor %}</ul>
+
+    <h2>Otras universidades</h2>
+    <div class="not-prose flex flex-wrap gap-2">
+        {% for o in otras %}<a href="{% url 'universidad' o.slug %}" class="uv-chip hover:bg-sol-claro" style="font-size:.8rem">{{ o.sigla }}</a>{% endfor %}
+    </div>
+
+    <p class="mt-8 text-sm text-tinta-suave">UniVoz es un proyecto independiente: no pertenece a {{ uni.el }} {{ uni.sigla }} ni habla en su nombre. Esta ficha es informativa; los datos oficiales están en <a href="{{ uni.web }}" rel="noopener nofollow" target="_blank">{{ uni.web|cut:'https://'|cut:'www.' }}</a>.</p>
+</article>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"CollegeOrUniversity","name":"{{ uni.nombre|escapejs }}","alternateName":"{{ uni.sigla|escapejs }}","url":"{{ uni.web }}","foundingDate":"{{ uni.fundada }}","address":{"@type":"PostalAddress","addressCountry":"DO"}}</script>
+{% endblock %}

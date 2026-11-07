@@ -8,13 +8,17 @@ nadie: ningún nombre de usuario ni publicación.
 from django.conf import settings
 from django.core.cache import cache
 from django.db.models import Count, Q
+from django.http import Http404
 from django.views.generic import TemplateView
+
+from foro import contenido
 
 CLAVE_UNIVERSIDADES = 'info:universidades'
 # (sección, nombre de la ruta, texto del menú)
 SECCIONES = [
     ('acerca', 'acerca', 'Acerca de'),
     ('universidades', 'universidades', 'Universidades'),
+    ('guias', 'guias', 'Guías'),
     ('normas', 'normas', 'Normas de la comunidad'),
     ('preguntas', 'preguntas_frecuentes', 'Preguntas frecuentes'),
     ('contacto', 'contacto', 'Contacto'),
@@ -86,4 +90,46 @@ class UniversidadesView(PaginaInfo):
 
     def get_context_data(self, **kwargs):
         datos = universidades_con_cifras()
-        return {**super().get_context_data(**kwargs), 'universidades': datos['filas'], 'con_cifras': datos['con_cifras']}
+        return {**super().get_context_data(**kwargs), 'universidades': datos['filas'], 'con_cifras': datos['con_cifras'],
+                'fichas': contenido.UNIVERSIDADES}
+
+
+class UniversidadView(PaginaInfo):
+    """Ficha de una universidad (foro/contenido.py) con su actividad en UniVoz."""
+    template_name = 'foro/info/universidad.html'
+    seccion = 'universidades'
+
+    def get_context_data(self, **kwargs):
+        uni = contenido.POR_SLUG.get(self.kwargs['slug'])
+        if uni is None:
+            raise Http404
+        datos = universidades_con_cifras()
+        fila = next((f for f in datos['filas'] if f['nombre'] == uni['sigla']), None)
+        return {**super().get_context_data(**kwargs), 'uni': uni, 'fila': fila, 'con_cifras': datos['con_cifras'],
+                'otras': [u for u in contenido.UNIVERSIDADES if u['slug'] != uni['slug']][:6], 'guias': contenido.GUIAS,
+                'og_titulo': f"{uni['sigla']}: {uni['nombre']} · UniVoz", 'og_descripcion': uni['resumen']}
+
+
+class GuiasView(PaginaInfo):
+    template_name = 'foro/info/guias.html'
+    seccion = 'guias'
+
+    def get_context_data(self, **kwargs):
+        return {**super().get_context_data(**kwargs), 'guias': contenido.GUIAS,
+                'og_titulo': 'Guías para universitarios dominicanos · UniVoz',
+                'og_descripcion': 'Pasantías, becas, CV y exámenes: guías prácticas para estudiantes universitarios en República Dominicana.'}
+
+
+class GuiaView(PaginaInfo):
+    seccion = 'guias'
+
+    def get_template_names(self):
+        return [f"foro/info/guias/{self.kwargs['slug']}.html"]
+
+    def get_context_data(self, **kwargs):
+        guia = contenido.GUIA_POR_SLUG.get(self.kwargs['slug'])
+        if guia is None:
+            raise Http404
+        return {**super().get_context_data(**kwargs), 'guia': guia,
+                'otras': [g for g in contenido.GUIAS if g['slug'] != guia['slug']],
+                'og_titulo': f"{guia['titulo']} · UniVoz", 'og_descripcion': guia['resumen']}

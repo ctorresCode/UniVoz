@@ -1,0 +1,19 @@
+{% extends 'foro/info/base.html' %}
+{% load univoz %}
+{% block titulo_info %}Guías para universitarios dominicanos{% endblock %}
+{% block info %}
+<article class="uv-prosa">
+    <h1>Guías para universitarios</h1>
+    <p class="uv-entrada-intro">Lo que nadie te explica cuando entras a la universidad en República Dominicana: pasantías, becas, tu primer CV y cómo sobrevivir a los finales. Escrito por el equipo de UniVoz, pensado para estudiantes.</p>
+</article>
+<div class="mt-6 grid gap-4 sm:grid-cols-2">
+    {% for g in guias %}
+    <a href="{% url 'guia' g.slug %}" class="uv-card uv-card-hover flex flex-col gap-3 p-5">
+        <span class="uv-icono-sticker uv-icono-sticker-sm {{ g.color }}">{% icono g.icono %}</span>
+        <span class="uv-titulo text-xl leading-snug">{{ g.titulo }}</span>
+        <span class="text-sm font-semibold text-tinta-suave">{{ g.resumen }}</span>
+        <span class="mt-auto text-xs font-extrabold uppercase tracking-wider text-azul">Leer · {{ g.minutos }} min</span>
+    </a>
+    {% endfor %}
+</div>
+{% endblock %}

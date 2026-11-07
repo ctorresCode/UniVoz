@@ -29,8 +29,15 @@ Disallow: /portada/
 
 Sitemap: https://{host}/sitemap.xml
 """
-PAGINAS_PUBLICAS = ['/', '/acerca/', '/universidades/', '/normas/', '/preguntas-frecuentes/', '/contacto/',
+PAGINAS_PUBLICAS = ['/', '/acerca/', '/universidades/', '/guias/', '/normas/', '/preguntas-frecuentes/', '/contacto/',
                     '/registro/', '/terminos/', '/privacidad/']
+
+
+def paginas_del_sitemap():
+    """Las fijas y las de contenido propio (fichas de universidades y guías, foro/contenido.py)."""
+    from foro.contenido import GUIAS, UNIVERSIDADES
+    return (PAGINAS_PUBLICAS + [f"/universidades/{u['slug']}/" for u in UNIVERSIDADES]
+            + [f"/guias/{g['slug']}/" for g in GUIAS])
 
 
 def robots(request):
@@ -50,7 +57,7 @@ def sitemap(request):
     """Las páginas públicas, para que Google las encuentre (la portada primero)."""
     urls = ''.join(
         f'<url><loc>https://{request.get_host()}{ruta}</loc><priority>{"1.0" if ruta == "/" else "0.6"}</priority></url>'
-        for ruta in PAGINAS_PUBLICAS
+        for ruta in paginas_del_sitemap()
     )
     xml = f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>'
     return HttpResponse(xml, content_type='application/xml')

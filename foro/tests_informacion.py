@@ -83,3 +83,51 @@ class AnunciosSoloConContenidoTest(TestCase):
         for nombre in ['seguridad', 'editar_perfil', 'notificaciones', 'eliminar_cuenta', 'bandeja_mensajes']:
             self.assertNotContains(self.client.get(reverse(nombre)), SCRIPT, msg_prefix=nombre)
         self.assertContains(self.client.get(reverse('inicio')), SCRIPT)   # el tablón sí tiene contenido
+
+
+class ContenidoPropioTest(TestCase):
+    """Fichas de universidades y guías (foro/contenido.py): contenido original y público para Google."""
+
+    def setUp(self):
+        cache.clear()
+
+    @override_settings(ADSENSE_ACTIVO=True)
+    def test_cada_ficha_y_cada_guia_se_lee_sin_cuenta(self):
+        from foro.contenido import GUIAS, UNIVERSIDADES
+        for u in UNIVERSIDADES:
+            r = self.client.get(reverse('universidad', args=[u['slug']]))
+            from django.utils.html import escape
+            self.assertContains(r, f"<title>{escape(u['sigla'])}: {u['nombre']} · UniVoz</title>", html=False)
+            self.assertContains(r, u['web'])
+            self.assertContains(r, SCRIPT)
+            self.assertNotContains(r, 'noindex')
+        for g in GUIAS:
+            r = self.client.get(reverse('guia', args=[g['slug']]))
+            self.assertContains(r, f"<title>{g['titulo']} · UniVoz</title>", html=False)
+            self.assertContains(r, '"@type":"Article"', html=False)
+            self.assertGreater(len(r.content.decode()), 9000)  # una guía de verdad, no una página vacía
+
+    def test_lo_que_no_existe_da_404(self):
+        for ruta in ('/universidades/no-existe/', '/guias/no-existe/', '/guias/_guia/'):
+            self.assertEqual(self.client.get(ruta).status_code, 404, ruta)
+
+    def test_estan_en_el_sitemap_y_enlazadas(self):
+        from foro.contenido import GUIAS, UNIVERSIDADES
+        sitemap = self.client.get('/sitemap.xml').content.decode()
+        lista = self.client.get(reverse('universidades')).content.decode()
+        guias = self.client.get(reverse('guias')).content.decode()
+        for u in UNIVERSIDADES:
+            self.assertIn(f"/universidades/{u['slug']}/", sitemap)
+            self.assertIn(f"href=\"/universidades/{u['slug']}/\"", lista)
+        for g in GUIAS:
+            self.assertIn(f"/guias/{g['slug']}/", sitemap)
+            self.assertIn(f"href=\"/guias/{g['slug']}/\"", guias)
+        self.assertIn('href="/guias/"', self.client.get('/').content.decode())
+
+    def test_la_ficha_usa_las_cifras_de_univoz_cuando_ya_se_ven_bien(self):
+        from foro.portada import MINIMO_CIFRA
+        uni = Universidad.objects.create(nombre='INTEC')
+        for i in range(MINIMO_CIFRA):
+            UsuarioForo.objects.create_user(f'est{i}', password='x', universidad=uni)
+        cache.clear()
+        self.assertContains(self.client.get(reverse('universidad', args=['intec'])), f'{MINIMO_CIFRA} estudiantes')
