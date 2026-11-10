@@ -47,6 +47,7 @@ from usuarios.forms import (
     CodigoEmailForm,
     RecuperarConCodigoForm,
     EditarPerfilForm,
+    LoginForm,
     NuevaPasswordForm,
     RegistroForm,
     SolicitarResetPasswordForm,
@@ -109,6 +110,7 @@ class LoginLimitadoView(LoginView):
     alto a propósito: en una universidad muchas personas comparten la misma IP del wifi.
     """
     template_name = 'usuarios/login.html'
+    authentication_form = LoginForm  # el usuario sin importar mayúsculas
 
     def post(self, request, *args, **kwargs):
         if is_ratelimited(request, group='login_ip', key=ip_key, rate='300/h', method='POST', increment=True):

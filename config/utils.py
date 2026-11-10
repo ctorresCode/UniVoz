@@ -25,6 +25,13 @@ def get_client_ip(request):
     return request.META.get('REMOTE_ADDR')
 
 
+def axes_username(request, credentials=None):
+    """Usuario para el bloqueo por intentos (django-axes) sin mayúsculas: «ruddydlcp» y «RuddyDLCP» cuentan
+    como el mismo, porque el login ya no distingue mayúsculas (usuarios/forms.py LoginForm)."""
+    datos = credentials or getattr(request, 'POST', {}) or {}
+    return (datos.get('username') or '').strip().lower()
+
+
 def ip_key(group, request):
     """Clave de django-ratelimit basada en la IP real."""
     return get_client_ip(request)

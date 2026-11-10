@@ -1,5 +1,5 @@
 from django import forms
-from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import format_html
@@ -7,6 +7,17 @@ from django.utils.html import format_html
 from usuarios.models import MAX_DESCRIPCION, UsuarioForo, normalizar_email
 
 VERSION_TERMINOS = '2026-10'
+
+class LoginForm(AuthenticationForm):
+    """Iniciar sesión sin importar mayúsculas en el usuario (como Instagram o Facebook): «ruddydlcp» entra en
+    «RuddyDLCP». Es seguro porque no puede haber dos usuarios que solo cambien en mayúsculas (UsuarioForo.Meta).
+    La contraseña sí distingue mayúsculas."""
+
+    def clean_username(self):
+        escrito = (self.cleaned_data.get('username') or '').strip()
+        real = UsuarioForo.objects.filter(username__iexact=escrito).values_list('username', flat=True).first()
+        return real or escrito
+
 
 class RegistroForm(UserCreationForm):
     mayor_edad = forms.BooleanField(

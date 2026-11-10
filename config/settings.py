@@ -344,7 +344,8 @@ AUTHENTICATION_BACKENDS = [
 AXES_FAILURE_LIMIT = 8                                   
 AXES_COOLOFF_TIME = timedelta(minutes=15)                
 AXES_LOCKOUT_PARAMETERS = [['username', 'ip_address']]   
-AXES_CLIENT_IP_CALLABLE = 'config.utils.get_client_ip'   
+AXES_CLIENT_IP_CALLABLE = 'config.utils.get_client_ip'
+AXES_USERNAME_CALLABLE = 'config.utils.axes_username'  # sin mayúsculas, como el login   
 AXES_RESET_ON_SUCCESS = True                             
 AXES_LOCKOUT_URL = '/login/?locked=1'
 
