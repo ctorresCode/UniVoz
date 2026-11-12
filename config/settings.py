@@ -89,6 +89,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'usuarios.sesiones.RenovarSesionMiddleware',  # la sesión no se vence mientras se use UniVoz
     'config.seguridad.SoloAdminMiddleware',
     'foro.actividad.ActividadMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
@@ -336,6 +337,8 @@ RATELIMIT_FAIL_OPEN = True
 # La sesión se lee de la caché (Redis) en vez de hacer una consulta a la BD en cada petición.
 # Si Redis falla, Django vuelve a leerla de la BD, así que nadie pierde la sesión.
 SESSION_ENGINE = 'django.contrib.sessions.backends.cached_db'
+# 90 días desde la última vez que se usó UniVoz (se renueva una vez al día: usuarios/sesiones.py).
+SESSION_COOKIE_AGE = 90 * 24 * 3600
 
 AUTHENTICATION_BACKENDS = [
     'axes.backends.AxesStandaloneBackend',
