@@ -233,6 +233,25 @@ class PrioridadPushTest(BaseMejorasTest):
             _enviar([{'endpoint': 'https://push.example/x', 'p256dh': 'k', 'auth': 'a'}], {'titulo': 't'})
         self.assertEqual(webpush.call_args.kwargs['headers'], {'Urgency': 'high'})
 
+    def test_el_hilo_del_aviso_devuelve_su_conexion_a_la_bd(self):
+        """Sin esto, cada aviso a un celular dado de baja dejaba una conexión del pool prestada para siempre."""
+        from unittest import mock
+        from foro import push
+        with mock.patch.object(push, '_enviar', side_effect=RuntimeError('falló')), \
+             mock.patch('django.db.connection.close') as cerrar:
+            with self.assertRaises(RuntimeError):
+                push._enviar_en_hilo([], {'titulo': 't'})  # aunque falle, la devuelve
+        cerrar.assert_called_once()
+
+    def test_avisar_usa_el_hilo_que_devuelve_la_conexion(self):
+        from unittest import mock
+        from foro import push
+        from usuarios.models import SuscripcionPush
+        SuscripcionPush.objects.create(usuario=self.ana, endpoint='https://push.example/a', p256dh='k', auth='a')
+        with mock.patch('foro.push.threading.Thread') as hilo, self.captureOnCommitCallbacks(execute=True):
+            push.avisar(self.ana, 'Hola', 'algo')
+        self.assertIs(hilo.call_args.kwargs['target'], push._enviar_en_hilo)
+
 
 class CompartirYBuscadoresTest(TestCase):
     def test_vista_previa_al_compartir(self):

@@ -59,6 +59,18 @@ def _enviar(suscripciones, datos, ttl=24 * 3600):
         SuscripcionPush.objects.filter(endpoint__in=caducadas).delete()
 
 
+def _enviar_en_hilo(suscripciones, datos, ttl=24 * 3600):
+    """_enviar desde un hilo propio. Al borrar las suscripciones caducadas ese hilo toma una conexión del
+    pool de la BD, y Django solo las devuelve al final de cada petición, no al terminar un hilo suelto:
+    sin el close() se quedaba prestada para siempre. Con 10 así, UniVoz se quedaba sin conexiones
+    («couldn't get a connection after 10.00 sec») hasta reiniciarse."""
+    from django.db import connection
+    try:
+        _enviar(suscripciones, datos, ttl)
+    finally:
+        connection.close()  # con el pool: la devuelve
+
+
 def avisar(usuario, titulo, cuerpo, url='/', clave_antispam=None, etiqueta=None, extra=None, ttl=24 * 3600,
            repetir_en_silencio=False):
     """Envía un push a todos los dispositivos de `usuario` (en segundo plano, al confirmar).
@@ -84,7 +96,7 @@ def avisar(usuario, titulo, cuerpo, url='/', clave_antispam=None, etiqueta=None,
     def lanzar():
         suscripciones = list(usuario.suscripciones_push.values('endpoint', 'p256dh', 'auth'))
         if suscripciones:
-            threading.Thread(target=_enviar, args=(suscripciones, datos, ttl), daemon=True).start()
+            threading.Thread(target=_enviar_en_hilo, args=(suscripciones, datos, ttl), daemon=True).start()
 
     transaction.on_commit(lanzar)
 
