@@ -26,11 +26,11 @@
         </div>
         <div class="jg-marcador"><b id="jg-m-yo">0</b><b>–</b><b id="jg-m-otro">0</b><small>Entre ustedes</small><small class="jg-empates" id="jg-m-empates"></small></div>
         <div class="jg-jug jg-der" id="jg-otro">
-            <a href="{{ estado.otro.perfil }}" class="relative flex-shrink-0">
+            <a href="{{ estado.otro.perfil }}" class="relative flex-shrink-0" aria-label="Carnet de {{ estado.otro.nombre }}">
                 <span class="uv-avatar h-12 w-12 text-lg">{% if estado.otro.avatar %}<img src="{{ estado.otro.avatar }}" alt="">{% else %}{{ estado.otro.nombre|inicial }}{% endif %}</span>
                 <span class="jg-en-linea {% if not estado.otro.en_linea %}hidden{% endif %}" id="jg-otro-linea" aria-hidden="true"></span>
             </a>
-            <div class="min-w-0"><p class="truncate font-extrabold">{{ estado.otro.nombre }}</p><p class="jg-marca" data-marca-de="otro"></p></div>
+            <div class="min-w-0"><a href="{{ estado.otro.perfil }}" class="block truncate font-extrabold decoration-2 underline-offset-2 hover:underline">{{ estado.otro.nombre }}</a><p class="jg-marca" data-marca-de="otro"></p></div>
         </div>
     </div>
 

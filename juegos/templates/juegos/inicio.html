@@ -13,10 +13,10 @@
     {% for r in retos %}
         <div class="uv-card jg-entra mt-5 bg-sol-claro p-4 sm:p-5">
             <div class="flex items-center gap-3.5">
-                <span class="uv-avatar h-14 w-14 flex-shrink-0 text-xl">{% if r.retador.avatar %}<img src="{{ r.retador.avatar.url }}" alt="">{% else %}{{ r.retador.username|inicial }}{% endif %}</span>
+                <a href="{% url 'perfil_usuario' r.retador.username %}" class="uv-avatar h-14 w-14 flex-shrink-0 text-xl transition-transform hover:-rotate-3" aria-label="Carnet de {{ r.retador.username }}">{% if r.retador.avatar %}<img src="{{ r.retador.avatar.url }}" alt="">{% else %}{{ r.retador.username|inicial }}{% endif %}</a>
                 <div class="min-w-0 flex-1">
                     <p class="text-[11px] font-extrabold uppercase tracking-wider text-tinta-suave">{% if r.revancha_de_id %}Te piden la revancha{% else %}Nuevo reto{% endif %}</p>
-                    <p class="uv-titulo text-xl leading-tight sm:text-2xl">{{ r.retador.username }} te retó a <span class="whitespace-nowrap">0 mata 0</span></p>
+                    <p class="uv-titulo text-xl leading-tight sm:text-2xl"><a href="{% url 'perfil_usuario' r.retador.username %}" class="decoration-2 underline-offset-2 hover:underline">{{ r.retador.username }}</a> te retó a <span class="whitespace-nowrap">0 mata 0</span></p>
                 </div>
             </div>
             <div class="mt-4 grid grid-cols-2 gap-2.5">
@@ -27,7 +27,7 @@
     {% endfor %}
 
     {# ---- Los juegos ---- #}
-    <div class="mt-6 grid gap-3 sm:grid-cols-3">
+    <div class="mt-6 grid gap-3 sm:grid-cols-2 md:grid-cols-4">
         <a href="#amigos" class="uv-card jg-juego group flex items-center gap-3.5 p-3.5 sm:block sm:p-4">
             <span class="jg-portada bg-azul-claro">
                 <span class="jg-mini" aria-hidden="true">{% for c in "x.o.x.o.x" %}<i>{% if c == 'x' %}<img src="{% static 'img/juegos/x.svg' %}" alt="">{% elif c == 'o' %}<img src="{% static 'img/juegos/o.svg' %}" alt="">{% endif %}</i>{% endfor %}</span>
@@ -58,6 +58,16 @@
                 <span class="uv-chip mt-2.5 inline-flex gap-1 bg-papel">{% icono 'reloj' 'h-3.5 w-3.5' %} Muy pronto</span>
             </span>
         </div>
+        <div class="uv-card jg-juego jg-pronto flex items-center gap-3.5 p-3.5 sm:block sm:p-4">
+            <span class="jg-portada bg-lila-claro" aria-hidden="true">
+                <img src="{% static 'img/juegos/billar.svg' %}" alt="" class="h-16 w-16" draggable="false">
+            </span>
+            <span class="block min-w-0 flex-1 sm:mt-3">
+                <span class="uv-titulo block text-xl">Billar</span>
+                <span class="block text-xs font-semibold text-tinta-suave">2 jugadores · bola 8</span>
+                <span class="uv-chip mt-2.5 inline-flex gap-1 bg-papel">{% icono 'reloj' 'h-3.5 w-3.5' %} Muy pronto</span>
+            </span>
+        </div>
     </div>
 
     {# ---- Tus partidas ---- #}
@@ -80,12 +90,12 @@
     <h2 id="amigos" class="jg-seccion scroll-mt-24">Retar a un amigo</h2>
     {% for a in amigos %}
         <div class="uv-card mb-2.5 flex items-center gap-3 p-3">
-            <a href="{% url 'perfil_usuario' a.username %}" class="relative flex-shrink-0">
+            <a href="{% url 'perfil_usuario' a.username %}" class="relative flex-shrink-0 transition-transform hover:-rotate-3" aria-label="Carnet de {{ a.username }}">
                 <span class="uv-avatar h-11 w-11">{% if a.avatar %}<img src="{{ a.avatar.url }}" alt="">{% else %}{{ a.username|inicial }}{% endif %}</span>
                 {% if a.en_linea %}<span class="jg-en-linea" aria-hidden="true"></span>{% endif %}
             </a>
             <span class="min-w-0 flex-1">
-                <span class="block truncate font-extrabold">{{ a.username }}</span>
+                <a href="{% url 'perfil_usuario' a.username %}" class="block truncate font-extrabold decoration-2 underline-offset-2 hover:underline">{{ a.username }}</a>
                 {% if a.en_linea %}<span class="block text-xs font-extrabold text-menta-oscuro">● En línea</span>{% elif a.universidad %}<span class="block truncate text-xs font-semibold text-tinta-suave">{{ a.universidad.nombre }}</span>{% endif %}
             </span>
             <form method="post" action="{% url 'juegos_retar' a.username %}">

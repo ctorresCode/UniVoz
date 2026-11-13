@@ -10,6 +10,10 @@
         <div class="flex items-start gap-2">
             <div class="flex min-w-0 flex-1 items-baseline gap-2">
                 <a href="{% url 'perfil_usuario' hijo.autor.username %}" class="truncate text-sm font-extrabold decoration-2 underline-offset-2 hover:underline">{{ hijo.autor.username }}</a>
+                {% with uni=hijo.autor.universidad %}{% if uni %}
+                    {# La universidad de quien responde, igual que en los hilos (con la corona si va ganando la Guerra de Campus) #}
+                    <a href="{% url 'inicio' %}?uni={{ uni.id }}" class="uv-chip uv-chip-girado {{ uni|uni_color }} flex-shrink-0 self-center px-2 py-0 text-[10px] transition-transform hover:rotate-0">{{ uni.nombre }}{% if uni|es_campeona %}{% corona "ml-0.5 inline h-3 w-3 align-[-2px]" %}{% endif %}</a>
+                {% endif %}{% endwith %}
                 <span class="flex-shrink-0 text-xs font-semibold text-tinta-suave">{{ hijo.fecha_creacion|hace }}</span>
             </div>
             {% include 'foro/partials/menu_respuesta.html' with r=hijo destino='' %}

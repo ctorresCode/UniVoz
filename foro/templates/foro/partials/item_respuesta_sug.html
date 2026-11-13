@@ -11,6 +11,9 @@
         <div class="uv-card-sm min-w-0 flex-1 rounded-tl-md px-4 pb-2 pt-3">
             <div class="flex items-baseline gap-2">
                 {% if resp.autor %}<a href="{% url 'perfil_usuario' resp.autor.username %}" class="truncate text-sm font-extrabold hover:underline">{{ resp.autor.username }}</a>{% else %}<span class="truncate text-sm font-extrabold">Usuario eliminado</span>{% endif %}
+                {% with uni=resp.autor.universidad %}{% if uni %}
+                    <a href="{% url 'inicio' %}?uni={{ uni.id }}" class="uv-chip uv-chip-girado {{ uni|uni_color }} flex-shrink-0 self-center px-2 py-0 text-[10px] transition-transform hover:rotate-0">{{ uni.nombre }}{% if uni|es_campeona %}{% corona "ml-0.5 inline h-3 w-3 align-[-2px]" %}{% endif %}</a>
+                {% endif %}{% endwith %}
                 <span class="text-xs font-semibold text-tinta-suave">{{ resp.fecha_creacion|hace }}</span>
             </div>
             <p class="mt-1 whitespace-pre-line wrap-anywhere text-[15px] font-medium leading-relaxed">{{ resp.contenido|con_menciones }}</p>

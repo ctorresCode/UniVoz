@@ -365,7 +365,7 @@ class detalleHilo(DetailView):
     def respuestas_visibles(self):
         return Respuesta.objects.visibles_para(self.request.user).filter(
             hilo=self.object, respuesta_padre__isnull=True
-        ).select_related('autor').annotate(
+        ).select_related('autor', 'autor__universidad').annotate(
             conteo_likes=Count('likes', distinct=True),
             conteo_respuestas_hijas=Count('respuestas_hijas', filter=Q(respuestas_hijas__activo=True), distinct=True),
             les_gusta_al_usuario=Exists(
@@ -403,7 +403,7 @@ class detalleHilo(DetailView):
 def detalle_respuesta(request, public_id):
     destino = reverse('detalle_respuesta', kwargs={'public_id': public_id})
     respuesta_actual = get_object_or_404(
-        Respuesta.objects.select_related('autor', 'hilo', 'hilo__autor', 'respuesta_padre'), public_id=public_id, activo=True, hilo__activo=True,
+        Respuesta.objects.select_related('autor', 'autor__universidad', 'hilo', 'hilo__autor', 'respuesta_padre'), public_id=public_id, activo=True, hilo__activo=True,
         autor__isnull=False, hilo__autor__isnull=False,
     )
     if hay_bloqueo(request.user, respuesta_actual.autor_id) or hay_bloqueo(request.user, respuesta_actual.hilo.autor_id):
@@ -428,7 +428,7 @@ def detalle_respuesta(request, public_id):
 
     respuestas_hijas = Respuesta.objects.visibles_para(request.user).filter(
         respuesta_padre=respuesta_actual
-    ).select_related('autor').annotate(
+    ).select_related('autor', 'autor__universidad').annotate(
         conteo_likes=Count('likes', distinct=True),
         conteo_respuestas_hijas=Count('respuestas_hijas', filter=Q(respuestas_hijas__activo=True), distinct=True),
         les_gusta_al_usuario=Exists(
@@ -675,9 +675,9 @@ def detalle_sugerencia(request, public_id):
         )
         return redirect(destino)
 
-    respuestas_principales = sugerencia.respuestas.filter(respuesta_padre__isnull=True).select_related('autor').prefetch_related(
+    respuestas_principales = sugerencia.respuestas.filter(respuesta_padre__isnull=True).select_related('autor', 'autor__universidad').prefetch_related(
         'likes',
-        'respuestas_hijas__autor',
+        'respuestas_hijas__autor__universidad',
         'respuestas_hijas__likes',
         'respuestas_hijas__respuestas_hijas'
     )
@@ -770,7 +770,7 @@ def detalle_respuesta_sugerencia(request, pk):
         )
         return redirect(destino)
 
-    respuestas_hijas = respuesta_actual.respuestas_hijas.all().select_related('autor').prefetch_related('likes').order_by('fecha_creacion')
+    respuestas_hijas = respuesta_actual.respuestas_hijas.all().select_related('autor', 'autor__universidad').prefetch_related('likes').order_by('fecha_creacion')
 
     return render(request, 'foro/detalle_respuesta_sugerencia.html', {
         'respuesta_padre': respuesta_actual,
@@ -945,7 +945,7 @@ def obtener_tarjeta_hilo(request, hilo_id):
 @login_required
 def obtener_tarjeta_respuesta(request, respuesta_id):
     respuesta = get_object_or_404(
-        Respuesta.objects.visibles_para(request.user).select_related('autor', 'hilo').annotate(
+        Respuesta.objects.visibles_para(request.user).select_related('autor', 'autor__universidad', 'hilo').annotate(
             conteo_likes=Count('likes', distinct=True),
             conteo_respuestas_hijas=Count('respuestas_hijas', filter=Q(respuestas_hijas__activo=True), distinct=True),
         ),
@@ -964,7 +964,7 @@ def obtener_tarjeta_sugerencia(request, sugerencia_id):
 
 @login_required
 def obtener_tarjeta_respuesta_sugerencia(request, respuesta_id):
-    resp = get_object_or_404(RespuestaSugerencia.objects.select_related('autor'), id=respuesta_id)
+    resp = get_object_or_404(RespuestaSugerencia.objects.select_related('autor', 'autor__universidad'), id=respuesta_id)
     return render(request, 'foro/partials/item_respuesta_sug.html', {'resp': resp})
 
 

@@ -276,7 +276,7 @@ class PaginasTest(BaseJuegos):
         self.client.force_login(self.ana)
         r = self.client.get(reverse('juegos'))
         self.assertContains(r, 'Retar a un amigo')
-        self.assertContains(r, 'bob te retó')
+        self.assertContains(r, '>bob</a> te retó')
         self.assertNotContains(r, '>eva<')  # no es amiga mutua
 
     def test_retar_desde_la_pagina_y_ver_la_partida(self):
@@ -439,3 +439,13 @@ class PuntuacionJustaTest(BaseJuegos):
         self.assertEqual((datos['marcador']['empates'], datos['cuenta']), (1, True))
         self.client.force_login(self.ana)
         self.assertContains(self.client.get(reverse('juegos_partida', args=[p.pk])), 'id="jg-m-empates"')
+
+
+class EnlacesAlCarnetTest(BaseJuegos):
+    def test_foto_y_nombre_llevan_al_carnet(self):
+        self.client.force_login(self.ana)
+        html = self.client.get(reverse('juegos')).content.decode()
+        self.assertGreaterEqual(html.count('href="%s"' % reverse('perfil_usuario', args=['bob'])), 2)  # foto y nombre
+        p = self.jugando()
+        html = self.client.get(reverse('juegos_partida', args=[p.pk])).content.decode()
+        self.assertGreaterEqual(html.count('href="%s"' % reverse('perfil_usuario', args=['bob'])), 2)
