@@ -118,6 +118,7 @@ def titulo_de(notif):
         N.TIPO_LIKE_RESPUESTA: 'Nuevo me gusta',
         N.TIPO_COMENTARIO: 'Nuevo comentario',
         N.TIPO_SEGUIDOR: 'Nuevo seguidor',
+        N.TIPO_RETO: 'Te retaron',
         N.TIPO_LIKE_SUGERENCIA: 'Apoyaron tu idea',
         N.TIPO_COMENTARIO_SUGERENCIA: 'Respondieron a tu idea',
         N.TIPO_MENCION: 'Te mencionaron',

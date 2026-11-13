@@ -9,6 +9,8 @@ Websockets de UniVoz (Django Channels). Ver config/asgi.py.
       - la página envía {"t": "latido"} cada 30 s → «en línea» (usuarios/presencia.py);
       - {"t": "escribiendo", "a": "<usuario>"} → al otro le llega {"t": "escribiendo", "de": "<tú>"},
         solo si se siguen mutuamente (los únicos que pueden chatear) y sin bloqueos.
+      - Juegos (juegos/servicio.py): {"t": "juego", "id": N, "v": versión} «cambió la partida N»; la
+        pantalla pide su estado (por aquí no viaja el tablero).
       - Llamadas de voz (usuarios/llamadas.py): {"t": "llamada", "id": N, "senal": {...}} (oferta,
         respuesta y candidatos ICE de WebRTC) se reenvía a la OTRA persona de esa llamada, y solo si
         quien lo manda está en ella; {"t": "llamada", "id": N, "latido": 1} dice «sigo en la llamada».
@@ -180,6 +182,9 @@ class PrivadoConsumer(AsyncWebsocketConsumer):
 
     async def privado_llamada(self, mensaje):
         await self.send(text_data=json.dumps({'t': 'llamada', **mensaje['datos']}))
+
+    async def privado_juego(self, mensaje):
+        await self.send(text_data=json.dumps(mensaje['datos']))  # {'t': 'juego', 'id', 'v'} (juegos/servicio.py)
 
     async def privado_escribiendo(self, mensaje):
         datos = {'t': 'escribiendo', 'de': mensaje['de']}

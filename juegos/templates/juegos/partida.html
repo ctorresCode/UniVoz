@@ -1,0 +1,65 @@
+{% extends 'foro/app_base.html' %}
+{% load static univoz %}
+{% block adsense %}{% endblock %}
+{% block title %} 0 mata 0 · Juegos · UniVoz {% endblock %}
+{# Una partida en vivo (juegos/views.partida). Todo lo pinta static/js/juegos.js a partir del estado que da el servidor. #}
+
+{% block app %}
+<div id="jg" class="jg mx-auto max-w-[560px]" data-id="{{ p.pk }}"
+     data-estado-url="{% url 'juegos_estado' p.pk %}" data-accion-url="/juegos/partida/{{ p.pk }}/"
+     data-retar-url="{% url 'juegos_retar' estado.otro.nombre %}" data-juegos-url="{% url 'juegos' %}"
+     data-x="{% static 'img/juegos/x.svg' %}" data-o="{% static 'img/juegos/o.svg' %}">
+
+    <div class="mb-3.5 flex items-center justify-between gap-2">
+        <a href="{% url 'juegos' %}" class="uv-btn uv-btn-sm gap-1.5">{% icono 'flecha_atras' 'h-4 w-4' %} Juegos</a>
+        <div class="flex items-center gap-2">
+            <span class="uv-chip bg-azul-claro">0 mata 0</span>
+            <button type="button" id="jg-sonido" class="uv-btn-icono h-9 w-9" aria-label="Sonido" title="Sonido">{% icono 'sonido' 'h-4 w-4' %}</button>
+        </div>
+    </div>
+
+    {# Jugadores y marcador #}
+    <div class="uv-card jg-jugadores">
+        <div class="jg-jug" id="jg-yo">
+            <span class="uv-avatar h-12 w-12 text-lg">{% if request.user.avatar %}<img src="{{ request.user.avatar.url }}" alt="">{% else %}{{ request.user.username|inicial }}{% endif %}</span>
+            <div class="min-w-0"><p class="truncate font-extrabold">Tú</p><p class="jg-marca" data-marca-de="yo"></p></div>
+        </div>
+        <div class="jg-marcador"><b id="jg-m-yo">0</b><b>–</b><b id="jg-m-otro">0</b><small>Entre ustedes</small><small class="jg-empates" id="jg-m-empates"></small></div>
+        <div class="jg-jug jg-der" id="jg-otro">
+            <a href="{{ estado.otro.perfil }}" class="relative flex-shrink-0">
+                <span class="uv-avatar h-12 w-12 text-lg">{% if estado.otro.avatar %}<img src="{{ estado.otro.avatar }}" alt="">{% else %}{{ estado.otro.nombre|inicial }}{% endif %}</span>
+                <span class="jg-en-linea {% if not estado.otro.en_linea %}hidden{% endif %}" id="jg-otro-linea" aria-hidden="true"></span>
+            </a>
+            <div class="min-w-0"><p class="truncate font-extrabold">{{ estado.otro.nombre }}</p><p class="jg-marca" data-marca-de="otro"></p></div>
+        </div>
+    </div>
+
+    {# Reto pendiente / rechazado (lo rellena juegos.js) #}
+    <div id="jg-aviso"></div>
+
+    {# Reloj y de quién es el turno #}
+    <div id="jg-zona">
+        <div class="jg-reloj" id="jg-reloj"><i id="jg-barra"></i></div>
+        <p class="jg-estado" id="jg-estado"></p>
+    </div>
+    <div id="jg-resultado"></div>
+
+    <div class="jg-tablero-caja" id="jg-caja">
+        <div class="jg-tablero" id="jg-tablero" role="grid" aria-label="Tablero">
+            {% for i in "012345678" %}<button type="button" class="jg-casilla" data-i="{{ i }}" aria-label="Casilla {{ forloop.counter }}"></button>{% endfor %}
+        </div>
+        <svg class="jg-linea" id="jg-linea" viewBox="0 0 300 300" preserveAspectRatio="none" aria-hidden="true"></svg>
+    </div>
+
+    <div class="jg-stickers" id="jg-stickers">
+        {% for k in stickers %}<button type="button" data-k="{{ k }}" aria-label="Mandar sticker"><img src="{% static 'img/stickers/'|add:k|add:'.svg' %}" alt="" draggable="false"></button>{% endfor %}
+    </div>
+
+    <div class="mt-4 flex justify-center">
+        <button type="button" id="jg-rendirse" class="uv-btn uv-btn-sm hidden gap-1.5 text-coral">{% icono 'bandera' 'h-4 w-4' %} Rendirme</button>
+    </div>
+</div>
+<canvas id="jg-confeti" class="pointer-events-none fixed inset-0 z-[70]"></canvas>
+{{ estado|json_script:"jg-inicial" }}
+<script src="{% estatico 'js/juegos.js' %}" defer></script>
+{% endblock %}

@@ -1,0 +1,112 @@
+{% extends 'foro/app_base.html' %}
+{% load static univoz %}
+{% block adsense %}{% endblock %}
+{% block title %} Juegos · UniVoz {% endblock %}
+{# Portada de Juegos (juegos/views.inicio): retos que te esperan, tus partidas, amigos para retar y tus números. #}
+
+{% block app %}
+<div class="mx-auto max-w-3xl">
+    <h1 class="uv-titulo text-4xl">Juegos</h1>
+    <p class="mt-1 font-semibold text-tinta-suave">Reta a tus amigos: los que tú sigues y te siguen a ti.</p>
+
+    {# ---- Retos que te esperan ---- #}
+    {% for r in retos %}
+        <div class="uv-card jg-entra mt-5 bg-sol-claro p-4 sm:p-5">
+            <div class="flex items-center gap-3.5">
+                <span class="uv-avatar h-14 w-14 flex-shrink-0 text-xl">{% if r.retador.avatar %}<img src="{{ r.retador.avatar.url }}" alt="">{% else %}{{ r.retador.username|inicial }}{% endif %}</span>
+                <div class="min-w-0 flex-1">
+                    <p class="text-[11px] font-extrabold uppercase tracking-wider text-tinta-suave">{% if r.revancha_de_id %}Te piden la revancha{% else %}Nuevo reto{% endif %}</p>
+                    <p class="uv-titulo text-xl leading-tight sm:text-2xl">{{ r.retador.username }} te retó a <span class="whitespace-nowrap">0 mata 0</span></p>
+                </div>
+            </div>
+            <div class="mt-4 grid grid-cols-2 gap-2.5">
+                <form method="post" action="{% url 'juegos_accion' r.pk 'rechazar' %}">{% csrf_token %}<button class="uv-btn w-full justify-center">Ahora no</button></form>
+                <form method="post" action="{% url 'juegos_accion' r.pk 'aceptar' %}">{% csrf_token %}<button class="uv-btn uv-btn-tinta w-full justify-center gap-1.5">{% icono 'control' 'h-4 w-4' %} Aceptar</button></form>
+            </div>
+        </div>
+    {% endfor %}
+
+    {# ---- Los juegos ---- #}
+    <div class="mt-6 grid gap-3 sm:grid-cols-3">
+        <a href="#amigos" class="uv-card jg-juego group flex items-center gap-3.5 p-3.5 sm:block sm:p-4">
+            <span class="jg-portada bg-azul-claro">
+                <span class="jg-mini" aria-hidden="true">{% for c in "x.o.x.o.x" %}<i>{% if c == 'x' %}<img src="{% static 'img/juegos/x.svg' %}" alt="">{% elif c == 'o' %}<img src="{% static 'img/juegos/o.svg' %}" alt="">{% endif %}</i>{% endfor %}</span>
+            </span>
+            <span class="block min-w-0 flex-1 sm:mt-3">
+                <span class="uv-titulo block text-xl">0 mata 0</span>
+                <span class="block text-xs font-semibold text-tinta-suave">2 jugadores · 1 minuto</span>
+                <span class="uv-btn uv-btn-tinta uv-btn-sm mt-2.5 gap-1.5">{% icono 'control' 'h-4 w-4' %} Jugar</span>
+            </span>
+        </a>
+        <div class="uv-card jg-juego jg-pronto flex items-center gap-3.5 p-3.5 sm:block sm:p-4">
+            <span class="jg-portada bg-sol-claro" aria-hidden="true">
+                <svg viewBox="0 0 64 60" class="h-14 w-14"><g transform="rotate(-12 18 30)"><rect x="6" y="6" width="22" height="44" rx="6" fill="#fff" stroke="#0f1b3d" stroke-width="3"/><line x1="10" y1="28" x2="24" y2="28" stroke="#0f1b3d" stroke-width="2.5"/><circle cx="12" cy="13" r="2.3" fill="#0f1b3d"/><circle cx="22" cy="13" r="2.3" fill="#0f1b3d"/><circle cx="12" cy="21" r="2.3" fill="#0f1b3d"/><circle cx="22" cy="21" r="2.3" fill="#0f1b3d"/><circle cx="17" cy="39" r="2.3" fill="#0f1b3d"/></g><g transform="rotate(10 44 30)"><rect x="34" y="8" width="22" height="44" rx="6" fill="#fff" stroke="#0f1b3d" stroke-width="3"/><line x1="38" y1="30" x2="52" y2="30" stroke="#0f1b3d" stroke-width="2.5"/><circle cx="45" cy="19" r="2.3" fill="#0f1b3d"/><circle cx="40" cy="37" r="2.3" fill="#0f1b3d"/><circle cx="50" cy="45" r="2.3" fill="#0f1b3d"/><circle cx="45" cy="41" r="2.3" fill="#0f1b3d"/></g></svg>
+            </span>
+            <span class="block min-w-0 flex-1 sm:mt-3">
+                <span class="uv-titulo block text-xl">Dominó</span>
+                <span class="block text-xs font-semibold text-tinta-suave">En parejas · a 200</span>
+                <span class="uv-chip mt-2.5 inline-flex gap-1 bg-papel">{% icono 'reloj' 'h-3.5 w-3.5' %} Muy pronto</span>
+            </span>
+        </div>
+        <div class="uv-card jg-juego jg-pronto flex items-center gap-3.5 p-3.5 sm:block sm:p-4">
+            <span class="jg-portada bg-menta-claro" aria-hidden="true">
+                <svg viewBox="0 0 60 60" class="h-14 w-14"><rect x="2" y="2" width="56" height="56" rx="10" fill="#fff" stroke="#0f1b3d" stroke-width="3"/><rect x="2" y="2" width="22" height="22" rx="8" fill="#ff5a4e" stroke="#0f1b3d" stroke-width="3"/><rect x="36" y="2" width="22" height="22" rx="8" fill="#1f5bff" stroke="#0f1b3d" stroke-width="3"/><rect x="2" y="36" width="22" height="22" rx="8" fill="#20c88c" stroke="#0f1b3d" stroke-width="3"/><rect x="36" y="36" width="22" height="22" rx="8" fill="#ffd23f" stroke="#0f1b3d" stroke-width="3"/><path d="M30 22l8 8-8 8-8-8z" fill="#0f1b3d"/></svg>
+            </span>
+            <span class="block min-w-0 flex-1 sm:mt-3">
+                <span class="uv-titulo block text-xl">Parché</span>
+                <span class="block text-xs font-semibold text-tinta-suave">2 a 4 jugadores</span>
+                <span class="uv-chip mt-2.5 inline-flex gap-1 bg-papel">{% icono 'reloj' 'h-3.5 w-3.5' %} Muy pronto</span>
+            </span>
+        </div>
+    </div>
+
+    {# ---- Tus partidas ---- #}
+    {% if en_curso %}
+        <h2 class="jg-seccion">Tus partidas</h2>
+        {% for p in en_curso %}
+            <a href="{% url 'juegos_partida' p.pk %}" class="uv-card mb-2.5 flex items-center gap-3 p-3 {% if p.te_toca %}bg-sol-claro{% endif %}">
+                <span class="uv-avatar h-11 w-11 flex-shrink-0">{% if p.rival.avatar %}<img src="{{ p.rival.avatar.url }}" alt="">{% else %}{{ p.rival.username|inicial }}{% endif %}</span>
+                <span class="min-w-0 flex-1">
+                    <span class="block truncate font-extrabold">{{ p.rival.username }}</span>
+                    <span class="block text-xs font-semibold text-tinta-suave">0 mata 0 ·
+                        {% if p.estado == 'reto' %}Esperando a que acepte…{% elif p.te_toca %}<b class="text-tinta">¡Te toca a ti!</b>{% else %}Le toca a {{ p.rival.username }}{% endif %}</span>
+                </span>
+                <span class="uv-btn uv-btn-sm {% if p.te_toca %}uv-btn-tinta{% endif %}">{% if p.estado == 'reto' %}Ver{% else %}Jugar{% endif %}</span>
+            </a>
+        {% endfor %}
+    {% endif %}
+
+    {# ---- Retar a un amigo ---- #}
+    <h2 id="amigos" class="jg-seccion scroll-mt-24">Retar a un amigo</h2>
+    {% for a in amigos %}
+        <div class="uv-card mb-2.5 flex items-center gap-3 p-3">
+            <a href="{% url 'perfil_usuario' a.username %}" class="relative flex-shrink-0">
+                <span class="uv-avatar h-11 w-11">{% if a.avatar %}<img src="{{ a.avatar.url }}" alt="">{% else %}{{ a.username|inicial }}{% endif %}</span>
+                {% if a.en_linea %}<span class="jg-en-linea" aria-hidden="true"></span>{% endif %}
+            </a>
+            <span class="min-w-0 flex-1">
+                <span class="block truncate font-extrabold">{{ a.username }}</span>
+                {% if a.en_linea %}<span class="block text-xs font-extrabold text-menta-oscuro">● En línea</span>{% elif a.universidad %}<span class="block truncate text-xs font-semibold text-tinta-suave">{{ a.universidad.nombre }}</span>{% endif %}
+            </span>
+            <form method="post" action="{% url 'juegos_retar' a.username %}">
+                {% csrf_token %}
+                <button class="uv-btn uv-btn-sm gap-1.5 bg-sol">{% icono 'control' 'h-4 w-4' %} Retar</button>
+            </form>
+        </div>
+    {% empty %}
+        <div class="uv-card p-5 text-center">
+            <p class="font-extrabold">Todavía no tienes amigos para jugar</p>
+            <p class="mt-1 text-sm font-semibold text-tinta-suave">Aquí salen las personas que tú sigues y que te siguen a ti.</p>
+            <a href="{% url 'explorar' %}" class="uv-btn uv-btn-sm mt-3">Buscar gente</a>
+        </div>
+    {% endfor %}
+
+    {# ---- Tus números ---- #}
+    <h2 class="jg-seccion">Tus números</h2>
+    <div class="grid grid-cols-3 gap-2.5">
+        <div class="jg-numero bg-menta-claro"><b>{{ numeros.ganadas }}</b><span>Ganadas</span></div>
+        <div class="jg-numero bg-coral-claro"><b>{{ numeros.perdidas }}</b><span>Perdidas</span></div>
+        <div class="jg-numero bg-azul-claro"><b>{{ numeros.empates }}</b><span>Empates</span></div>
+    </div>
+</div>
+{% endblock %}

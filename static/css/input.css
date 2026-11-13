@@ -11,6 +11,7 @@
 @source "../../templates";
 @source "../../foro/templates";
 @source "../../usuarios/templates";
+@source "../../juegos/templates";
 @source "../../static/js";
 @source "../../foro/templatetags";
 
@@ -569,3 +570,115 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 html.uv-marco-activo, html.uv-marco-activo body { overflow: hidden; }
 html.uv-marco-activo body > :not(#llamada):not(#uv-marco):not(#toasts) { visibility: hidden; }
 #uv-marco { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 90; background: var(--color-papel); }
+
+
+/* ==========================================================================
+   Juegos (juegos/, static/js/juegos.js): portada y partida de 0 mata 0
+   ========================================================================== */
+@layer components {
+  .jg-seccion { display:flex; align-items:center; gap:.6rem; margin:1.75rem 0 .75rem; font-size:.8rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--color-tinta-suave); }
+  .jg-seccion::after { content:""; flex:1; border-top:2px dashed color-mix(in srgb, var(--color-tinta) 18%, transparent); }
+  .jg-juego { transition:transform .15s; }
+  a.jg-juego:hover { transform:translateY(-2px); }
+  .jg-pronto { opacity:.72; }
+  .jg-portada { display:grid; place-items:center; width:4.75rem; height:4.75rem; flex-shrink:0; border:2px solid var(--color-tinta); border-radius:16px; }
+  @media (min-width: 640px) { .jg-portada { width:100%; height:6rem; } }
+  .jg-mini { display:grid; grid-template-columns:repeat(3, 1rem); gap:3px; padding:5px; border-radius:10px; background:var(--color-noche); }
+  .jg-mini i { width:1rem; height:1rem; border-radius:4px; background:#fff; display:grid; place-items:center; }
+  .jg-mini img { width:.8rem; height:.8rem; }
+  .jg-numero { border:2px solid var(--color-tinta); border-radius:18px; padding:.6rem .85rem; }
+  .jg-numero b { display:block; font-family:"Bricolage Grotesque", sans-serif; font-weight:800; font-size:1.6rem; line-height:1; }
+  .jg-numero span { font-size:.68rem; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--color-tinta-suave); }
+  .jg-en-linea { position:absolute; right:-3px; bottom:-3px; width:.8rem; height:.8rem; border-radius:999px; background:var(--color-menta); border:2px solid var(--color-superficie); }
+
+  /* Partida */
+  .jg-jugadores { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:.5rem; padding:.7rem .85rem; }
+  .jg-jug { display:flex; align-items:center; gap:.6rem; min-width:0; transition:opacity .25s; }
+  .jg-jug.jg-der { flex-direction:row-reverse; text-align:right; }
+  .jg-jug.apagado { opacity:.45; }
+  .jg-marca { display:flex; align-items:center; gap:.25rem; font-size:.75rem; font-weight:700; color:var(--color-tinta-suave); white-space:nowrap; }
+  .jg-der .jg-marca { justify-content:flex-end; }
+  .jg-marcador { text-align:center; line-height:1; }
+  .jg-marcador b { display:inline-block; margin:0 .1rem; font-family:"Bricolage Grotesque", sans-serif; font-weight:800; font-size:1.6rem; }
+  .jg-marcador small { display:block; margin-top:.25rem; font-size:.6rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--color-tinta-suave); }
+  .jg-salta { animation:jg-salta .5s cubic-bezier(.3,1.6,.5,1); }
+  .jg-reloj { margin-top:.9rem; height:1rem; overflow:hidden; border:2px solid var(--color-tinta); border-radius:999px; background:var(--color-superficie); box-shadow:2px 2px 0 var(--color-sombra); }
+  .jg-reloj i { display:block; height:100%; background:var(--color-sol); border-right:2px solid var(--color-tinta); transform-origin:left; }
+  .jg-reloj.suyo i { background:var(--color-coral); }
+  .jg-reloj.prisa { animation:jg-prisa .5s infinite; }
+  .jg-estado { display:flex; align-items:center; justify-content:center; gap:.5rem; min-height:1.75rem; margin-top:.65rem; font-weight:800; }
+  .jg-seg { padding:0 .55rem; border:2px solid var(--color-tinta); border-radius:999px; background:var(--color-superficie); font-family:"Bricolage Grotesque", sans-serif; }
+  .jg-pensando i, .jg-puntos i { display:inline-block; width:7px; height:7px; margin:0 2px; border-radius:999px; background:var(--color-coral); animation:jg-bote 1s infinite; }
+  .jg-pensando i:nth-child(2), .jg-puntos i:nth-child(2) { animation-delay:.15s; }
+  .jg-pensando i:nth-child(3), .jg-puntos i:nth-child(3) { animation-delay:.3s; }
+  .jg-puntos { display:flex; justify-content:center; }
+  .jg-puntos i { width:12px; height:12px; background:var(--color-azul); border:2px solid var(--color-tinta); }
+  .jg-tablero-caja { position:relative; width:min(340px, 88vw); margin:.9rem auto 0; }
+  @media (max-width: 640px) { .jg-tablero-caja { width:min(300px, 78vw); } }
+  .jg-tablero { display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; aspect-ratio:1; padding:12px; border-radius:26px; background:var(--color-noche); box-shadow:5px 5px 0 var(--color-azul); transition:box-shadow .3s; }
+  .jg-tablero.suyo { box-shadow:5px 5px 0 var(--color-coral); }
+  .jg-casilla { position:relative; display:grid; place-items:center; border:0; border-radius:16px; background:var(--color-superficie); cursor:default; transition:background .15s, transform .1s; }
+  .jg-tablero.mio .jg-casilla:not(.llena) { cursor:pointer; }
+  .jg-tablero.mio .jg-casilla:not(.llena):hover { background:var(--color-azul-claro); }
+  .jg-tablero.mio .jg-casilla:not(.llena):active { transform:scale(.94); }
+  .jg-casilla.llena { background:var(--color-papel); }
+  .jg-casilla.gana { background:var(--color-sol); animation:jg-late .6s ease-in-out 2; }
+  .jg-ficha { width:62%; height:62%; pointer-events:none; }
+  .jg-pon { animation:jg-pon .45s cubic-bezier(.3,1.7,.5,1); }
+  .jg-fantasma { display:grid; place-items:center; width:100%; height:100%; opacity:0; transition:opacity .15s; }
+  .jg-fantasma .jg-ficha { width:58%; height:58%; }
+  .jg-tablero.mio .jg-casilla:not(.llena):hover .jg-fantasma { opacity:.2; }
+  .jg-linea { position:absolute; inset:12px; width:calc(100% - 24px); height:calc(100% - 24px); pointer-events:none; overflow:visible; }
+  .jg-linea line { stroke:#0f1b3d; stroke-width:9; stroke-linecap:round; stroke-dasharray:400; stroke-dashoffset:400; animation:jg-traza .45s .15s ease-out forwards; }
+  .jg-linea line.brillo { stroke:#fff; stroke-width:3.5; }
+  .jg-stickers { display:flex; gap:6px; margin:1rem -1rem 0; padding:4px 1rem 8px; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; }
+  .jg-stickers::-webkit-scrollbar { display:none; }
+  @media (min-width: 641px) { .jg-stickers { justify-content:center; margin:1.1rem 0 0; overflow:visible; } }
+  .jg-stickers button { width:58px; height:58px; flex-shrink:0; padding:0; border:0; background:none; cursor:pointer; scroll-snap-align:start; transition:transform .12s, opacity .2s; }
+  .jg-stickers button:hover { transform:scale(1.12) rotate(-4deg); }
+  .jg-stickers button:active { transform:scale(.9); }
+  .jg-stickers.espera button { opacity:.35; pointer-events:none; }
+  .jg-stickers img, .jg-volando img { width:100%; height:100%; display:block; }
+  .jg-volando { position:fixed; z-index:80; width:150px; height:150px; pointer-events:none; filter:drop-shadow(0 8px 14px rgb(15 27 61 / .25)); animation:jg-vuela 1.9s cubic-bezier(.2,1.2,.4,1) forwards; }
+  .jg-resultado { margin-top:.9rem; padding:1rem; text-align:center; }
+  .jg-racha { display:inline-flex; align-items:center; gap:.3rem; margin-top:.5rem; padding:.2rem .75rem; border:2px solid #0f1b3d; border-radius:999px; background:var(--color-coral); color:#fff; font-size:.8rem; font-weight:800; animation:jg-salta .5s cubic-bezier(.3,1.6,.5,1); }
+  .jg-entra { animation:jg-salta .45s cubic-bezier(.3,1.6,.5,1); }
+  .jg-late { animation:jg-late .9s ease-in-out infinite; }
+  .jg-tiembla { animation:jg-tiembla .45s; }
+  .jg-toast { position:fixed; left:50%; top:5.5rem; z-index:90; transform:translateX(-50%); padding:.55rem 1rem; border:2px solid #0f1b3d; border-radius:999px; background:var(--color-sol); color:#0f1b3d; font-weight:800; font-size:.875rem; white-space:nowrap; box-shadow:3px 3px 0 #0f1b3d; }
+}
+@keyframes jg-pon { 0% { transform:scale(0) rotate(-25deg); } 100% { transform:scale(1) rotate(0); } }
+@keyframes jg-traza { to { stroke-dashoffset:0; } }
+@keyframes jg-late { 50% { transform:scale(1.06); } }
+@keyframes jg-salta { 0% { transform:scale(.5); opacity:.4; } 100% { transform:scale(1); opacity:1; } }
+@keyframes jg-bote { 0%, 60%, 100% { transform:translateY(0); } 30% { transform:translateY(-6px); } }
+@keyframes jg-prisa { 50% { transform:scale(1.02); background:var(--color-coral-claro); } }
+@keyframes jg-vuela { 0% { transform:translate(-50%, 20px) scale(.2) rotate(-20deg); opacity:0; } 15% { transform:translate(-50%, -30px) scale(1.15) rotate(6deg); opacity:1; } 30% { transform:translate(-50%, -20px) scale(1) rotate(-3deg); } 80% { transform:translate(-50%, -40px) scale(1); opacity:1; } 100% { transform:translate(-50%, -90px) scale(.8); opacity:0; } }
+@keyframes jg-tiembla { 20% { transform:translateX(-8px); } 40% { transform:translateX(8px); } 60% { transform:translateX(-5px); } 80% { transform:translateX(5px); } }
+@media (prefers-reduced-motion: reduce) { .jg-pon, .jg-salta, .jg-entra, .jg-late, .jg-tiembla, .jg-casilla.gana { animation-duration:.01ms !important; animation-iteration-count:1 !important; } }
+/* Con las animaciones apagadas (Windows, Android, iOS) el sticker no vuela: aparece, se queda ~2 s y se desvanece */
+@media (prefers-reduced-motion: reduce) { .jg-volando { animation:jg-aparece 2s ease forwards !important; } }
+@keyframes jg-aparece { 0% { opacity:0; transform:translate(-50%, -30px); } 10%, 85% { opacity:1; transform:translate(-50%, -30px); } 100% { opacity:0; transform:translate(-50%, -30px); } }
+/* Juegos en modo oscuro: el tablero se separa del fondo y las casillas vacías se distinguen */
+:where(html[data-tema="oscuro"]) .jg-tablero { background:#070c1c; outline:2px solid var(--color-tinta); }
+:where(html[data-tema="oscuro"]) .jg-casilla { background:#2a3768; }
+:where(html[data-tema="oscuro"]) .jg-casilla.llena { background:#1b2550; }
+:where(html[data-tema="oscuro"]) .jg-casilla.gana { background:var(--color-sol); }
+:where(html[data-tema="oscuro"]) .jg-tablero.mio .jg-casilla:not(.llena):hover { background:#34448a; }
+:where(html[data-tema="oscuro"]) .jg-mini i { background:#2a3768; }
+/* Barra de abajo con 6 botones (Juegos + Buzón de ideas): cabe también en celulares pequeños */
+@media (max-width: 370px) { .uv-dock-item { width: 2.55rem; } }
+
+/* Cartel al instante cuando te retan (static/js/retos.js), en cualquier página */
+@layer components {
+  .uv-reto { position:fixed; left:50%; top:4.75rem; z-index:85; width:min(380px, calc(100vw - 24px)); transform:translateX(-50%); animation:uv-reto-entra .45s cubic-bezier(.3,1.5,.5,1); }
+  .uv-reto-caja { position:relative; padding:.85rem .9rem .9rem; background:var(--color-sol-claro); box-shadow:4px 4px 0 var(--color-sombra), 0 18px 40px rgb(15 27 61 / .22); }
+  .uv-reto-x { position:absolute; top:.55rem; right:.55rem; display:grid; place-items:center; width:1.75rem; height:1.75rem; border:2px solid var(--color-tinta); border-radius:999px; background:var(--color-superficie); color:var(--color-tinta); cursor:pointer; }
+  .uv-reto-control { position:absolute; right:-.4rem; bottom:-.4rem; display:grid; place-items:center; width:1.5rem; height:1.5rem; border:2px solid #0f1b3d; border-radius:999px; background:var(--color-sol); color:#0f1b3d; }
+}
+@keyframes uv-reto-entra { from { transform:translate(-50%, -140%); opacity:0; } }
+@media (prefers-reduced-motion: reduce) { .uv-reto { animation:none; } }
+
+/* Empates del marcador de la partida, en su propia línea (no se monta sobre «Con X / Con O» en el celular) */
+.jg-marcador small.jg-empates { margin-top:.15rem; letter-spacing:.04em; text-transform:none; font-weight:700; }
+.jg-marcador small.jg-empates:empty { display:none; }

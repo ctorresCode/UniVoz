@@ -71,6 +71,7 @@ INSTALLED_APPS = [
     'config.apps.StaticFilesSinFuentesConfig',  # django.contrib.staticfiles sin los fuentes de Tailwind
     'usuarios',
     'foro',
+    'juegos',
     'storages',
     'axes',  
 ]

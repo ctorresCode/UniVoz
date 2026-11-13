@@ -45,6 +45,8 @@
       pintarBadge('badge-notif-mobile', null, estado.notificaciones);
       pintarBadge('badge-mensajes-desktop', 'badge-mensajes-desktop-count', estado.mensajes);
       pintarBadge('badge-mensajes-mobile', null, estado.mensajes);
+      pintarBadge('badge-juegos-desktop', null, estado.juegos);
+      pintarBadge('badge-juegos-mobile', null, estado.juegos);
       if ('moderacion_pendientes' in estado) pintarBadge('badge-moderacion', 'badge-moderacion', estado.moderacion_pendientes);
 
       document.dispatchEvent(new CustomEvent('univoz:estado', { detail: estado }));
@@ -79,6 +81,8 @@
         document.dispatchEvent(new CustomEvent('univoz:escribiendo', { detail: { de: datos.de, grupo: datos.grupo || null } }));
       } else if (datos && datos.t === 'presencia') {
         document.dispatchEvent(new CustomEvent('univoz:presencia', { detail: datos }));
+      } else if (datos && datos.t === 'juego') {
+        document.dispatchEvent(new CustomEvent('univoz:juego', { detail: datos }));  // static/js/juegos.js
       } else if (datos && datos.t === 'llamada') {
         document.dispatchEvent(new CustomEvent('univoz:llamada', { detail: datos }));  // llamadas.js
       }

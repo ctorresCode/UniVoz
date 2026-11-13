@@ -277,7 +277,7 @@ class NotificacionesTest(BaseForoTest):
         Notificacion.objects.create(destinatario=self.ana, tipo='seguidor')
         mensaje = Mensaje.objects.create(remitente=self.bob, destinatario=self.ana, contenido='hola')
         datos = self.client.get(reverse('estado_tiempo_real')).json()
-        self.assertEqual(datos, {'notificaciones': 1, 'mensajes': 1, 'ultimo_mensaje_id': mensaje.id, 'cambios_chat': 0, 'leidos_chat': 0})
+        self.assertEqual(datos, {'notificaciones': 1, 'mensajes': 1, 'ultimo_mensaje_id': mensaje.id, 'cambios_chat': 0, 'leidos_chat': 0, 'juegos': 0})
 
     def test_badge_de_mensajes_en_contexto(self):
         Mensaje.objects.create(remitente=self.bob, destinatario=self.ana, contenido='hola')

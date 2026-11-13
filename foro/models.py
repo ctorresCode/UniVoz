@@ -174,6 +174,7 @@ class Notificacion(models.Model):
     TIPO_LIKE_SUGERENCIA = 'like_sug'
     TIPO_COMENTARIO_SUGERENCIA = 'coment_sug'
     TIPO_MENCION = 'mencion'  # @usuario en un hilo, comentario, idea o respuesta (foro/menciones.py)
+    TIPO_RETO = 'reto'        # un amigo te retó a un juego o te pide la revancha (juegos/servicio.py)
     
     TIPO_CHOICES = [
         (TIPO_LIKE_HILO, 'Like a hilo'),
@@ -183,6 +184,7 @@ class Notificacion(models.Model):
         (TIPO_LIKE_SUGERENCIA, 'Like a sugerencia'),
         (TIPO_COMENTARIO_SUGERENCIA, 'Comentario en sugerencia'),
         (TIPO_MENCION, 'Mención'),
+        (TIPO_RETO, 'Reto a un juego'),
     ]
 
     destinatario = models.ForeignKey(
@@ -197,6 +199,7 @@ class Notificacion(models.Model):
     respuesta = models.ForeignKey(Respuesta, null=True, blank=True, on_delete=models.CASCADE)
     sugerencia = models.ForeignKey('Sugerencia', null=True, blank=True, on_delete=models.CASCADE)
     respuesta_sugerencia = models.ForeignKey('RespuestaSugerencia', null=True, blank=True, on_delete=models.CASCADE) 
+    partida = models.ForeignKey('juegos.Partida', null=True, blank=True, on_delete=models.CASCADE)  # TIPO_RETO
     leido = models.BooleanField(default=False, db_index=True)
     fecha_creacion = models.DateTimeField(auto_now_add=True)
     ultima_actividad = models.DateTimeField(auto_now=True, db_index=True)
@@ -233,6 +236,8 @@ class Notificacion(models.Model):
         si no a la sugerencia, al hilo o al perfil de quien te siguió (si fueron varios, a tu lista de seguidores).
         """
         from django.urls import reverse
+        if self.partida_id:
+            return reverse('juegos_partida', args=[self.partida_id])
         if self.respuesta_id and self.respuesta.activo:
             return reverse('detalle_respuesta', kwargs={'public_id': self.respuesta.public_id})
         if self.respuesta_sugerencia_id:
@@ -269,6 +274,8 @@ class Notificacion(models.Model):
             self.TIPO_LIKE_SUGERENCIA: 'apoyaron tu sugerencia' if plural else 'apoyó tu sugerencia',
             self.TIPO_COMENTARIO_SUGERENCIA: 'respondieron a tu sugerencia' if plural else 'respondió a tu sugerencia',
         }
+        if self.tipo == self.TIPO_RETO:
+            return 'quiere la revancha en 0 mata 0' if self.partida and self.partida.revancha_de_id else 'te retó a 0 mata 0'
         if self.tipo == self.TIPO_MENCION:
             donde = ('en una respuesta a una idea' if self.respuesta_sugerencia_id else 'en una idea' if self.sugerencia_id
                      else 'en un comentario' if self.respuesta_id else 'en un hilo')

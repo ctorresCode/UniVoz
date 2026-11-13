@@ -564,7 +564,15 @@ def estado_tiempo_real(request):
     # lo detecte primero (esta consulta o el websocket), los amigos lo ven al momento.
     if presencia.marcar(request.user.pk):
         presencia.avisar_que_volvio(request.user)
-    return JsonResponse(contadores_usuario(request.user))
+    from juegos.servicio import pendientes, reto_para_cartel
+    # + retos que te esperan y partidas en las que te toca: el puntito rojo de Juegos (solo aquí, no en cada página).
+    # Si hay alguno, el reto más reciente para el cartel al instante (static/js/retos.js).
+    datos = contadores_usuario(request.user) | {'juegos': pendientes(request.user)}
+    if datos['juegos']:
+        reto = reto_para_cartel(request.user)
+        if reto:
+            datos['reto'] = reto
+    return JsonResponse(datos)
 
 
 class SugerenciasCreateView(LoginRequiredMixin, CreateView):

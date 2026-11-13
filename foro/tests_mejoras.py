@@ -29,6 +29,7 @@ class FiltroNotificacionesTest(BaseMejorasTest):
             'like_hilo': 'megusta', 'like_respuesta': 'megusta', 'like_sug': 'megusta',
             'comentario': 'respuestas', 'coment_sug': 'respuestas', 'mencion': 'respuestas',
             'seguidor': 'seguidores',
+            'reto': 'otros',  # retos a un juego: solo en «Todas»
         })
 
     def test_los_botones_del_panel_usan_los_grupos(self):

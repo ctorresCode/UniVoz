@@ -24,6 +24,7 @@ Disallow: /moderacion/
 Disallow: /estadisticas/
 Disallow: /push/
 Disallow: /estado/
+Disallow: /juegos/
 Disallow: /vivo/
 Disallow: /portada/
 
@@ -80,6 +81,7 @@ urlpatterns = [
     path('push/suscribir/', pwa.suscribir_push, name='suscribir_push'),
     path('push/desuscribir/', pwa.desuscribir_push, name='desuscribir_push'),
     path(settings.ADMIN_URL, admin.site.urls),
+    path('juegos/', include('juegos.urls')),
     path('', include('foro.urls')),
     path('', include('usuarios.urls')),
 ]

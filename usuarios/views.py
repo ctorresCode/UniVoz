@@ -205,6 +205,9 @@ class PerfilView(DetailView):
         context = super().get_context_data(**kwargs)
         context['lo_sigo'] = self.object.lo_sigo
         context['lo_bloquee'] = self.object.lo_bloquee
+        # «Retar» a un juego: solo entre amigos que se siguen mutuamente (juegos/servicio.py)
+        context['puede_retar'] = (self.object.lo_sigo and not self.object.lo_bloquee and self.request.user != self.object
+                                  and self.object.is_active and self.object.seguidos.filter(pk=self.request.user.pk).exists())
         # Insignia por traer amigos (Conector, Embajador, Leyenda del campus): sale en el carnet
         context['insignia_invitaciones'] = invitaciones.insignia(self.object.num_invitados)
         p = self.object

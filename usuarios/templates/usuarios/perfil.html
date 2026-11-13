@@ -38,6 +38,14 @@
                                 class="uv-btn uv-btn-sm">Desbloquear</button>
                     {% else %}
                         <div class="flex items-center gap-2">
+                            {% if puede_retar %}
+                            <form method="post" action="{% url 'juegos_retar' perfil_usuario.username %}">
+                                {% csrf_token %}<input type="hidden" name="volver" value="{{ request.path }}">
+                                <button type="submit" class="uv-btn uv-btn-sm gap-1.5 bg-sol" title="Retar a {{ perfil_usuario.username }} a un juego">
+                                    {% icono 'control' 'h-4 w-4' %}<span class="hidden sm:inline">Retar</span>
+                                </button>
+                            </form>
+                            {% endif %}
                             <form method="post" action="{% url 'seguir_usuario' perfil_usuario.username %}">
                                 {% csrf_token %}
                                 {% if lo_sigo %}

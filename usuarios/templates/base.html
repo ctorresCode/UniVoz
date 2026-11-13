@@ -1,4 +1,4 @@
-{% load static %}
+{% load static univoz %}
 <!doctype html>
 <html lang="es">
   <head>
@@ -48,7 +48,7 @@
     <link rel="preload" href="{% static 'fonts/plus-jakarta-sans-latin.woff2' %}" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="{% static 'fonts/bricolage-grotesque-latin.woff2' %}" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="{% static 'css/fuentes.css' %}" />
-    <link rel="stylesheet" href="{% static 'css/output.css' %}" />
+    <link rel="stylesheet" href="{% estatico 'css/output.css' %}" />
 
     {# defer: se descarga en paralelo y no bloquea el pintado de la página #}
     <script defer src="{% static 'js/vendor/htmx.min.js' %}"></script>
@@ -161,7 +161,8 @@
 
     {% if request.user.is_authenticated %}
     {% include 'usuarios/partials/llamada.html' %}
-    <script src="{% static 'js/estado.js' %}"></script>
+    <script src="{% estatico 'js/estado.js' %}"></script>
+    <script src="{% estatico 'js/retos.js' %}" defer></script>
     <script defer src="{% static 'js/llamadas.js' %}"></script>
     <script defer src="{% static 'js/menciones.js' %}"></script>
     <script defer src="{% static 'js/enviar.js' %}"></script>
