@@ -1,13 +1,14 @@
 {% extends 'foro/app_base.html' %}
 {% block bienvenida_push %}{% include 'foro/partials/bienvenida_push.html' %}{% endblock %}
-{% load univoz %}
+{% load static univoz %}
 {% block title %} {{ perfil_usuario.username }} · UniVoz {% endblock %}
 
 {% block app %}
 <div class="mx-auto max-w-3xl">
 
-    {# ---------- Carnet ---------- #}
-    <section class="uv-card overflow-hidden" aria-label="Carnet de {{ perfil_usuario.username }}">
+    {# ---------- Carnet (se voltea al tocar el código de barras: por detrás, el QR — static/js/carnet.js) ---------- #}
+    <div class="uv-carnet-giro" id="carnet-giro">
+    <section class="uv-card uv-carnet-cara uv-carnet-frente overflow-hidden" aria-label="Carnet de {{ perfil_usuario.username }}">
         <div class="relative h-32 border-b-2 border-tinta sm:h-44 {% if not perfil_usuario.banner %}{{ perfil_usuario.universidad|uni_color }}{% endif %}">
             {% if perfil_usuario.banner %}
                 <img src="{{ perfil_usuario.banner.url }}" alt="" class="h-full w-full object-cover">
@@ -129,10 +130,47 @@
 
             <div class="mt-5 flex items-center justify-between gap-4 border-t-2 border-dashed border-tinta/20 pt-4">
                 <p class="font-mono text-xs font-bold tracking-widest text-tinta-suave">ID · {{ perfil_usuario.date_joined|date:"Y" }}-{{ perfil_usuario.pk|stringformat:"05d" }}</p>
-                <div class="uv-codigo-barras h-7 w-28 opacity-80" aria-hidden="true"></div>
+                <button type="button" data-voltear-carnet class="group flex items-center gap-2 rounded-lg p-1 -m-1 transition-transform hover:-translate-y-0.5"
+                        aria-label="Ver el código QR del carnet" title="Ver el código QR">
+                    <span class="flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-tinta-suave group-hover:text-tinta">{% icono 'repetir' 'h-3.5 w-3.5' %} QR</span>
+                    <span class="uv-codigo-barras block h-7 w-28 opacity-80 group-hover:opacity-100" aria-hidden="true"></span>
+                </button>
             </div>
         </div>
     </section>
+
+    {# Reverso: QR a su enlace de invitación (usuarios/carnet_qr.py) #}
+    <section class="uv-card uv-carnet-cara uv-carnet-reverso flex flex-col overflow-hidden" aria-label="Código QR del carnet de {{ perfil_usuario.username }}" aria-hidden="true" inert>
+        <div class="flex items-center justify-between border-b-2 border-tinta px-4 py-2.5 {{ perfil_usuario.universidad|uni_color }}" data-color-carnet>
+            <span class="rounded-full border-2 border-tinta bg-superficie px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.18em]">Carnet estudiantil</span>
+            <span class="uv-titulo text-sm">Uni<span class="text-azul">Voz</span></span>
+        </div>
+        {# El QR se ajusta al alto que deja el frente: el carnet no cambia de tamaño al voltearse #}
+        <div class="flex min-h-0 flex-1 flex-col items-center justify-center gap-2.5 px-5 py-4 text-center">
+            <div class="flex min-h-0 w-full flex-1 items-center justify-center">
+                <div class="relative aspect-square h-full max-h-56 min-h-28 rounded-2xl border-2 border-tinta bg-white p-2 shadow-[4px_4px_0_var(--color-sombra)]">
+                    {{ qr_carnet.svg|safe }}
+                    <span class="absolute left-1/2 top-1/2 grid h-[22%] w-[22%] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-xl border-2 border-tinta bg-white">
+                        <img src="{% static 'img/icono-192.png' %}" alt="" class="h-[75%] w-[75%]" draggable="false">
+                    </span>
+                </div>
+            </div>
+            <div>
+                <p class="uv-titulo text-2xl leading-tight">{{ perfil_usuario.username }}</p>
+                {% if perfil_usuario.universidad %}<span class="uv-chip uv-chip-girado mt-1 inline-block {{ perfil_usuario.universidad|uni_color }}">{{ perfil_usuario.universidad.nombre }}</span>{% endif %}
+            </div>
+            <p class="max-w-xs text-sm font-semibold text-tinta-suave">
+                {% if request.user == perfil_usuario %}Tu carnet para que te encuentren.{% else %}Escanéalo con la cámara para seguir a {{ perfil_usuario.username }}.{% endif %}
+            </p>
+            <div class="flex flex-wrap justify-center gap-2">
+                <button type="button" data-voltear-carnet class="uv-btn uv-btn-sm gap-1.5">{% icono 'repetir' 'h-4 w-4' %} Voltear</button>
+                <button type="button" data-guardar-carnet class="uv-btn uv-btn-tinta uv-btn-sm gap-1.5">{% icono 'descargar' 'h-4 w-4' %} Guardar imagen</button>
+            </div>
+        </div>
+    </section>
+    </div>
+    {{ qr_carnet|json_script:"carnet-qr" }}
+    <script src="{% estatico 'js/carnet.js' %}" defer></script>
 
     {% if lo_bloquee %}
     <div class="mt-6 rounded-[22px] border-2 border-dashed border-tinta/30 px-6 py-12 text-center">

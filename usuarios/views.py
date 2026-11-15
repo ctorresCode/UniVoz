@@ -210,6 +210,9 @@ class PerfilView(DetailView):
                                   and self.object.is_active and self.object.seguidos.filter(pk=self.request.user.pk).exists())
         # Insignia por traer amigos (Conector, Embajador, Leyenda del campus): sale en el carnet
         context['insignia_invitaciones'] = invitaciones.insignia(self.object.num_invitados)
+        # Reverso del carnet: QR a su enlace de invitación (usuarios/carnet_qr.py)
+        from usuarios.carnet_qr import qr_del_carnet
+        context['qr_carnet'] = qr_del_carnet(self.request, self.object)
         p = self.object
         partes = ([p.universidad.nombre] if p.universidad else []) + ([' '.join(p.descripcion.split())] if p.descripcion else [])
         context.update(

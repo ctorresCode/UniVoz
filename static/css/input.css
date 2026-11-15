@@ -682,3 +682,11 @@ html.uv-marco-activo body > :not(#llamada):not(#uv-marco):not(#toasts) { visibil
 /* Empates del marcador de la partida, en su propia línea (no se monta sobre «Con X / Con O» en el celular) */
 .jg-marcador small.jg-empates { margin-top:.15rem; letter-spacing:.04em; text-transform:none; font-weight:700; }
 .jg-marcador small.jg-empates:empty { display:none; }
+
+/* Carnet que se voltea (usuarios/templates/usuarios/perfil.html, static/js/carnet.js): por detrás, el QR */
+.uv-carnet-giro { position: relative; perspective: 1600px; }
+.uv-carnet-cara { backface-visibility: hidden; -webkit-backface-visibility: hidden; transition: transform .75s cubic-bezier(.3, 1.2, .5, 1); }
+.uv-carnet-reverso { position: absolute; inset: 0; transform: rotateY(180deg); }
+.uv-carnet-giro.volteado .uv-carnet-frente { transform: rotateY(-180deg); }
+.uv-carnet-giro.volteado .uv-carnet-reverso { transform: rotateY(0deg); }
+@media (prefers-reduced-motion: reduce) { .uv-carnet-cara { transition: opacity .25s ease; } .uv-carnet-giro.volteado .uv-carnet-frente { opacity: 0; } }
