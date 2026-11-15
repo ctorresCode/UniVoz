@@ -19,14 +19,15 @@
         </div>
 
         <div class="px-5 pb-6 sm:px-7">
-            <div class="flex items-end justify-between gap-4">
+            {# Si los botones no caben al lado de la foto (celulares estrechos), bajan a su propia fila #}
+            <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
                 <button type="button" {% if perfil_usuario.avatar %}onclick="abrirVisorGlobal('{{ perfil_usuario.avatar.url }}')"{% endif %}
-                        class="uv-avatar -mt-12 h-24 w-24 rotate-[-3deg] text-4xl shadow-[4px_4px_0_var(--color-sombra)] sm:-mt-14 sm:h-28 sm:w-28 {% if perfil_usuario.avatar %}cursor-zoom-in{% else %}cursor-default{% endif %}"
+                        class="uv-avatar -mt-12 h-24 w-24 flex-shrink-0 rotate-[-3deg] text-4xl shadow-[4px_4px_0_var(--color-sombra)] sm:-mt-14 sm:h-28 sm:w-28 {% if perfil_usuario.avatar %}cursor-zoom-in{% else %}cursor-default{% endif %}"
                         aria-label="Foto de perfil">
                     {% if perfil_usuario.avatar %}<img src="{{ perfil_usuario.avatar.url }}" alt="">{% else %}{{ perfil_usuario.username|inicial }}{% endif %}
                 </button>
 
-                <div class="pt-4">
+                <div class="ml-auto pt-4">
                     {% if request.user == perfil_usuario %}
                         <a href="{% url 'editar_perfil' %}" class="uv-btn uv-btn-sm">
                             <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
@@ -37,7 +38,7 @@
                                 data-confirmar="¿Desbloquear a {{ perfil_usuario.username }}? Podrá volver a ver tu contenido y seguirte."
                                 class="uv-btn uv-btn-sm">Desbloquear</button>
                     {% else %}
-                        <div class="flex items-center gap-2">
+                        <div class="flex items-center justify-end gap-1.5 sm:gap-2">
                             {% if puede_retar %}
                             <form method="post" action="{% url 'juegos_retar' perfil_usuario.username %}">
                                 {% csrf_token %}<input type="hidden" name="volver" value="{{ request.path }}">
@@ -49,7 +50,7 @@
                             <form method="post" action="{% url 'seguir_usuario' perfil_usuario.username %}">
                                 {% csrf_token %}
                                 {% if lo_sigo %}
-                                    <button type="submit" class="uv-btn uv-btn-sm group w-40 hover:bg-coral-claro hover:text-coral">
+                                    <button type="submit" class="uv-btn uv-btn-sm group whitespace-nowrap sm:w-40 hover:bg-coral-claro hover:text-coral">
                                         <span class="inline-flex items-center gap-1.5 group-hover:hidden">{% icono 'check' 'h-4 w-4' %} Siguiendo</span>
                                         <span class="hidden group-hover:inline">Dejar de seguir</span>
                                     </button>
@@ -58,7 +59,7 @@
                                 {% endif %}
                             </form>
                             <div class="relative">
-                                <button type="button" class="btn-opciones uv-btn-icono h-9 w-9" aria-label="Más opciones">
+                                <button type="button" class="btn-opciones uv-btn-icono h-9 w-9 flex-shrink-0" aria-label="Más opciones">
                                     <svg class="pointer-events-none h-5 w-5" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10a2 2 0 114 0 2 2 0 01-4 0zm6 0a2 2 0 114 0 2 2 0 01-4 0zm6 0a2 2 0 114 0 2 2 0 01-4 0z"/></svg>
                                 </button>
                                 <div class="menu-opciones uv-card-sm absolute right-0 top-full z-[60] mt-2 hidden w-52 p-1.5">
