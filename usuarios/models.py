@@ -94,6 +94,13 @@ class UsuarioForo(AbstractUser):
     # entró varios días distintos: así las cuentas falsas no dan insignias ni puntos).
     invitado_por = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True, related_name='invitados')
     invitacion_contada = models.DateTimeField(null=True, blank=True, db_index=True)
+    # Estilo del carnet y de su página de perfil (usuarios/estilo_carnet.py): sin elegir, como siempre
+    carnet_arriba = models.CharField(max_length=10, default='uni', blank=True)
+    carnet_patron = models.CharField(max_length=10, default='puntos', blank=True)
+    carnet_cuerpo = models.CharField(max_length=10, default='blanco', blank=True)
+    carnet_fondo = models.CharField(max_length=10, default='papel', blank=True)
+    carnet_fondo_patron = models.CharField(max_length=10, default='puntos', blank=True)
+    carnet_numeros_juego = models.BooleanField(default=False)
 
     objects = UsuarioForoManager()
 

@@ -12,6 +12,7 @@
 @source "../../foro/templates";
 @source "../../usuarios/templates";
 @source "../../juegos/templates";
+@source "../../usuarios/estilo_carnet.py";
 @source "../../static/js";
 @source "../../foro/templatetags";
 
@@ -690,3 +691,70 @@ html.uv-marco-activo body > :not(#llamada):not(#uv-marco):not(#toasts) { visibil
 .uv-carnet-giro.volteado .uv-carnet-frente { transform: rotateY(-180deg); }
 .uv-carnet-giro.volteado .uv-carnet-reverso { transform: rotateY(0deg); }
 @media (prefers-reduced-motion: reduce) { .uv-carnet-cara { transition: opacity .25s ease; } .uv-carnet-giro.volteado .uv-carnet-frente { opacity: 0; } }
+
+/* ==========================================================================
+   Estilo del carnet (usuarios/estilo_carnet.py): arriba, cuerpo, números y fondo de la página de perfil
+   ========================================================================== */
+:root { --uv-rosa: #ff8fc7; --uv-rosa-claro: #ffe0ef; --uv-noche-pag: #0f1b3d; }
+html[data-tema="oscuro"] { --uv-rosa-claro: #45202f; --uv-noche-pag: #060a18; }
+/* Arriba (franja de color) */
+.uv-arriba-sol { background-color: #ffd23f; } .uv-arriba-azul { background-color: #1f5bff; }
+.uv-arriba-coral { background-color: #ff5a4e; } .uv-arriba-menta { background-color: #20c88c; }
+.uv-arriba-lila { background-color: #8f7cff; } .uv-arriba-cielo { background-color: #3cb4ff; }
+.uv-arriba-rosa { background-color: var(--uv-rosa); } .uv-arriba-noche { background-color: #0f1b3d; }
+/* Dibujitos (sobre la franja y sobre el fondo de la página) */
+.uv-pat { position: absolute; inset: 0; pointer-events: none; --uv-tp: rgb(15 27 61 / .22); }
+.uv-pat-claro { --uv-tp: rgb(255 255 255 / .28); }
+.uv-pat-puntos, .uv-pagpat-puntos { background-image: radial-gradient(var(--uv-tp) 1.6px, transparent 1.9px); background-size: 16px 16px; }
+.uv-pat-rayas, .uv-pagpat-rayas { background-image: repeating-linear-gradient(-45deg, var(--uv-tp) 0 3px, transparent 3px 14px); }
+.uv-pat-cuadritos, .uv-pagpat-cuadritos { background-image: linear-gradient(var(--uv-tp) 1.5px, transparent 1.5px), linear-gradient(90deg, var(--uv-tp) 1.5px, transparent 1.5px); background-size: 18px 18px; }
+.uv-pat-ondas, .uv-pagpat-ondas { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='16'%3E%3Cpath d='M0 8q10-8 20 0t20 0' fill='none' stroke='%230f1b3d' stroke-opacity='.22' stroke-width='2.2'/%3E%3C/svg%3E"); background-size: 40px 16px; }
+.uv-pat-claro.uv-pat-ondas { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='16'%3E%3Cpath d='M0 8q10-8 20 0t20 0' fill='none' stroke='white' stroke-opacity='.28' stroke-width='2.2'/%3E%3C/svg%3E"); }
+.uv-pat-liso, .uv-pagpat-liso { background-image: none; }
+/* Cuerpo: siempre clarito (en modo oscuro, su versión oscura) */
+.uv-cuerpo-blanco { background-color: var(--color-superficie); }
+.uv-cuerpo-crema { background-color: #fff8e6; } .uv-cuerpo-azul { background-color: #eaf0ff; } .uv-cuerpo-menta { background-color: #e3f8ef; }
+.uv-cuerpo-lila { background-color: #f1eeff; } .uv-cuerpo-rosa { background-color: #ffe9f3; }
+html[data-tema="oscuro"] .uv-cuerpo-crema { background-color: #2a2616; } html[data-tema="oscuro"] .uv-cuerpo-azul { background-color: #1b2b5c; }
+html[data-tema="oscuro"] .uv-cuerpo-menta { background-color: #123a2e; } html[data-tema="oscuro"] .uv-cuerpo-lila { background-color: #2c2752; }
+html[data-tema="oscuro"] .uv-cuerpo-rosa { background-color: #45202f; }
+/* Números «a juego» con el color de arriba */
+.uv-num-sol { background-color: var(--color-sol-claro); } .uv-num-azul, .uv-num-noche { background-color: var(--color-azul-claro); }
+.uv-num-coral { background-color: var(--color-coral-claro); } .uv-num-menta { background-color: var(--color-menta-claro); }
+.uv-num-lila { background-color: var(--color-lila-claro); } .uv-num-cielo { background-color: var(--color-cielo-claro); }
+.uv-num-rosa { background-color: var(--uv-rosa-claro); } .uv-num-uni { background-color: var(--color-papel); }
+/* Fondo de la página de perfil (clases en <body>) */
+.uv-pag { --uv-tp: rgb(15 27 61 / .1); }
+.uv-pag-papel { background-color: var(--color-papel); } .uv-pag-sol { background-color: var(--color-sol-claro); }
+.uv-pag-azul { background-color: var(--color-azul-claro); } .uv-pag-menta { background-color: var(--color-menta-claro); }
+.uv-pag-lila { background-color: var(--color-lila-claro); } .uv-pag-rosa { background-color: var(--uv-rosa-claro); }
+.uv-pag-noche { background-color: var(--uv-noche-pag); --uv-tp: rgb(255 255 255 / .09); }
+html[data-tema="oscuro"] .uv-pag { --uv-tp: rgb(255 255 255 / .07); }
+.uv-pag.uv-pagpat-ondas { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='16'%3E%3Cpath d='M0 8q10-8 20 0t20 0' fill='none' stroke='%230f1b3d' stroke-opacity='.1' stroke-width='2'/%3E%3C/svg%3E"); }
+.uv-pag-noche.uv-pagpat-ondas, html[data-tema="oscuro"] .uv-pag.uv-pagpat-ondas { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='16'%3E%3Cpath d='M0 8q10-8 20 0t20 0' fill='none' stroke='white' stroke-opacity='.08' stroke-width='2'/%3E%3C/svg%3E"); }
+
+.uv-marca-clara { color: rgb(255 255 255 / .16); }
+/* Botones para elegir el estilo (Editar carnet) */
+.uv-ep-op { cursor: pointer; display: block; }
+.uv-ep-circulo { position: relative; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border: 2px solid var(--color-tinta); border-radius: 999px; transition: transform .12s; }
+.uv-ep-op:hover .uv-ep-circulo { transform: scale(1.08); }
+.uv-ep-ancho { width: auto; padding: 0 .75rem; font-size: .75rem; font-weight: 800; color: #0f1b3d; }
+.peer:checked + .uv-ep-circulo { box-shadow: 0 0 0 3px var(--color-superficie), 0 0 0 6px var(--color-tinta); }
+.peer:checked + .uv-ep-circulo:not(.uv-ep-ancho)::after { content: ''; width: .75rem; height: .45rem; border-left: 3px solid #0f1b3d; border-bottom: 3px solid #0f1b3d; transform: translateY(-2px) rotate(-45deg); }
+.peer:checked + .uv-ep-circulo.uv-ep-blanco::after { border-color: #fff; }
+html[data-tema="oscuro"] .peer:checked + .uv-ep-circulo[class*="uv-cuerpo-"]::after { border-color: var(--color-tinta); }
+.peer:focus-visible + .uv-ep-circulo, .peer:focus-visible + .uv-ep-cuadro { outline: 3px solid var(--color-azul); outline-offset: 3px; }
+.uv-ep-cuadro { position: relative; display: block; width: 3.6rem; height: 2.75rem; overflow: hidden; border: 2px solid var(--color-tinta); border-radius: .8rem; background: var(--color-superficie); }
+html[data-tema="oscuro"] .uv-ep-cuadro .uv-pat { --uv-tp: rgb(255 255 255 / .3); }
+.peer:checked + .uv-ep-cuadro { box-shadow: 0 0 0 3px var(--color-superficie), 0 0 0 6px var(--color-azul); }
+.uv-ep-sw { position: relative; width: 2.9rem; height: 1.65rem; flex-shrink: 0; border: 2px solid var(--color-tinta); border-radius: 999px; background: var(--color-papel); transition: background .2s; }
+.uv-ep-sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 1.1rem; height: 1.1rem; border-radius: 999px; background: var(--color-tinta); transition: transform .2s; }
+.peer:checked + .uv-ep-sw { background: var(--color-menta); }
+.peer:checked + .uv-ep-sw::after { transform: translateX(1.2rem); background: #fff; }
+
+/* Fondo «Azul noche» en modo claro (respeta el tema de quien mira): lo que va sobre el fondo oscuro lleva sombra y
+   borde claros para que se distinga; los textos sueltos van sobre su tarjeta */
+html:not([data-tema="oscuro"]) body.uv-pag-noche #contenido-app { --color-sombra: rgb(255 255 255 / .9); }
+html:not([data-tema="oscuro"]) body.uv-pag-noche #contenido-app :is(.uv-card, .uv-carnet-giro > section) { border-color: #fff; }
+html:not([data-tema="oscuro"]) body.uv-pag-noche #contenido-app .border-dashed { background-color: var(--color-superficie); }
+html:not([data-tema="oscuro"]) body.uv-pag-noche #contenido-app :is(.bg-tinta, [aria-current="page"], [aria-selected="true"]) { outline: 2px solid #fff; outline-offset: -2px; }

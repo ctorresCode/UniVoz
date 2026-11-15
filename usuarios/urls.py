@@ -7,6 +7,7 @@ from usuarios.views import (
     amigos_para_enviar,
     enviar_hilo,
     editar_perfil_viejo,
+    estilo_carnet_vista,
     PerfilView, 
     RegistroUsuarioView,
     VerTodasLasImagenesSubidasPorUsuario, 
@@ -68,6 +69,7 @@ urlpatterns = [
     path('stickers/<int:sticker_id>/quitar/', quitar_sticker, name='quitar_sticker'),
     # Siempre se edita la cuenta con la sesión iniciada: la URL no lleva nombre de usuario.
     path('editar-perfil/', EditarPerfilView.as_view(), name='editar_perfil'),
+    path('editar-perfil/estilo/', estilo_carnet_vista, name='estilo_carnet'),
     path('editar-perfil/<str:username>/', editar_perfil_viejo),
     path('confirmar-email/', confirmar_email, name='confirmar_email'),
     path('imagenes-subidas/<str:username>/', VerTodasLasImagenesSubidasPorUsuario.as_view(), name='imagenes_subidas_usuario'),

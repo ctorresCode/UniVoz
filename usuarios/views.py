@@ -213,6 +213,9 @@ class PerfilView(DetailView):
         # Reverso del carnet: QR a su enlace de invitación (usuarios/carnet_qr.py)
         from usuarios.carnet_qr import qr_del_carnet
         context['qr_carnet'] = qr_del_carnet(self.request, self.object)
+        # Su estilo: colores y dibujitos del carnet y de su página (usuarios/estilo_carnet.py)
+        from usuarios import estilo_carnet
+        context['estilo_carnet'] = estilo_carnet.clases(self.object)
         p = self.object
         partes = ([p.universidad.nombre] if p.universidad else []) + ([' '.join(p.descripcion.split())] if p.descripcion else [])
         context.update(
@@ -363,6 +366,24 @@ def actualizar_avatar(request):
     return JsonResponse({'status': 'success'})
 
 
+@login_required
+@require_POST
+def estilo_carnet_vista(request):
+    """Guarda el estilo del carnet (usuarios/estilo_carnet.py). Con fetch responde JSON; si no, vuelve a Editar carnet."""
+    from usuarios import estilo_carnet
+    if is_ratelimited(request, group='estilo_carnet', key='user', rate='60/h', method='POST', increment=True):
+        if request.headers.get('X-Requested-With') == 'fetch':
+            return JsonResponse({'error': 'Has cambiado el estilo muchas veces. Espera un rato.'}, status=429)
+        messages.error(request, 'Has cambiado el estilo muchas veces. Espera un rato.')
+        return redirect(reverse('editar_perfil') + '#estilo')
+    campos = estilo_carnet.guardar(request.user, request.POST)
+    request.user.save(update_fields=campos)
+    if request.headers.get('X-Requested-With') == 'fetch':
+        return JsonResponse({'ok': True})
+    messages.success(request, 'Listo: tu carnet ya tiene su nuevo estilo.')
+    return redirect('perfil_usuario', username=request.user.username)
+
+
 def editar_perfil_viejo(request, username):
     """La dirección antigua /editar-perfil/<usuario>/ (enlaces guardados): a /editar-perfil/."""
     return redirect('editar_perfil', permanent=True)
@@ -376,6 +397,22 @@ class EditarPerfilView(LoginRequiredMixin, UpdateView):
 
     def get_object(self, queryset=None):
         return self.request.user
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        from foro.templatetags.univoz import uni_color
+        from usuarios import estilo_carnet as ec
+        yo = UsuarioForo.objects.get(pk=self.request.user.pk)  # lo guardado (no lo que trae un formulario rechazado)
+        context['estilo'] = ec.clases(yo)
+        context['opciones_estilo'] = {
+            'arriba': ec.ARRIBA, 'patrones': ec.PATRONES, 'cuerpo': ec.CUERPO, 'fondo': ec.FONDO,
+            'oscuros': sorted(ec.ARRIBA_OSCUROS), 'uni_clase': uni_color(yo.universidad),
+        }
+        Seguimiento = UsuarioForo.seguidos.through
+        context['num_hilos'] = Hilo.objects.filter(autor=yo, activo=True, anonimo=False).count()
+        context['num_seguidores'] = Seguimiento.objects.filter(to_usuarioforo=yo).count()
+        context['num_siguiendo'] = Seguimiento.objects.filter(from_usuarioforo=yo).count()
+        return context
 
     def post(self, request, *args, **kwargs):
         if getattr(request, 'limited', False):

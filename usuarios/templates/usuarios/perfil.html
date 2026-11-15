@@ -2,19 +2,20 @@
 {% block bienvenida_push %}{% include 'foro/partials/bienvenida_push.html' %}{% endblock %}
 {% load static univoz %}
 {% block title %} {{ perfil_usuario.username }} · UniVoz {% endblock %}
+{% block body_class %}uv-fondo antialiased {{ estilo_carnet.pagina }}{% endblock %}{# fondo de su página (usuarios/estilo_carnet.py) #}
 
 {% block app %}
 <div class="mx-auto max-w-3xl">
 
     {# ---------- Carnet (se voltea al tocar el código de barras: por detrás, el QR — static/js/carnet.js) ---------- #}
     <div class="uv-carnet-giro" id="carnet-giro">
-    <section class="uv-card uv-carnet-cara uv-carnet-frente overflow-hidden" aria-label="Carnet de {{ perfil_usuario.username }}">
-        <div class="relative h-32 border-b-2 border-tinta sm:h-44 {% if not perfil_usuario.banner %}{{ perfil_usuario.universidad|uni_color }}{% endif %}">
+    <section class="uv-card uv-carnet-cara uv-carnet-frente overflow-hidden {{ estilo_carnet.cuerpo }}" aria-label="Carnet de {{ perfil_usuario.username }}">
+        <div class="relative h-32 border-b-2 border-tinta sm:h-44 {% if not perfil_usuario.banner %}{% if estilo_carnet.arriba %}{{ estilo_carnet.arriba }}{% else %}{{ perfil_usuario.universidad|uni_color }}{% endif %}{% endif %}">
             {% if perfil_usuario.banner %}
                 <img src="{{ perfil_usuario.banner.url }}" alt="" class="h-full w-full object-cover">
             {% else %}
-                <div class="absolute inset-0 opacity-60" style="background-image: radial-gradient(rgb(15 27 61 / .25) 1.4px, transparent 1.6px); background-size: 16px 16px;"></div>
-                <p class="uv-titulo absolute -bottom-3 right-4 select-none text-6xl text-tinta/10 sm:text-8xl" aria-hidden="true">{{ perfil_usuario.universidad.nombre|default:"UNIVOZ" }}</p>
+                <div class="{{ estilo_carnet.patron }}"></div>
+                <p class="uv-titulo absolute -bottom-3 right-4 select-none text-6xl {{ estilo_carnet.marca }} sm:text-8xl" aria-hidden="true">{{ perfil_usuario.universidad.nombre|default:"UNIVOZ" }}</p>
             {% endif %}
             <span class="absolute left-4 top-4 rounded-full border-2 border-tinta bg-superficie px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.18em]">Carnet estudiantil</span>
         </div>
@@ -102,26 +103,26 @@
             {% endif %}
 
             <div class="mt-6 grid grid-cols-3 gap-2.5 sm:gap-3">
-                <div class="rounded-2xl border-2 border-tinta bg-sol-claro px-1.5 py-3 text-center sm:px-3">
+                <div class="rounded-2xl border-2 border-tinta {{ estilo_carnet.numeros.0 }} px-1.5 py-3 text-center sm:px-3">
                     <p class="uv-titulo text-2xl sm:text-3xl">{{ perfil_usuario.num_hilos }}</p>
                     <p class="truncate text-[9.5px] font-extrabold uppercase text-tinta-suave max-[359px]:text-[8px] sm:text-[11px] sm:tracking-wide"><span class="sm:hidden">Hilos</span><span class="hidden sm:inline">Publicaciones</span></p>
                 </div>
                 {% if lo_bloquee %}
-                <div class="rounded-2xl border-2 border-tinta bg-azul-claro px-1.5 py-3 text-center sm:px-3">
+                <div class="rounded-2xl border-2 border-tinta {{ estilo_carnet.numeros.1 }} px-1.5 py-3 text-center sm:px-3">
                     <p class="uv-titulo text-2xl sm:text-3xl">{{ perfil_usuario.num_seguidores }}</p>
                     <p class="truncate text-[9.5px] font-extrabold uppercase text-tinta-suave max-[359px]:text-[8px] sm:text-[11px] sm:tracking-wide">Seguidores</p>
                 </div>
-                <div class="rounded-2xl border-2 border-tinta bg-menta-claro px-1.5 py-3 text-center sm:px-3">
+                <div class="rounded-2xl border-2 border-tinta {{ estilo_carnet.numeros.2 }} px-1.5 py-3 text-center sm:px-3">
                     <p class="uv-titulo text-2xl sm:text-3xl">{{ perfil_usuario.num_seguidos }}</p>
                     <p class="truncate text-[9.5px] font-extrabold uppercase text-tinta-suave max-[359px]:text-[8px] sm:text-[11px] sm:tracking-wide">Siguiendo</p>
                 </div>
                 {% else %}
                 {# Tocar Seguidores / Siguiendo abre la lista de personas #}
-                <a href="{% url 'seguidores' perfil_usuario.username %}" class="block rounded-2xl border-2 border-tinta bg-azul-claro px-1.5 py-3 text-center transition-transform hover:-translate-y-0.5 hover:shadow-[3px_3px_0_var(--color-sombra)] sm:px-3">
+                <a href="{% url 'seguidores' perfil_usuario.username %}" class="block rounded-2xl border-2 border-tinta {{ estilo_carnet.numeros.1 }} px-1.5 py-3 text-center transition-transform hover:-translate-y-0.5 hover:shadow-[3px_3px_0_var(--color-sombra)] sm:px-3">
                     <p class="uv-titulo text-2xl sm:text-3xl">{{ perfil_usuario.num_seguidores }}</p>
                     <p class="truncate text-[9.5px] font-extrabold uppercase text-tinta-suave max-[359px]:text-[8px] sm:text-[11px] sm:tracking-wide">Seguidores</p>
                 </a>
-                <a href="{% url 'siguiendo' perfil_usuario.username %}" class="block rounded-2xl border-2 border-tinta bg-menta-claro px-1.5 py-3 text-center transition-transform hover:-translate-y-0.5 hover:shadow-[3px_3px_0_var(--color-sombra)] sm:px-3">
+                <a href="{% url 'siguiendo' perfil_usuario.username %}" class="block rounded-2xl border-2 border-tinta {{ estilo_carnet.numeros.2 }} px-1.5 py-3 text-center transition-transform hover:-translate-y-0.5 hover:shadow-[3px_3px_0_var(--color-sombra)] sm:px-3">
                     <p class="uv-titulo text-2xl sm:text-3xl">{{ perfil_usuario.num_seguidos }}</p>
                     <p class="truncate text-[9.5px] font-extrabold uppercase text-tinta-suave max-[359px]:text-[8px] sm:text-[11px] sm:tracking-wide">Siguiendo</p>
                 </a>
@@ -140,10 +141,11 @@
     </section>
 
     {# Reverso: QR a su enlace de invitación (usuarios/carnet_qr.py) #}
-    <section class="uv-card uv-carnet-cara uv-carnet-reverso flex flex-col overflow-hidden" aria-label="Código QR del carnet de {{ perfil_usuario.username }}" aria-hidden="true" inert>
-        <div class="flex items-center justify-between border-b-2 border-tinta px-4 py-2.5 {{ perfil_usuario.universidad|uni_color }}" data-color-carnet>
-            <span class="rounded-full border-2 border-tinta bg-superficie px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.18em]">Carnet estudiantil</span>
-            <span class="uv-titulo text-sm">Uni<span class="text-azul">Voz</span></span>
+    <section class="uv-card uv-carnet-cara uv-carnet-reverso flex flex-col overflow-hidden {{ estilo_carnet.cuerpo }}" aria-label="Código QR del carnet de {{ perfil_usuario.username }}" aria-hidden="true" inert>
+        <div class="relative flex items-center justify-between border-b-2 border-tinta px-4 py-2.5 {% if estilo_carnet.arriba %}{{ estilo_carnet.arriba }}{% else %}{{ perfil_usuario.universidad|uni_color }}{% endif %}" data-color-carnet>
+            <div class="{{ estilo_carnet.patron }}"></div>
+            <span class="relative rounded-full border-2 border-tinta bg-superficie px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.18em]">Carnet estudiantil</span>
+            <span class="uv-titulo relative rounded-full bg-superficie px-2 py-0.5 text-sm">Uni<span class="text-azul">Voz</span></span>
         </div>
         {# El QR se ajusta al alto que deja el frente: el carnet no cambia de tamaño al voltearse #}
         <div class="flex min-h-0 flex-1 flex-col items-center justify-center gap-2.5 px-5 py-4 text-center">
