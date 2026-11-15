@@ -76,7 +76,7 @@ def _imagenes(reporte):
                 urls.append(static(f'stickers/{reporte.mensaje.sticker_univoz}.webp'))
             return urls
         if reporte.tipo == Reporte.TIPO_USUARIO and reporte.reportado:
-            return [f.url for f in (reporte.reportado.avatar, reporte.reportado.banner) if f]
+            return [f.url for f in (reporte.reportado.avatar, reporte.reportado.banner, reporte.reportado.fondo_foto) if f]
     except Exception:  # un archivo que ya no está no debe romper el panel
         logger.exception('No se pudieron leer las imágenes del reporte %s', reporte.pk)
     return []

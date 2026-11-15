@@ -11,6 +11,7 @@
         {# ---- Vista previa: en el celular se queda arriba mientras eliges ---- #}
         <div class="sticky top-[4.1rem] z-10 -mx-2 bg-superficie px-2 pb-2 pt-1 md:top-24 md:mx-0 md:bg-transparent md:p-0">
             <div data-ep="pagina" class="uv-ep-pagina uv-pag {% if estilo.pagina %}{{ estilo.pagina }}{% else %}uv-pag-papel uv-pagpat-puntos{% endif %} rounded-2xl border-2 border-tinta p-3 shadow-[3px_3px_0_var(--color-sombra)]">
+                <div class="uv-fondo-foto uv-efecto-{{ e.efecto }}" data-ep="foto" aria-hidden="true"><div class="uv-ff-img" data-ep="foto-img" {% if foto_guardada %}style="background-image:url('{{ foto_guardada }}')"{% endif %}></div><div class="uv-ff-velo"></div></div>
                 <div data-ep="carnet" class="overflow-hidden rounded-2xl border-2 border-tinta shadow-[3px_3px_0_var(--color-sombra)] {{ estilo.cuerpo }}">
                     <div data-ep="arriba" class="relative h-16 border-b-2 border-tinta {% if request.user.banner %}{% elif estilo.arriba %}{{ estilo.arriba }}{% else %}{{ o.uni_clase }}{% endif %}">
                         {% if request.user.banner %}<img src="{{ request.user.banner.url }}" alt="" class="h-full w-full object-cover">{% else %}<div data-ep="patron" class="{{ estilo.patron }}"></div>{% endif %}
@@ -83,6 +84,14 @@
             <fieldset class="mt-5 border-t-2 border-dashed border-tinta/15 pt-5">
                 <legend class="uv-titulo float-left text-lg">Fondo de tu página</legend>
                 <p class="clear-both text-xs font-semibold text-tinta-suave">Lo que se ve alrededor de tu carnet (solo en tu perfil).</p>
+                <input type="hidden" name="fondo_tipo" value="{% if e.foto %}foto{% else %}color{% endif %}" data-ep-tipo>
+                <div class="uv-ep-modo mt-3" role="group" aria-label="Color o foto">
+                    <button type="button" data-fondo-modo="color" aria-pressed="{% if e.foto %}false{% else %}true{% endif %}">
+                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg>Color</button>
+                    <button type="button" data-fondo-modo="foto" aria-pressed="{% if e.foto %}true{% else %}false{% endif %}">
+                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg>Foto</button>
+                </div>
+                <div data-fondo-panel="color" class="{% if e.foto %}hidden{% endif %}">
                 <p class="mt-3 text-[11px] font-extrabold uppercase tracking-wider text-tinta-suave">Color</p>
                 <div class="mt-2 flex flex-wrap gap-2.5">
                     {% for k, nom in o.fondo %}
@@ -101,6 +110,33 @@
                             <span class="mt-1 block text-center text-[11px] font-extrabold">{{ nom }}</span>
                         </label>
                     {% endfor %}
+                </div>
+                </div>{# /panel color #}
+
+                <div data-fondo-panel="foto" class="{% if not e.foto %}hidden{% endif %}" data-url-foto="{% url 'fondo_foto' %}">
+                    <p class="mt-3 text-xs font-semibold text-tinta-suave">Una foto tuya detrás del carnet. En la PC se ve a los lados; en el celular, por los bordes.</p>
+                    <div class="mt-3 flex flex-wrap items-center gap-2.5">
+                        <span class="uv-ep-foto {% if not foto_guardada %}hidden{% endif %}" data-ep-con-foto data-ep-miniatura title="Tu foto" {% if foto_guardada %}style="background-image:url('{{ foto_guardada }}')"{% endif %}></span>
+                        <label class="uv-btn cursor-pointer">
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5M7 10l5-5 5 5M5 19h14"/></svg>
+                            <span data-ep-subir-texto>{% if foto_guardada %}Cambiar foto{% else %}Subir foto{% endif %}</span>
+                            <input type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" data-ep-subir>
+                        </label>
+                        <button type="button" class="uv-btn {% if not foto_guardada %}hidden{% endif %}" data-ep-quitar>Quitar</button>
+                    </div>
+                    <p class="mt-4 text-[11px] font-extrabold uppercase tracking-wider text-tinta-suave">Efecto</p>
+                    <div class="mt-2 grid grid-cols-3 gap-2">
+                        {% for k, nom in o.efectos %}
+                            <label class="uv-ep-op">
+                                <input type="radio" name="efecto" value="{{ k }}" class="peer sr-only" {% if e.efecto == k %}checked{% endif %}>
+                                <span class="uv-ep-efecto">{{ nom }}<small>{% if k == 'suave' %}Recomendado{% elif k == 'borroso' %}Más tranquilo{% else %}Tal cual{% endif %}</small></span>
+                            </label>
+                        {% endfor %}
+                    </div>
+                    <p class="mt-4 flex gap-2.5 rounded-2xl bg-menta-claro px-3.5 py-3 text-xs font-semibold leading-relaxed">
+                        <svg class="h-4 w-4 flex-shrink-0 text-menta-oscuro" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>
+                        Revisamos cada foto antes de ponerla, para que UniVoz siga siendo un lugar seguro. Las fotos con contenido sexual no se permiten.
+                    </p>
                 </div>
             </fieldset>
 

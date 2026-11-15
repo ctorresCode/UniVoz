@@ -16,6 +16,10 @@ CUERPO = [('blanco', 'Blanco'), ('crema', 'Crema'), ('azul', 'Azul clarito'), ('
 FONDO = [('papel', 'Como siempre'), ('sol', 'Amarillo'), ('azul', 'Azul'), ('menta', 'Menta'), ('lila', 'Lila'),
          ('rosa', 'Rosa'), ('noche', 'Azul noche')]
 
+# Foto de fondo (opcional): carnet_usa_foto y la foto en fondo_foto; encima, un velo según el efecto. El color de
+# fondo (carnet_fondo) se guarda aparte: al quitar la foto se vuelve a él.
+EFECTOS = [('suave', 'Suave'), ('borroso', 'Borroso'), ('nada', 'Sin efecto')]
+
 POR_DEFECTO = {'arriba': 'uni', 'patron': 'puntos', 'cuerpo': 'blanco', 'fondo': 'papel', 'fondo_patron': 'puntos', 'juego': False}
 NUMEROS_NORMALES = ['bg-sol-claro', 'bg-azul-claro', 'bg-menta-claro']
 
@@ -31,6 +35,8 @@ def del_usuario(u):
         'patron': _valido(u.carnet_patron, PATRONES, 'puntos'),
         'cuerpo': _valido(u.carnet_cuerpo, CUERPO, 'blanco'),
         'fondo': _valido(u.carnet_fondo, FONDO, 'papel'),
+        'foto': bool(u.carnet_usa_foto and u.fondo_foto),
+        'efecto': _valido(u.carnet_fondo_efecto, EFECTOS, 'suave'),
         'fondo_patron': _valido(u.carnet_fondo_patron, PATRONES, 'puntos'),
         'juego': bool(u.carnet_numeros_juego),
     }
@@ -55,8 +61,10 @@ def clases(u):
         'marca': 'uv-marca-clara' if oscuro else 'text-tinta/10',
         'cuerpo': f"uv-cuerpo-{e['cuerpo']}",
         'numeros': [num] * 3 if num else NUMEROS_NORMALES,
-        'pagina': '' if (e['fondo'], e['fondo_patron']) == ('papel', 'puntos')
-                  else f"uv-pag uv-pag-{e['fondo']} uv-pagpat-{e['fondo_patron']}",
+        'pagina': (f"uv-pag-foto uv-efecto-{e['efecto']}" if e['foto']
+                   else '' if (e['fondo'], e['fondo_patron']) == ('papel', 'puntos')
+                   else f"uv-pag uv-pag-{e['fondo']} uv-pagpat-{e['fondo_patron']}"),
+        'foto': u.fondo_foto.url if e['foto'] else '',
     }
 
 
@@ -67,6 +75,8 @@ def guardar(u, datos):
         'carnet_patron': _valido(datos.get('patron'), PATRONES, u.carnet_patron),
         'carnet_cuerpo': _valido(datos.get('cuerpo'), CUERPO, u.carnet_cuerpo),
         'carnet_fondo': _valido(datos.get('fondo'), FONDO, u.carnet_fondo),
+        'carnet_usa_foto': (datos.get('fondo_tipo') == 'foto' and bool(u.fondo_foto)) if 'fondo_tipo' in datos else u.carnet_usa_foto,
+        'carnet_fondo_efecto': _valido(datos.get('efecto'), EFECTOS, u.carnet_fondo_efecto),
         'carnet_fondo_patron': _valido(datos.get('fondo_patron'), PATRONES, u.carnet_fondo_patron),
         'carnet_numeros_juego': datos.get('juego') in ('1', 'on', 'true'),
     }

@@ -3,6 +3,7 @@
 {% load static univoz %}
 {% block title %} {{ perfil_usuario.username }} · UniVoz {% endblock %}
 {% block body_class %}uv-fondo antialiased {{ estilo_carnet.pagina }}{% endblock %}{# fondo de su página (usuarios/estilo_carnet.py) #}
+{% block fondo_pagina %}{% if estilo_carnet.foto %}<div class="uv-fondo-foto" aria-hidden="true"><div class="uv-ff-img" style="background-image:url('{{ estilo_carnet.foto }}')"></div><div class="uv-ff-velo"></div></div>{% endif %}{% endblock %}
 
 {% block app %}
 <div class="mx-auto max-w-3xl">

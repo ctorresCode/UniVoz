@@ -30,7 +30,7 @@ CAMPOS_ARCHIVO = {
     Hilo: ('imagen', 'imagen2', 'imagen3', 'imagen4'),
     Mensaje: ('imagen', 'imagen2', 'imagen3', 'imagen4', 'audio'),
     PruebaReporte: ('imagen', 'audio'),
-    UsuarioForo: ('avatar', 'banner'),
+    UsuarioForo: ('avatar', 'banner', 'fondo_foto'),
     Sticker: ('imagen',),
 }
 

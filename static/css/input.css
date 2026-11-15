@@ -758,3 +758,29 @@ html:not([data-tema="oscuro"]) body.uv-pag-noche #contenido-app { --color-sombra
 html:not([data-tema="oscuro"]) body.uv-pag-noche #contenido-app :is(.uv-card, .uv-carnet-giro > section) { border-color: #fff; }
 html:not([data-tema="oscuro"]) body.uv-pag-noche #contenido-app .border-dashed { background-color: var(--color-superficie); }
 html:not([data-tema="oscuro"]) body.uv-pag-noche #contenido-app :is(.bg-tinta, [aria-current="page"], [aria-selected="true"]) { outline: 2px solid #fff; outline-offset: -2px; }
+
+/* Fondo con foto (body.uv-pag-foto + capa .uv-fondo-foto en perfil.html). La capa es fija: la foto se queda quieta al
+   bajar (con position:fixed, no background-attachment, para que funcione en iPhone). Encima, un velo del color del
+   tema para que el carnet y las publicaciones resalten siempre. La barra de arriba no cambia. */
+:root { --uv-velo: rgb(247 243 234 / .38); }
+html[data-tema="oscuro"] { --uv-velo: rgb(15 22 41 / .58); }
+.uv-fondo-foto { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background-color: var(--color-papel); }
+.uv-ff-img { position: absolute; inset: 0; background-size: cover; background-position: center; }
+.uv-ff-velo { position: absolute; inset: 0; background: var(--uv-velo); }
+.uv-efecto-borroso .uv-ff-img { filter: blur(7px) saturate(1.1); transform: scale(1.06); }
+.uv-efecto-nada .uv-ff-velo { background: transparent; }
+body.uv-pag-foto { background: transparent; }
+html:has(body.uv-pag-foto) { background-color: var(--color-papel); }
+/* La vista previa en Editar carnet usa la misma capa, dentro del recuadro */
+.uv-ep-pagina { position: relative; isolation: isolate; overflow: hidden; }
+.uv-ep-pagina > .uv-fondo-foto { position: absolute; z-index: -1; }
+.uv-ep-pagina:not(.uv-pag-foto) > .uv-fondo-foto { display: none; }
+.uv-ep-foto { width: 4.5rem; height: 3.25rem; border: 2px solid var(--color-tinta); border-radius: .8rem; background-size: cover; background-position: center; }
+.uv-ep-foto { box-shadow: 0 0 0 3px var(--color-superficie), 0 0 0 6px var(--color-azul); }
+.peer:focus-visible + .uv-ep-efecto { outline: 3px solid var(--color-azul); outline-offset: 3px; }
+.uv-ep-efecto { display: block; border: 2px solid var(--color-tinta); border-radius: .9rem; padding: .55rem .4rem; text-align: center; font-size: .8rem; font-weight: 800; background: var(--color-superficie); }
+.uv-ep-efecto small { display: block; font-size: .68rem; font-weight: 600; color: var(--color-tinta-suave); }
+.peer:checked + .uv-ep-efecto { background: var(--color-azul-claro); box-shadow: 0 0 0 3px var(--color-azul); }
+.uv-ep-modo { display: grid; grid-template-columns: 1fr 1fr; gap: .25rem; padding: .25rem; border: 2px solid var(--color-tinta); border-radius: 999px; }
+.uv-ep-modo button { display: flex; align-items: center; justify-content: center; gap: .4rem; padding: .45rem; border-radius: 999px; font-size: .85rem; font-weight: 800; cursor: pointer; }
+.uv-ep-modo button[aria-pressed="true"] { background: var(--color-tinta); color: var(--color-papel); }

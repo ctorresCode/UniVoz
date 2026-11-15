@@ -101,6 +101,11 @@ class UsuarioForo(AbstractUser):
     carnet_fondo = models.CharField(max_length=10, default='papel', blank=True)
     carnet_fondo_patron = models.CharField(max_length=10, default='puntos', blank=True)
     carnet_numeros_juego = models.BooleanField(default=False)
+    # Foto de fondo de su página de perfil (pasa por el filtro de imágenes). Se usa si carnet_usa_foto; el color
+    # (carnet_fondo) se guarda aparte para volver a él al quitar la foto.
+    fondo_foto = models.ImageField(upload_to='fondos_perfil/', null=True, blank=True)
+    carnet_usa_foto = models.BooleanField(default=False)
+    carnet_fondo_efecto = models.CharField(max_length=10, default='suave', blank=True)
 
     objects = UsuarioForoManager()
 

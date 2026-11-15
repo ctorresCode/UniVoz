@@ -111,6 +111,7 @@
   </head>
   <body class="{% block body_class %}{% endblock %}">
     <div style="display:none">{% csrf_token %}</div>
+    {% block fondo_pagina %}{% endblock %}{# capa fija detrás de todo (foto de fondo del perfil) #}
     {% if avisos_pendientes %}
 <div id="contenedor-avisos">
 {% for aviso in avisos_pendientes %}

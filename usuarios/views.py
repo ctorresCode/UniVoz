@@ -384,6 +384,55 @@ def estilo_carnet_vista(request):
     return redirect('perfil_usuario', username=request.user.username)
 
 
+MAX_LADO_FONDO = 1920  # el fondo ocupa toda la pantalla de la PC: un poco más grande que las fotos del tablón
+
+
+@login_required
+@require_POST
+def fondo_foto_vista(request):
+    """
+    Sube (campo «foto») o quita («quitar») la foto de fondo de la página de perfil. La foto pasa por el filtro de
+    imágenes como la portada: si es sexual se rechaza; si es dudosa se pone, pero el staff recibe un reporte.
+    Con fetch responde JSON; sin JavaScript vuelve a Editar carnet.
+    """
+    con_fetch = request.headers.get('X-Requested-With') == 'fetch'
+
+    def responder(error=None, **datos):
+        if con_fetch:
+            return JsonResponse({'error': error} if error else {'ok': True, **datos}, status=400 if error else 200)
+        if error:
+            messages.error(request, error)
+        else:
+            messages.success(request, 'Listo: tu página ya tiene su nuevo fondo.' if datos.get('url') else 'Quitaste la foto del fondo.')
+        return redirect(reverse('editar_perfil') + '#estilo')
+
+    yo = request.user
+    if request.POST.get('quitar'):
+        yo.fondo_foto = None
+        yo.carnet_usa_foto = False  # vuelve a su color de fondo (carnet_fondo no se toca)
+        yo.save(update_fields=['fondo_foto', 'carnet_usa_foto'])
+        return responder()
+
+    if is_ratelimited(request, group='fondo_foto', key='user', rate='20/h', method='POST', increment=True):
+        return responder('Has subido muchas fotos de fondo. Espera un rato.')
+    archivo = request.FILES.get('foto')
+    if not archivo:
+        return responder('Elige una foto.')
+    limpios, error = procesar_imagenes([archivo], max_mb=4, max_lado=MAX_LADO_FONDO)
+    if error:
+        return responder(error)
+    try:
+        with transaction.atomic():
+            yo.fondo_foto = limpios[0]
+            yo.carnet_usa_foto = True
+            yo.save(update_fields=['fondo_foto', 'carnet_usa_foto'])
+            filtro_imagenes.pedir_revision(limpios, yo, descripcion='[Foto nueva del fondo de su perfil]')
+    except Exception:
+        logger.exception('No se pudo guardar la foto de fondo (usuario %s)', yo.pk)
+        return responder('No se pudo guardar la foto. Prueba de nuevo.')
+    return responder(url=yo.fondo_foto.url)
+
+
 def editar_perfil_viejo(request, username):
     """La dirección antigua /editar-perfil/<usuario>/ (enlaces guardados): a /editar-perfil/."""
     return redirect('editar_perfil', permanent=True)
@@ -406,8 +455,9 @@ class EditarPerfilView(LoginRequiredMixin, UpdateView):
         context['estilo'] = ec.clases(yo)
         context['opciones_estilo'] = {
             'arriba': ec.ARRIBA, 'patrones': ec.PATRONES, 'cuerpo': ec.CUERPO, 'fondo': ec.FONDO,
-            'oscuros': sorted(ec.ARRIBA_OSCUROS), 'uni_clase': uni_color(yo.universidad),
+            'oscuros': sorted(ec.ARRIBA_OSCUROS), 'uni_clase': uni_color(yo.universidad), 'efectos': ec.EFECTOS,
         }
+        context['foto_guardada'] = yo.fondo_foto.url if yo.fondo_foto else ''
         Seguimiento = UsuarioForo.seguidos.through
         context['num_hilos'] = Hilo.objects.filter(autor=yo, activo=True, anonimo=False).count()
         context['num_seguidores'] = Seguimiento.objects.filter(to_usuarioforo=yo).count()
