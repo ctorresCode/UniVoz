@@ -21,7 +21,7 @@ from usuarios.models import Mensaje, UsuarioForo
 logger = logging.getLogger(__name__)
 
 # ---------- Aviso instantáneo por websocket (/ws/privado/, ver foro/consumidores.py) ----------
-# Por el websocket privado NO viaja ningún dato: solo «cambió algo tuyo». La página consulta entonces
+# Por el websocket privado NO viaja ningún dato: solo “cambió algo tuyo”. La página consulta entonces
 # /estado/ (contadores_usuario), que aplica los permisos de siempre. Si el aviso no llega, la página
 # igual se entera en su siguiente consulta periódica.
 GRUPO_MODERACION = 'moderacion'

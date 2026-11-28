@@ -1,13 +1,13 @@
 {% load univoz %}
 {# Guerra de Campus en la portada pública (foro/portada.py): el podio real de la semana, sin nada de la cuenta de nadie. Se vuelve a pedir cada minuto. #}
-<div id="guerra-portada" data-animar="podio" class="uv-cinta relative rounded-[22px] border-2 border-[#0f1b3d] bg-[#0f1b3d] text-white shadow-[5px_5px_0_#ffd23f]">
+<div id="guerra-portada" data-animar="podio" class="relative rounded-[22px] border-2 border-[#0f1b3d] bg-[#0f1b3d] text-white shadow-[5px_5px_0_#ffd23f]">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 pb-1 pt-4 sm:px-5">
         <span class="grid h-10 w-10 flex-shrink-0 -rotate-6 place-items-center rounded-xl border-2 border-[#0f1b3d] bg-[#ffd23f] text-[#0f1b3d] shadow-[2px_2px_0_#fff]">
             {% icono 'trofeo' 'h-5 w-5' %}
         </span>
         <div class="min-w-0">
             <p class="uv-titulo text-xl leading-none text-[#ffd23f] sm:text-2xl">Guerra de Campus</p>
-            <p class="mt-1 text-[11px] font-extrabold uppercase tracking-widest text-white/70">esta semana</p>
+            <p class="mt-1 text-xs font-extrabold text-white/70">Esta semana</p>
         </div>
         <span class="uv-guerra-termina ml-auto inline-flex items-center gap-1.5 rounded-full border-2 border-white/25 px-2.5 py-1 text-xs font-extrabold text-white/90">
             {% icono 'reloj' 'h-3.5 w-3.5' %}{{ guerra.termina }}

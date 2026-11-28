@@ -1,4 +1,4 @@
-"""🎭 Publicar como «Anónimo de <universidad>»: nadie (salvo moderación) puede saber quién fue."""
+"""🎭 Publicar como “Anónimo de <universidad>”: nadie (salvo moderación) puede saber quién fue."""
 import io
 import shutil
 from datetime import timedelta
@@ -82,7 +82,7 @@ class AnonimoTest(TestCase):
         self.assertNotContains(carnet, 'Me gusta alguien')
         self.assertEqual(carnet.context['perfil_usuario'].num_hilos, 0)
         self.assertEqual(list(self.client.get(reverse('imagenes_subidas_usuario', args=['secretaxyz'])).context['imagenes_subidas']), [])
-        # «Personas que quizás conozcas»: darle like no te sugiere a la autora
+        # “Personas que quizás conozcas”: darle like no te sugiere a la autora
         from usuarios.sugeridos import calcular
         hilo.likes.add(self.otro)
         self.otro.seguidos.remove(self.secreta)
@@ -101,7 +101,7 @@ class AnonimoTest(TestCase):
         return r.headers.get('HX-Trigger', '')
 
     def test_reglas_para_que_no_se_use_para_hacer_dano(self):
-        r = self.publicar('Oigan @curioso es un …')
+        r = self.publicar('Oigan @curioso es un ...')
         self.assertIn('no pueden mencionar a nadie', self.error(r))
         nueva = UsuarioForo.objects.create_user('recien', password='x')
         self.client.force_login(nueva)

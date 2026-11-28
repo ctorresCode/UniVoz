@@ -1,6 +1,6 @@
 /* Visitante sin cuenta que abrió un enlace compartido (un hilo o un carnet): puede leer, abrir las fotos,
    ver más comentarios e ir a otros hilos y carnets. Todo lo demás (like, comentar, votar, seguir,
-   reportar, enviar…) abre la ventana «Únete a UniVoz» (foro/partials/barra_publica.html). */
+   reportar, enviar...) abre la ventana “Únete a UniVoz” (foro/partials/barra_publica.html). */
 (function () {
   'use strict';
   const dialogo = document.getElementById('dialogo-unete');

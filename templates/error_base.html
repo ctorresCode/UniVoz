@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#f7f3ea" />
     {% include 'tema_head.html' %}
-    <title>{% block titulo %}{% endblock %} · UniVoz</title>
+    <title>{% block titulo %}{% endblock %} | UniVoz</title>
     <link rel="stylesheet" href="{% static 'css/fuentes.css' %}">
     <link rel="stylesheet" href="{% static 'css/output.css' %}">
     <link rel="icon" type="image/svg+xml" href="{% static 'img/logo-marca.svg' %}" />
@@ -23,7 +23,7 @@
       <a href="/" aria-label="UniVoz">{% include 'foro/partials/logo.html' %}</a>
     </header>
     <main class="flex flex-1 items-center justify-center px-5 py-12">
-      <div class="uv-nota {% block nota %}uv-nota-0{% endblock %} uv-cinta w-full max-w-lg rotate-[-1deg] p-8 pt-10 text-center sm:p-10">
+      <div class="uv-nota {% block nota %}uv-nota-0{% endblock %} w-full max-w-lg rotate-[-1deg] p-8 pt-10 text-center sm:p-10">
         <span class="uv-icono-sticker bg-superficie">{% block icono %}{% endblock %}</span>
         <p class="uv-titulo mt-5 text-7xl sm:text-8xl">{% block codigo %}{% endblock %}</p>
         <h1 class="uv-titulo mt-3 text-2xl sm:text-3xl">{% block encabezado %}{% endblock %}</h1>

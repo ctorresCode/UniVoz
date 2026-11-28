@@ -1,8 +1,8 @@
 """
 Buscar una universidad por su sigla o por su nombre completo (buscador del tablón).
 
-En la base de datos solo está la sigla (INTEC, UASD…); aquí, su nombre completo, para que quien
-escribe «tecnológico» o «autónoma» también la encuentre. Sin tildes ni mayúsculas.
+En la base de datos solo está la sigla (INTEC, UASD...); aquí, su nombre completo, para que quien
+escribe “tecnológico” o “autónoma” también la encuentre. Sin tildes ni mayúsculas.
 """
 import unicodedata
 
@@ -28,7 +28,7 @@ NOMBRES_COMPLETOS = {
 
 
 def normalizar(texto):
-    """minúsculas, sin tildes ni espacios de más: «Autónoma » -> «autonoma»."""
+    """minúsculas, sin tildes ni espacios de más: “Autónoma ” -> “autonoma”."""
     texto = unicodedata.normalize('NFD', (texto or '').strip().lower())
     return ' '.join(''.join(c for c in texto if unicodedata.category(c) != 'Mn').split())
 

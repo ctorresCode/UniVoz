@@ -1,7 +1,7 @@
 {% extends 'foro/app_base.html' %}
 {% block bienvenida_push %}{% include 'foro/partials/bienvenida_push.html' %}{% endblock %}
 {% load static univoz %}
-{% block title %} {% if chat_activo %}{{ chat_activo.username }} · {% elif grupo_activo %}{{ grupo_activo.nombre }} · {% endif %}Mensajes · UniVoz {% endblock %}
+{% block title %} {% if chat_activo %}{{ chat_activo.username }} | {% elif grupo_activo %}{{ grupo_activo.nombre }} | {% endif %}Mensajes | UniVoz {% endblock %}
 
 {# En el móvil, con una conversación abierta, la página no se desplaza: solo los mensajes. #}
 {% block body_class %}uv-fondo antialiased uv-pagina-mensajes{% if chat_activo or grupo_activo %} uv-chat-abierto{% endif %}{% endblock %}
@@ -27,9 +27,9 @@
 
         {% if amigos %}
             <div class="relative border-b-2 border-tinta bg-superficie p-3" role="search">
-                <svg class="pointer-events-none absolute left-6 top-1/2 h-4 w-4 -translate-y-1/2 text-tinta-suave" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.2-5.2M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z"/></svg>
+                <svg class="pointer-events-none absolute left-6 top-1/2 h-4 w-4 -translate-y-1/2 text-tinta-suave" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0 M21 21l-6 -6"/></svg>
                 <label for="buscar-chats" class="sr-only">Buscar chats</label>
-                <input type="search" id="buscar-chats" placeholder="Buscar chat…" autocomplete="off"
+                <input type="search" id="buscar-chats" placeholder="Buscar chat..." autocomplete="off"
                        class="uv-input rounded-full py-2.5 pl-10 pr-4 text-sm">
             </div>
         {% endif %}
@@ -46,25 +46,25 @@
             <div id="barra-mensaje" role="toolbar" aria-label="Opciones del mensaje"
                  class="absolute inset-x-0 top-0 z-30 hidden items-center gap-1 border-b-2 border-tinta bg-azul px-2 text-white sm:px-3">
                 <button type="button" data-msj-accion="cerrar" class="rounded-full p-2.5 hover:bg-white/15" aria-label="Cerrar" title="Cerrar">
-                    <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"/></svg>
+                    <svg class="h-5 w-5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6l-12 12 M6 6l12 12"/></svg>
                 </button>
                 <span class="min-w-0 flex-1 truncate text-sm font-extrabold"><span class="hidden sm:inline">Mensaje</span></span>
                 <button type="button" data-msj-accion="responder" class="flex flex-col items-center rounded-xl px-2.5 py-1.5 text-[10px] font-extrabold hover:bg-white/15" title="Responder">
-                    <svg viewBox="0 0 24 24" class="h-5 w-5 fill-current" style="transform: scaleX(-1);" aria-hidden="true"><path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/></svg>Responder
+                    <svg class="h-5 w-5" style="transform: scaleX(-1);" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14l-4 -4l4 -4 M5 10h11a4 4 0 1 1 0 8h-1"/></svg>Responder
                 </button>
                 <button type="button" data-msj-accion="copiar" class="flex flex-col items-center rounded-xl px-2.5 py-1.5 text-[10px] font-extrabold hover:bg-white/15" title="Copiar">
-                    <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6a2 2 0 012-2h9"/></svg>Copiar
+                    <svg class="h-5 w-5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1"/></svg>Copiar
                 </button>
                 <button type="button" data-msj-accion="editar" class="flex flex-col items-center rounded-xl px-2.5 py-1.5 text-[10px] font-extrabold hover:bg-white/15" title="Editar">
-                    <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>Editar
+                    <svg class="h-5 w-5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4 M13.5 6.5l4 4"/></svg>Editar
                 </button>
                 <button type="button" data-msj-accion="eliminar" class="flex flex-col items-center rounded-xl px-2.5 py-1.5 text-[10px] font-extrabold hover:bg-white/15" title="Eliminar">
-                    <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M9 7V4h6v3"/></svg>Eliminar
+                    <svg class="h-5 w-5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7l16 0 M10 11l0 6 M14 11l0 6 M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12 M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"/></svg>Eliminar
                 </button>
             </div>
             <div id="chat-cabecera" class="z-10 flex items-center gap-3 border-b-2 border-tinta bg-superficie px-4 py-3">
                 <a href="{% url 'bandeja_mensajes' %}" class="uv-btn-icono h-9 w-9 md:hidden" aria-label="Volver a mensajes">
-                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+                    <svg class="h-4 w-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l14 0 M5 12l6 6 M5 12l6 -6"/></svg>
                 </a>
                 {% if grupo_activo %}
                 <button type="button" data-grupo-info class="group flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left" aria-label="Información del grupo">
@@ -89,10 +89,10 @@
                     </span>
                     <span class="min-w-0">
                         <span class="block truncate text-lg font-extrabold leading-tight group-hover:underline">{{ chat_activo.username }}</span>
-                        {# Si «Activo hace 5 min» no cabe al lado de la universidad, baja entero a la línea de abajo (no se corta) #}
+                        {# Si “Activo hace 5 min” no cabe al lado de la universidad, baja entero a la línea de abajo (no se corta) #}
                         <span class="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
                             {% if chat_activo.universidad %}<span class="uv-chip flex-shrink-0 {{ chat_activo.universidad|uni_color }}">{{ chat_activo.universidad.nombre }}</span>{% endif %}
-                            {# «escribiendo…» lo pone el script del chat; si no, el estado de conexión #}
+                            {# “escribiendo...” lo pone el script del chat; si no, el estado de conexión #}
                             <span id="chat-estado" aria-live="polite" data-presencia="{{ presencia.texto }}"
                                   class="whitespace-nowrap text-xs font-bold {% if presencia.en_linea %}text-menta-oscuro{% else %}text-tinta-suave{% endif %}">{{ presencia.texto }}</span>
                         </span>
@@ -122,7 +122,7 @@
                     <div data-chat-vacio class="uv-sobre-fondo mx-auto mt-10 max-w-xs rounded-3xl p-4 text-center">
                         <span class="uv-icono-sticker bg-sol-claro">{% icono 'mensaje' %}</span>
                         {% if grupo_activo %}
-                            <p class="mt-2 font-extrabold">¡Saluden en «{{ grupo_activo.nombre }}»!</p>
+                            <p class="mt-2 font-extrabold">¡Saluden en “{{ grupo_activo.nombre }}”!</p>
                             <p class="text-sm font-semibold text-tinta-suave">Todo lo que escribas aquí lo ven los integrantes del grupo.</p>
                         {% elif puede_escribir %}
                             <p class="mt-2 font-extrabold">Saluda a {{ chat_activo.username }}</p>
@@ -151,7 +151,8 @@
                     {% endif %}
                 </div>
             {% endif %}
-            <div id="panel-stickers" class="hidden border-t-2 border-tinta bg-superficie" data-url-crear="{% url 'crear_sticker' %}">
+            {# Va encima del chat (no lo encoge): así la foto de fondo no se mueve al abrirlo #}
+            <div id="panel-stickers" class="absolute inset-x-0 z-20 hidden border-t-2 border-tinta bg-superficie" data-url-crear="{% url 'crear_sticker' %}">
                 <div class="flex items-center gap-1 px-3 pt-2" role="tablist">
                     <button type="button" role="tab" data-pestana="univoz" class="rounded-full px-3 py-1.5 text-xs font-extrabold">UniVoz</button>
                     <button type="button" role="tab" data-pestana="mios" class="rounded-full px-3 py-1.5 text-xs font-extrabold">Mis stickers</button>
@@ -170,7 +171,7 @@
                 <div data-grid="mios" class="hidden">
                     <div id="mis-stickers" class="grid max-h-56 grid-cols-4 gap-2 overflow-y-auto p-3 sm:grid-cols-6">
                         <label class="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-tinta/30 text-tinta-suave transition-colors hover:border-azul hover:text-azul" title="Crear un sticker desde una foto">
-                            <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                            <svg class="h-6 w-6" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5l0 14 M5 12l14 0"/></svg>
                             <span class="text-[10px] font-extrabold">Crear</span>
                             <input type="file" id="sticker-file" accept="image/*" class="hidden">
                         </label>
@@ -180,7 +181,7 @@
                                     <img src="{{ s.imagen.url }}" alt="" loading="lazy" decoding="async" class="aspect-square w-full object-contain">
                                 </button>
                                 <button type="button" data-quitar-sticker="{% url 'quitar_sticker' s.id %}" aria-label="Quitar de Mis stickers" style="display:none"
-                                        class="absolute -right-1 -top-1 h-6 w-6 items-center justify-center rounded-full border-2 border-tinta bg-coral text-sm font-extrabold leading-none text-white">&times;</button>
+                                        class="absolute -right-1 -top-1 h-6 w-6 items-center justify-center rounded-full border-2 border-tinta bg-coral text-sm font-extrabold leading-none text-white"><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6l-12 12M6 6l12 12"/></svg></button>
                             </div>
                         {% endfor %}
                     </div>
@@ -200,7 +201,7 @@
                             <span class="truncate text-xs text-tinta-suave" id="edit-preview-text"></span>
                         </div>
                         <button type="button" id="edit-cancelar" class="ml-2 flex-shrink-0 rounded-full p-1 text-tinta-suave hover:text-coral" title="Cancelar edición" aria-label="Cancelar edición">
-                            <svg viewBox="0 0 24 24" class="h-4 w-4 fill-current"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+                            <svg class="h-4 w-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6l-12 12 M6 6l12 12"/></svg>
                         </button>
                       </div>
                     </div>
@@ -208,10 +209,10 @@
                       <div class="mb-2 mt-1.5 flex items-center justify-between rounded-xl border-l-4 border-azul bg-superficie p-2">
                         <div class="flex flex-col overflow-hidden">
                             <span class="text-[13px] font-extrabold text-azul" id="reply-preview-user">Usuario</span>
-                            <span class="truncate text-xs text-tinta-suave" id="reply-preview-text">Mensaje…</span>
+                            <span class="truncate text-xs text-tinta-suave" id="reply-preview-text">Mensaje...</span>
                         </div>
                         <button type="button" onclick="cancelarRespuesta()" class="ml-2 flex-shrink-0 rounded-full p-1 text-tinta-suave hover:text-coral" title="Cancelar respuesta" aria-label="Cancelar respuesta">
-                            <svg viewBox="0 0 24 24" class="h-4 w-4 fill-current"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+                            <svg class="h-4 w-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6l-12 12 M6 6l12 12"/></svg>
                         </button>
                     </div>
                     </div>
@@ -228,23 +229,23 @@
                             <span class="sr-only">Grabando nota de voz. Suelta para enviarla.</span>
                         </div>
                         <label id="chat-clip-label" class="flex-shrink-0 cursor-pointer rounded-xl p-2 text-tinta-suave transition-colors hover:bg-superficie hover:text-tinta" title="Adjuntar imágenes">
-                            <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                            <svg class="h-5 w-5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 8h.01 M3 6a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v12a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-12z M3 16l5 -5c.928 -.893 2.072 -.893 3 0l5 5 M14 14l1 -1c.928 -.893 2.072 -.893 3 0l3 3"/></svg>
                             <input type="file" id="chat-file" name="imagen" accept="image/*" multiple class="hidden">
                         </label>
                         <button type="button" id="chat-stickers-btn" aria-expanded="false" aria-controls="panel-stickers" title="Stickers" aria-label="Stickers"
                                 class="flex-shrink-0 cursor-pointer rounded-xl p-2 text-tinta-suave transition-colors hover:bg-superficie hover:text-tinta">
-                            <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.5V8a5 5 0 00-5-5H8a5 5 0 00-5 5v8a5 5 0 005 5h4.5"/><path d="M21 12.5L12.5 21c0-4.7 3.8-8.5 8.5-8.5z"/><path d="M8.5 9.5h.01M15.5 9.5h.01M8.5 14.5c1 1 2.2 1.5 3.5 1.5"/></svg>
+                            <svg class="h-5 w-5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12l-2 .5a6 6 0 0 1 -6.5 -6.5l.5 -2l8 8 M20 12a8 8 0 1 1 -8 -8"/></svg>
                         </button>
                         <label for="chat-input" class="sr-only">Mensaje</label>
-                        <input type="text" id="chat-input" name="contenido" maxlength="1000" placeholder="Mensaje…" autocomplete="off" autofocus
+                        <input type="text" id="chat-input" name="contenido" maxlength="1000" placeholder="Mensaje..." autocomplete="off" autofocus
                                class="min-w-0 flex-1 border-none bg-transparent text-[15px] font-semibold text-tinta placeholder-tinta/45 outline-none focus:ring-0">
                         <button type="submit" id="chat-enviar" class="uv-btn uv-btn-azul uv-btn-sm px-3" aria-label="Enviar">
-                            <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24"><path d="M3.4 20.4l17.45-7.48a1 1 0 000-1.84L3.4 3.6a.993.993 0 00-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z"/></svg>
+                            <svg class="h-4 w-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14l11 -11 M21 3l-6.5 18a.55 .55 0 0 1 -1 0l-3.5 -7l-7 -3.5a.55 .55 0 0 1 0 -1l18 -6.5"/></svg>
                         </button>
                         {# Nota de voz: mantener apretado para grabar, soltar para enviar, deslizar a la izquierda para cancelar #}
                         <button type="button" id="chat-mic" class="uv-btn uv-btn-azul uv-btn-sm hidden touch-none select-none px-3"
                                 aria-label="Nota de voz: mantén apretado para grabar" title="Mantén apretado para grabar una nota de voz">
-                            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>
+                            <svg class="h-4 w-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2m0 3a3 3 0 0 1 3 -3h0a3 3 0 0 1 3 3v5a3 3 0 0 1 -3 3h0a3 3 0 0 1 -3 -3z M5 10a7 7 0 0 0 14 0 M8 21l8 0 M12 17l0 4"/></svg>
                         </button>
                     </div>
                 </div>
@@ -278,7 +279,7 @@
             {% endif %}
         {% else %}
             <div class="uv-fondo flex flex-1 flex-col items-center justify-center p-8 text-center">
-                <div class="uv-nota uv-nota-3 uv-cinta max-w-xs -rotate-2 p-6">
+                <div class="uv-nota uv-nota-3 max-w-xs -rotate-2 p-6">
                     <span class="uv-icono-sticker bg-superficie">{% icono 'mensaje' %}</span>
                     <h2 class="uv-titulo mt-2 text-2xl">Tus conversaciones</h2>
                     <p class="mt-1 text-sm font-semibold text-tinta-suave">Elige a alguien de la lista para empezar a chatear.</p>
@@ -292,7 +293,7 @@
 {% include 'usuarios/partials/dialogos_chat.html' %}
 <script defer src="{% static 'js/chat_opciones.js' %}"></script>
 
-{# Grupos: «Nuevo grupo» siempre; «Información del grupo» con uno abierto #}
+{# Grupos: “Nuevo grupo” siempre; “Información del grupo” con uno abierto #}
 {% include 'usuarios/partials/dialogos_grupo.html' %}
 <script defer src="{% static 'js/grupos.js' %}"></script>
 {% if chat_activo or grupo_activo %}
@@ -306,7 +307,7 @@
     <div class="flex items-center justify-between gap-3 border-b-2 border-tinta bg-sol-claro px-5 py-4">
         <h2 id="dialogo-microfono-titulo" class="uv-titulo text-xl" data-mic-titulo>Permite el micrófono</h2>
         <button type="button" data-cerrar-dialogo class="uv-btn-icono h-9 w-9 flex-shrink-0" aria-label="Cerrar">
-            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            <svg class="h-4 w-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6l-12 12 M6 6l12 12"/></svg>
         </button>
     </div>
     <div class="p-5">
@@ -405,7 +406,7 @@
 
                 var quitar = document.createElement('button');
                 quitar.type = 'button';
-                quitar.innerHTML = '&times;';
+                quitar.innerHTML = '<svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6l-12 12M6 6l12 12"/></svg>';
                 quitar.title = 'Quitar imagen';
 
                 quitar.className = `
@@ -441,7 +442,7 @@
                 editar.title = 'Editar foto';
                 editar.setAttribute('aria-label', 'Editar foto');
                 editar.className = 'absolute bottom-1 left-1 flex h-6 w-6 items-center justify-center rounded-full border-2 border-tinta bg-sol text-tinta shadow';
-                editar.innerHTML = '<svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>';
+                editar.innerHTML = '<svg class="h-3.5 w-3.5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4 M13.5 6.5l4 4"/></svg>';
                 var abrirEditor = function() { editarImagenChat(index); };
                 editar.onclick = abrirEditor;
                 img.onclick = abrirEditor;
@@ -561,7 +562,7 @@
             var boton = e.target.closest('#cargar-anteriores');
             if (!boton) return;
             boton.disabled = true;
-            boton.textContent = 'Cargando…';
+            boton.textContent = 'Cargando...';
             var c = document.getElementById('chat-container');
             try {
                 var url = new URL(window.location.href);
@@ -641,7 +642,7 @@
             celda.innerHTML =
                 '<button type="button" aria-label="Enviar mi sticker" class="w-full rounded-xl p-1 transition-transform hover:scale-105 hover:bg-papel active:scale-95">' +
                     '<img alt="" class="aspect-square w-full object-contain"></button>' +
-                '<button type="button" aria-label="Quitar de Mis stickers" style="display:none" class="absolute -right-1 -top-1 h-6 w-6 items-center justify-center rounded-full border-2 border-tinta bg-coral text-sm font-extrabold leading-none text-white">&times;</button>';
+                '<button type="button" aria-label="Quitar de Mis stickers" style="display:none" class="absolute -right-1 -top-1 h-6 w-6 items-center justify-center rounded-full border-2 border-tinta bg-coral text-sm font-extrabold leading-none text-white"><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6l-12 12M6 6l12 12"/></svg></button>';
             celda.firstChild.dataset.stickerId = datos.id;
             celda.querySelector('img').src = datos.url;
             celda.lastChild.dataset.quitarSticker = datos.quitar;
@@ -663,9 +664,27 @@
         }
 
         if (panelStickers && btnStickers) {
+            // El panel flota encima del final del chat, justo sobre la caja de escribir. El chat no cambia de
+            // tamaño (si se encogiera, su foto de fondo se reacomodaría y "subiría"): se le da espacio abajo
+            // para que los últimos mensajes queden a la vista encima del panel.
+            var contenedorChat = document.getElementById('chat-container');
+            var relleno = parseFloat(getComputedStyle(contenedorChat).paddingBottom) || 0;
+            function acomodarPanel() {
+                var abierto = !panelStickers.classList.contains('hidden');
+                panelStickers.style.bottom = chatForm.offsetHeight + 'px';
+                var abajo = contenedorChat.scrollHeight - contenedorChat.scrollTop - contenedorChat.clientHeight < 40;
+                contenedorChat.style.paddingBottom = abierto ? (relleno + panelStickers.offsetHeight) + 'px' : '';
+                if (abierto && abajo) contenedorChat.scrollTop = contenedorChat.scrollHeight;
+            }
+            if (window.ResizeObserver) new ResizeObserver(acomodarPanel).observe(chatForm);
+            window.addEventListener('resize', acomodarPanel);
+
             btnStickers.addEventListener('click', function () {
                 var abrir = panelStickers.classList.contains('hidden');
+                var estabaAbajo = contenedorChat.scrollHeight - contenedorChat.scrollTop - contenedorChat.clientHeight < 40;
                 panelStickers.classList.toggle('hidden', !abrir);
+                acomodarPanel();
+                if (abrir && estabaAbajo) contenedorChat.scrollTop = contenedorChat.scrollHeight;
                 btnStickers.setAttribute('aria-expanded', abrir);
                 btnStickers.classList.toggle('text-azul', abrir);
                 if (abrir) {
@@ -937,7 +956,7 @@ window.UNIVOZ_INTERVALO_ESTADO = 4000;
         }
     }
 
-    // ---------- en línea / escribiendo… ----------
+    // ---------- en línea / escribiendo... ----------
     const estado = document.getElementById('chat-estado');
     const punto = document.getElementById('chat-punto-en-linea');
     let escribiendoHasta = 0, temporizadorEscribiendo = null;
@@ -945,7 +964,7 @@ window.UNIVOZ_INTERVALO_ESTADO = 4000;
     function pintarEstado() {
         if (!estado) return;
         const escribiendo = Date.now() < escribiendoHasta;
-        const texto = escribiendo ? (grupoId ? quienEscribe + ' está escribiendo…' : 'escribiendo…') : (estado.dataset.presencia || '');
+        const texto = escribiendo ? (grupoId ? quienEscribe + ' está escribiendo...' : 'escribiendo...') : (estado.dataset.presencia || '');
         if (estado.textContent !== texto) estado.textContent = texto;
         estado.classList.toggle('text-azul', escribiendo);
         estado.classList.toggle('italic', escribiendo);
@@ -964,7 +983,7 @@ window.UNIVOZ_INTERVALO_ESTADO = 4000;
     let quienEscribe = '';
     document.addEventListener('univoz:escribiendo', function (e) {
         if (grupoId) {
-            if (Number(e.detail.grupo) !== grupoId) return;  // en un grupo: «Ana está escribiendo…»
+            if (Number(e.detail.grupo) !== grupoId) return;  // en un grupo: “Ana está escribiendo...”
             quienEscribe = e.detail.de;
         } else if (!chatUsuario || e.detail.grupo || e.detail.de !== chatUsuario) {
             return;

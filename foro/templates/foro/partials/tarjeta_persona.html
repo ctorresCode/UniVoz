@@ -1,30 +1,5 @@
-{% load univoz %}
 {% comment %}
-«Personas que quizás conozcas» (ver usuarios/sugeridos.py). Seguir o quitar (X) reemplaza esta
-tarjeta por la siguiente sugerencia; «mostrados» evita traer a alguien que ya está en pantalla.
+"Personas que quizás conozcas" (usuarios/sugeridos.py): el mismo mini carnet de Explorar, en modo sugerencia.
+Seguir o quitar (X) reemplaza esta tarjeta por la siguiente; "mostrados" evita traer a alguien que ya está en pantalla.
 {% endcomment %}
-<article class="uv-card-sm relative flex w-[10.5rem] flex-shrink-0 snap-start flex-col items-center px-3 pb-3 pt-5 text-center sm:w-auto">
-    <input type="hidden" name="mostrados" value="{{ persona.username }}">
-    <button type="button" hx-post="{% url 'accion_persona_sugerida' persona.username 'descartar' %}"
-            hx-target="closest article" hx-swap="outerHTML" hx-include="#personas-sugeridas [name=mostrados]"
-            class="absolute right-1.5 top-1.5 grid h-8 w-8 cursor-pointer place-items-center rounded-full text-tinta-suave transition-colors hover:bg-tinta/10 hover:text-tinta"
-            aria-label="Quitar a {{ persona.username }} de las sugerencias" title="No me interesa">
-        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>
-    </button>
-    <a href="{% url 'perfil_usuario' persona.username %}" class="flex w-full min-w-0 flex-col items-center">
-        <span class="uv-avatar h-16 w-16 text-2xl">
-            {% if persona.avatar %}<img loading="lazy" decoding="async" src="{{ persona.avatar.url }}" alt="">{% else %}{{ persona.username|inicial }}{% endif %}
-        </span>
-        <span class="mt-2 block w-full truncate font-extrabold">{{ persona.username }}</span>
-        {% if persona.universidad %}
-            <span class="uv-chip {{ persona.universidad|uni_color }} mt-1 max-w-full"><span class="truncate">{{ persona.universidad.nombre }}</span></span>
-        {% endif %}
-    </a>
-    <p class="mt-2 line-clamp-2 min-h-8 text-xs font-semibold leading-4 text-tinta-suave">{{ persona.motivo }}</p>
-    <div class="mt-auto w-full pt-3">
-        <button type="button" hx-post="{% url 'accion_persona_sugerida' persona.username 'seguir' %}"
-                hx-target="closest article" hx-swap="outerHTML" hx-include="#personas-sugeridas [name=mostrados]"
-                hx-disabled-elt="this"
-                class="uv-btn uv-btn-azul uv-btn-sm w-full justify-center">{% if persona.motivo == 'Te sigue' %}Seguir también{% else %}+ Seguir{% endif %}</button>
-    </div>
-</article>
+{% include 'foro/partials/carnet_mini.html' with u=persona sugerida=True %}

@@ -6,9 +6,9 @@ Cuando se crea un hilo, un comentario, un like... se anota un evento con SOLO lo
 (ver window.getVivo en usuarios/templates/base.html). Llega a las páginas de dos formas:
 
   * Al instante por websocket (/ws/vivo/, foro/consumidores.py): cada evento se difunde al grupo
-    «vivo» de Django Channels (Redis en producción).
+    “vivo” de Django Channels (Redis en producción).
   * Como respaldo, consultando /vivo/?desde=<n>: si el websocket no conecta (red que lo bloquea,
-    reinicio del servidor…) y, cada poco, para ponerse al día por si se perdió algo.
+    reinicio del servidor...) y, cada poco, para ponerse al día por si se perdió algo.
 
   * Los eventos se guardan en Redis (los últimos MAX_EVENTOS); sin Redis (desarrollo/tests),
     en memoria del proceso.
@@ -141,7 +141,7 @@ def _sin_autor_si_anonimo(fila, anonimo):
 
 def actualizar_visibilidad(queryset, activo):
     """
-    queryset.update(activo=...) de hilos o comentarios (moderación, suspensiones…) avisando en vivo:
+    queryset.update(activo=...) de hilos o comentarios (moderación, suspensiones...) avisando en vivo:
     update() no dispara señales, y sin esto lo ocultado seguía viéndose hasta recargar.
     """
     tabla = queryset.model._meta.db_table

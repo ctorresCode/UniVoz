@@ -100,7 +100,7 @@ window.pesoArchivos = function (archivos) {
       e.stopImmediatePropagation();
       const boton = e.submitter;
       const texto = boton && boton.textContent;
-      if (boton) { boton.disabled = true; boton.textContent = 'Optimizando fotos…'; }
+      if (boton) { boton.disabled = true; boton.textContent = 'Optimizando fotos...'; }
       Promise.all(Array.from(enCurso)).then(function () {
         if (boton) { boton.disabled = false; boton.textContent = texto; }
         if (form.requestSubmit) form.requestSubmit(boton || undefined); else form.submit();
@@ -228,8 +228,8 @@ function marcarAvisoVisto(boton) {
     .catch(err => console.error('Error al marcar aviso como visto:', err));
 }
 
-// Hilos, comentarios… que llegan "en vivo" se insertan con insertAdjacentHTML y htmx no los conoce:
-// sin esto, sus botones (like, votar en una encuesta…) no hacían nada hasta recargar la página.
+// Hilos, comentarios... que llegan "en vivo" se insertan con insertAdjacentHTML y htmx no los conoce:
+// sin esto, sus botones (like, votar en una encuesta...) no hacían nada hasta recargar la página.
 document.addEventListener('DOMContentLoaded', function () {
   if (!window.htmx) return;
   new MutationObserver(function (cambios) {

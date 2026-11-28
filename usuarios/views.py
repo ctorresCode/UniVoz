@@ -81,7 +81,7 @@ class RegistroUsuarioView(CreateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['universidades'] = Universidad.cacheadas()
-        context['invita'] = invitaciones.quien_invita(self.request)  # «Te invitó X»
+        context['invita'] = invitaciones.quien_invita(self.request)  # “Te invitó X”
         return context
 
     def form_valid(self, form):
@@ -205,7 +205,7 @@ class PerfilView(DetailView):
         context = super().get_context_data(**kwargs)
         context['lo_sigo'] = self.object.lo_sigo
         context['lo_bloquee'] = self.object.lo_bloquee
-        # «Retar» a un juego: solo entre amigos que se siguen mutuamente (juegos/servicio.py)
+        # “Retar” a un juego: solo entre amigos que se siguen mutuamente (juegos/servicio.py)
         context['puede_retar'] = (self.object.lo_sigo and not self.object.lo_bloquee and self.request.user != self.object
                                   and self.object.is_active and self.object.seguidos.filter(pk=self.request.user.pk).exists())
         # Insignia por traer amigos (Conector, Embajador, Leyenda del campus): sale en el carnet
@@ -220,7 +220,7 @@ class PerfilView(DetailView):
         partes = ([p.universidad.nombre] if p.universidad else []) + ([' '.join(p.descripcion.split())] if p.descripcion else [])
         context.update(
             og_titulo=f'{p.username} en UniVoz',
-            og_descripcion=Truncator(' · '.join(partes)).chars(180)
+            og_descripcion=Truncator('. '.join(partes)).chars(180)
             or f'Mira lo que publica {p.username} en UniVoz, la red social universitaria de los dominicanos.',
             og_imagen=self.request.build_absolute_uri(p.avatar.url) if p.avatar else '',
             og_noindex=True,
@@ -256,8 +256,10 @@ def seguir_usuario(request, username):
                 request.user.seguidos.remove(usuario_a_seguir)
             else:
                 request.user.seguidos.add(usuario_a_seguir)
-    if request.headers.get('HX-Request'):  # desde las listas de seguidores: solo el botón, ya cambiado
-        return render(request, 'usuarios/partials/boton_seguir.html', {
+    if request.headers.get('HX-Request'):  # desde las listas de seguidores o Explorar: solo el botón, ya cambiado
+        plantilla = ('usuarios/partials/seguir_explorar.html' if request.POST.get('vista') == 'explorar'
+                     else 'usuarios/partials/boton_seguir.html')
+        return render(request, plantilla, {
             'persona': usuario_a_seguir,
             'lo_sigo': request.user.seguidos.filter(id=usuario_a_seguir.id).exists(),
             'me_sigue': usuario_a_seguir.seguidos.filter(id=request.user.id).exists(),
@@ -298,7 +300,7 @@ def lista_seguimiento(request, username, tipo):
     me_siguen = set(Seguimiento.objects.filter(to_usuarioforo=request.user, from_usuarioforo_id__in=ids).values_list('from_usuarioforo_id', flat=True))
     nuevos = set()
     if tipo == 'seguidores' and perfil == request.user:
-        # «Nuevo»: quienes aparecen en tus notificaciones de seguidores de los últimos 7 días.
+        # “Nuevo”: quienes aparecen en tus notificaciones de seguidores de los últimos 7 días.
         from foro.models import Notificacion
         nuevos = set(Notificacion.actores.through.objects.filter(
             notificacion__destinatario=request.user, notificacion__tipo=Notificacion.TIPO_SEGUIDOR,
@@ -324,7 +326,10 @@ def lista_seguimiento(request, username, tipo):
 @require_POST
 @limite_seguir
 def accion_persona_sugerida(request, username, accion):
-    """«Personas que quizás conozcas»: Seguir o quitar (X). Devuelve la tarjeta que entra en su lugar."""
+    """
+    "Personas que quizás conozcas". Seguir: la tarjeta se queda, ya con "Siguiendo" (o "Amigos"), para ver que funcionó
+    y poder deshacerlo. Quitar (X): devuelve la siguiente sugerencia en su lugar (o nada si no quedan).
+    """
     if accion not in ('seguir', 'descartar'):
         raise Http404
     if getattr(request, 'limited', False):
@@ -336,6 +341,10 @@ def accion_persona_sugerida(request, username, accion):
             sugeridos.olvidar(request.user)  # cambian los amigos en común: se recalcula
         else:
             PersonaDescartada.objects.get_or_create(usuario=request.user, descartada=persona)
+    if accion == 'seguir':
+        persona.lo_sigo = request.user.seguidos.filter(pk=persona.pk).exists()
+        persona.me_sigue = persona.seguidos.filter(pk=request.user.pk).exists()
+        return render(request, 'foro/partials/carnet_mini.html', {'u': persona, 'ya_sugerida': True})
     mostrados = UsuarioForo.objects.filter(username__in=request.POST.getlist('mostrados')[:30]).values_list('id', flat=True)
     siguiente = sugeridos.para(request.user, 1, sin={persona.pk, *mostrados})
     if not siguiente:
@@ -391,7 +400,7 @@ MAX_LADO_FONDO = 1920  # el fondo ocupa toda la pantalla de la PC: un poco más 
 @require_POST
 def fondo_foto_vista(request):
     """
-    Sube (campo «foto») o quita («quitar») la foto de fondo de la página de perfil. La foto pasa por el filtro de
+    Sube (campo “foto”) o quita (“quitar”) la foto de fondo de la página de perfil. La foto pasa por el filtro de
     imágenes como la portada: si es sexual se rechaza; si es dudosa se pone, pero el staff recibe un reporte.
     Con fetch responde JSON; sin JavaScript vuelve a Editar carnet.
     """
@@ -572,7 +581,7 @@ MENSAJES_POR_PAGINA = 50
 
 
 def marcar_fechas(mensajes, fecha_anterior=None):
-    """msj.mostrar_fecha: si con él empieza un día nuevo (separador «12 de octubre» en el chat)."""
+    """msj.mostrar_fecha: si con él empieza un día nuevo (separador “12 de octubre” en el chat)."""
     for msj in mensajes:
         fecha = timezone.localtime(msj.fecha_envio).date()
         msj.mostrar_fecha = fecha != fecha_anterior
@@ -670,7 +679,7 @@ MAX_DESTINATARIOS = 10
 @login_required
 @require_GET
 def amigos_para_enviar(request):
-    """Lista de tus chats para la ventana «Enviar» de un hilo (la pide static/js/enviar.js)."""
+    """Lista de tus chats para la ventana “Enviar” de un hilo (la pide static/js/enviar.js)."""
     return render(request, 'usuarios/partials/amigos_para_enviar.html', {
         'amigos': amigos_para_chatear(request.user), 'max': MAX_DESTINATARIOS,
     })
@@ -726,7 +735,7 @@ def enviar_hilo(request, public_id):
 @login_required
 @require_GET
 def presencia_amigos(request):
-    """«En línea» / «Activo hace…» de todos tus amigos del chat (cabecera y lista de chats, cada 15 s)."""
+    """“En línea” / “Activo hace...” de todos tus amigos del chat (cabecera y lista de chats, cada 15 s)."""
     return JsonResponse({'amigos': presencia.de_amigos(request.user, amigos_para_chatear(request.user))})
 
 
@@ -738,7 +747,7 @@ MENCIONES_RESULTADOS = 8
 @limite_busqueda
 def buscar_mencion(request):
     """
-    Lista del autocompletado al escribir @… en hilos, comentarios e ideas (static/js/menciones.js):
+    Lista del autocompletado al escribir @... en hilos, comentarios e ideas (static/js/menciones.js):
     primero quienes empiezan por lo escrito, y entre ellos antes a quien sigues; sin bloqueos ni
     cuentas suspendidas. Sin texto, sugiere a quien sigues.
     """
@@ -767,7 +776,7 @@ def buscar_mencion(request):
 @login_required
 @require_POST
 def cerrar_primeros_pasos(request):
-    """La X de la tarjeta «Primeros pasos» del tablón: no vuelve a salir."""
+    """La X de la tarjeta “Primeros pasos” del tablón: no vuelve a salir."""
     request.user.ocultar_primeros_pasos = True
     request.user.save(update_fields=['ocultar_primeros_pasos'])
     return HttpResponse('')
@@ -852,7 +861,7 @@ class ChatView(LoginRequiredMixin, TemplateView):
 
         def notificar(texto):
             # Como WhatsApp: de título solo el nombre, con su foto; los mensajes se van sumando en la misma
-            # notificación (extra «acumular», static/js/sw.js)
+            # notificación (extra “acumular”, static/js/sw.js)
             avisar(otro_usuario, request.user.username, texto, url_chat, clave_antispam=f'chat:{request.user.pk}',
                    repetir_en_silencio=True,
                    extra={'acumular': True, 'remitente': request.user.username, 'icono': foto_de(request.user)})
@@ -1241,7 +1250,7 @@ MAX_MB_PRUEBA = 8
 @limite_reportes
 def denunciar_usuario(request, username):
     """
-    Denunciar a alguien desde la lista de chats (mantener presionado o «⋯»): motivo, explicación larga
+    Denunciar a alguien desde la lista de chats (mantener presionado o “⋯”): motivo, explicación larga
     y hasta 6 fotos de prueba que solo ve el equipo (foro/moderacion.py crear_denuncia). Opcionalmente
     lo bloquea a la vez.
     """
@@ -1275,7 +1284,7 @@ def denunciar_usuario(request, username):
         from usuarios.models import Integrante
         mia = Integrante.objects.filter(grupo_id=grupo_id, usuario=request.user).select_related('grupo').first()
         if mia and Integrante.objects.filter(grupo_id=grupo_id, usuario=otro).exists():
-            copia = f'[Grupo «{mia.grupo.nombre}»]\n' + copia_de_grupo(mia.grupo, desde=mia.desde)
+            copia = f'[Grupo “{mia.grupo.nombre}”]\n' + copia_de_grupo(mia.grupo, desde=mia.desde)
             sus_mensajes = Mensaje.objects.filter(remitente=otro, grupo_id=grupo_id, id__gt=mia.desde)
     try:
         crear_denuncia(request, otro, pruebas, copia=copia, sus_mensajes=sus_mensajes)

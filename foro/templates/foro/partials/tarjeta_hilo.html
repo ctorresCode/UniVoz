@@ -7,7 +7,7 @@
 >
   <header class="flex items-start gap-3">
     {% if hilo.anonimo %}
-    {# «Anónimo de <universidad>»: ni foto, ni nombre, ni enlace al carnet (foro/anonimo.py) #}
+    {# “Anónimo de <universidad>”: ni foto, ni nombre, ni enlace al carnet (foro/anonimo.py) #}
     <span class="uv-avatar h-11 w-11 uv-avatar-anonimo" aria-hidden="true">{% icono 'mascaras' 'h-6 w-6' %}</span>
     {% else %}
     <a href="{% url 'perfil_usuario' hilo.autor.username %}" class="uv-avatar h-11 w-11 text-base transition-transform hover:-rotate-3" aria-label="Perfil de {{ hilo.autor.username }}">
@@ -19,7 +19,7 @@
       <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
         {% if hilo.anonimo %}
         <span class="truncate text-[15px] font-extrabold text-tinta">Anónimo{% if hilo.universidad %} de{% endif %}</span>
-        {% if request.user.pk == hilo.autor_id %}<span class="rounded-full bg-lila-claro px-2 py-0.5 text-[10px] font-extrabold uppercase text-lila" title="Solo tú ves que es tuyo">Tú</span>{% endif %}
+        {% if request.user.pk == hilo.autor_id %}<span class="rounded-full bg-lila-claro px-2 py-0.5 text-[11px] font-extrabold text-lila" title="Solo tú ves que es tuyo">Tú</span>{% endif %}
         {% else %}
         <a href="{% url 'perfil_usuario' hilo.autor.username %}" class="truncate text-[15px] font-extrabold text-tinta decoration-2 underline-offset-2 hover:underline">{{ hilo.autor.username }}</a>
         {% endif %}
@@ -34,16 +34,16 @@
 
     <div class="relative flex-shrink-0">
       <button type="button" class="btn-opciones -mr-1 -mt-1 flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl text-tinta-suave transition-colors hover:bg-papel hover:text-tinta" aria-label="Opciones">
-        <svg class="pointer-events-none h-5 w-5" fill="currentColor" viewBox="0 0 20 20"><path d="M4 10a2 2 0 114 0 2 2 0 01-4 0zm6 0a2 2 0 114 0 2 2 0 01-4 0zm6 0a2 2 0 114 0 2 2 0 01-4 0z"/></svg>
+        <svg class="pointer-events-none h-5 w-5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M12 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M19 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/></svg>
       </button>
       <div id="dropdown-{{ hilo.id }}" class="menu-opciones uv-card-sm absolute right-0 top-full z-[60] mt-2 hidden w-40 p-1.5">
         {% if request.user == hilo.autor %}
           <a href="{% url 'editar_hilo' hilo.public_id %}" class="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-bold text-tinta hover:bg-papel">
-            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+            <svg class="h-4 w-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4 M13.5 6.5l4 4"/></svg>
             Editar
           </a>
           <a href="{% url 'eliminar_hilo' hilo.public_id %}" class="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-bold text-coral hover:bg-coral-claro">
-            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            <svg class="h-4 w-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7l16 0 M10 11l0 6 M14 11l0 6 M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12 M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"/></svg>
             Eliminar
           </a>
         {% else %}
@@ -68,7 +68,7 @@
     {% include 'foro/partials/boton_like.html' %}
 
     <a href="{% url 'detalle_hilo' hilo.public_id %}" class="uv-accion" aria-label="Ver respuestas">
-      <svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h8M8 14h5m-9 6l2.6-2.6A2 2 0 018 17h10a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v14z"/></svg>
+      <svg class="h-[18px] w-[18px]" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20l1.3 -3.9c-2.324 -3.437 -1.426 -7.872 2.1 -10.374c3.526 -2.501 8.59 -2.296 11.845 .48c3.255 2.777 3.695 7.266 1.029 10.501c-2.666 3.235 -7.615 4.215 -11.574 2.293l-4.7 1"/></svg>
       <span id="contador-respuestas-hilo-{{ hilo.id }}">{{ hilo.conteo_respuestas|default:"0" }}</span>
     </a>
 
@@ -78,7 +78,7 @@
     </button>
 
     <button type="button" data-enviar-hilo="{% url 'enviar_hilo' hilo.public_id %}" data-enviar-enlace="{% url 'detalle_hilo' hilo.public_id %}" class="uv-accion ml-auto max-sm:-mr-1 max-sm:w-9 max-sm:justify-center max-sm:px-0 sm:-mr-2.5" aria-label="Compartir">
-      <svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.7 10.7l6.6-3.4m-6.6 6l6.6 3.4M21 6a3 3 0 11-6 0 3 3 0 016 0zM9 12a3 3 0 11-6 0 3 3 0 016 0zm12 6a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+      <svg class="h-[18px] w-[18px]" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M18 6m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M18 18m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M8.7 10.7l6.6 -3.4 M8.7 13.3l6.6 3.4"/></svg>
       <span class="hidden sm:inline">Compartir</span>
     </button>
   </footer>

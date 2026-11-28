@@ -89,7 +89,7 @@ document.querySelectorAll('[data-carrusel]').forEach(function (carrusel) {
 
 // Buscador de universidades del tablón ([data-buscar-uni]): al escribir quedan solo las pastillas que
 // coinciden (sigla o nombre completo, sin tildes: data-buscar de cada una, ver usuarios/universidades.py);
-// Enter o «Buscar» entra en la primera. Sin JavaScript, el formulario lo resuelve el servidor.
+// Enter o “Buscar” entra en la primera. Sin JavaScript, el formulario lo resuelve el servidor.
 document.querySelectorAll('[data-buscar-uni]').forEach(function (form) {
     const campo = form.querySelector('[data-buscar-uni-campo]');
     const nada = document.querySelector('[data-buscar-uni-nada]');
@@ -105,7 +105,7 @@ document.querySelectorAll('[data-buscar-uni]').forEach(function (form) {
         const q = normalizar(campo.value);
         if (!q) return pastillas();
         const lista = pastillas();
-        // La sigla exacta o que empieza así va primero (escribir «u» no debe llevar a «ISFODOSU»)
+        // La sigla exacta o que empieza así va primero (escribir “u” no debe llevar a “ISFODOSU”)
         const sigla = function (p) { return p.dataset.buscar.split(' ')[0]; };
         return lista.filter(function (p) { return sigla(p) === q; })
             .concat(lista.filter(function (p) { return sigla(p) !== q && sigla(p).startsWith(q); }))
@@ -115,7 +115,7 @@ document.querySelectorAll('[data-buscar-uni]').forEach(function (form) {
         const q = normalizar(campo.value);
         const visibles = new Set(coinciden());
         pastillas().forEach(function (p) { p.classList.toggle('hidden', !!q && !visibles.has(p)); });
-        const todo = pista.querySelector('.uv-pastilla:not([data-buscar])');  // «Todo el campus»
+        const todo = pista.querySelector('.uv-pastilla:not([data-buscar])');  // “Todo el campus”
         if (todo) todo.classList.toggle('hidden', !!q);
         if (nada) nada.classList.toggle('hidden', !q || visibles.size > 0);
         pista.scrollLeft = 0;

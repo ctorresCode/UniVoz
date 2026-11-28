@@ -1,17 +1,78 @@
-{% load univoz %}
+{% load static univoz %}
 {# Caja para responder. Parámetros: form_id, textarea_id, placeholder #}
-<form id="{{ form_id }}" method="post" class="uv-card mt-6 flex gap-3 p-4 transition-shadow focus-within:shadow-[4px_4px_0_var(--color-azul)]">
+{# Con foto (una) o sticker (UniVoz o “Mis stickers”): foro/adjuntos_respuesta.py y static/js/respuesta-adjuntos.js #}
+<form id="{{ form_id }}" method="post" enctype="multipart/form-data" data-adjuntos
+      class="uv-card mt-6 p-4 transition-shadow focus-within:shadow-[4px_4px_0_var(--color-azul)]">
     {% csrf_token %}
-    <span class="uv-avatar h-10 w-10 text-sm">
-        {% if request.user.avatar %}<img src="{{ request.user.avatar.url }}" alt="">{% else %}{{ request.user.username|inicial }}{% endif %}
-    </span>
-    <div class="flex min-w-0 flex-1 flex-col">
-        <label for="{{ textarea_id }}" class="sr-only">Tu respuesta</label>
-        <textarea data-menciones aria-autocomplete="list" aria-controls="menciones-lista" id="{{ textarea_id }}" name="contenido" rows="2" maxlength="1000" required placeholder="{{ placeholder }}"
-                  class="w-full resize-none border-none bg-transparent p-0 pt-2 text-base font-semibold leading-relaxed text-tinta placeholder-tinta/45 outline-none focus:ring-0"></textarea>
-        <div class="mt-2 flex items-center justify-end gap-3 sm:justify-between">
-            <span class="hidden text-xs font-semibold text-tinta-suave sm:inline">Enter para enviar · Shift+Enter para salto de línea</span>
-            <button type="submit" class="uv-btn uv-btn-azul uv-btn-sm">Responder</button>
+    <input type="hidden" name="sticker_univoz" value="">
+    <input type="hidden" name="sticker_id" value="">
+    <div class="flex gap-3">
+        <span class="uv-avatar h-10 w-10 text-sm">
+            {% if request.user.avatar %}<img src="{{ request.user.avatar.url }}" alt="">{% else %}{{ request.user.username|inicial }}{% endif %}
+        </span>
+        <div class="flex min-w-0 flex-1 flex-col">
+            <label for="{{ textarea_id }}" class="sr-only">Tu respuesta</label>
+            <textarea data-menciones aria-autocomplete="list" aria-controls="menciones-lista" id="{{ textarea_id }}" name="contenido" rows="2" maxlength="1000" required placeholder="{{ placeholder }}"
+                      class="w-full resize-none border-none bg-transparent p-0 pt-2 text-base font-semibold leading-relaxed text-tinta placeholder-tinta/45 outline-none focus:ring-0"></textarea>
+
+            {# La foto elegida, antes de enviar #}
+            <div data-adj-vista class="relative mt-2 hidden w-fit">
+                <img alt="Foto que vas a enviar" class="max-h-40 rounded-xl border-2 border-tinta object-cover">
+                <button type="button" data-adj-quitar aria-label="Quitar la foto"
+                        class="absolute -right-2 -top-2 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border-2 border-tinta bg-coral text-white">
+                    <svg class="h-3.5 w-3.5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6l-12 12 M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <div class="mt-2 flex items-center gap-1">
+                <label class="-ml-2 flex-shrink-0 cursor-pointer rounded-xl p-2 text-tinta-suave transition-colors hover:bg-papel hover:text-tinta" title="Añadir una foto">
+                    <svg class="h-5 w-5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 8h.01 M3 6a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v12a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-12z M3 16l5 -5c.928 -.893 2.072 -.893 3 0l5 5 M14 14l1 -1c.928 -.893 2.072 -.893 3 0l3 3"/></svg>
+                    <span class="sr-only">Añadir una foto</span>
+                    <input type="file" name="imagen" accept="image/jpeg,image/png,image/webp" data-comprimir="1600" data-adj-foto class="sr-only">
+                </label>
+                <button type="button" data-adj-stickers aria-expanded="false" title="Stickers" aria-label="Stickers"
+                        class="flex-shrink-0 cursor-pointer rounded-xl p-2 text-tinta-suave transition-colors hover:bg-papel hover:text-tinta">
+                    <svg class="h-5 w-5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12l-2 .5a6 6 0 0 1 -6.5 -6.5l.5 -2l8 8 M20 12a8 8 0 1 1 -8 -8"/></svg>
+                </button>
+                <!-- <span class="ml-2 hidden text-xs font-semibold text-tinta-suave lg:inline">Enter para enviar · Shift+Enter para salto de línea</span>-->
+                <button type="submit" data-adj-enviar class="uv-btn uv-btn-azul uv-btn-sm ml-auto">Responder</button>
+            </div>
+        </div>
+    </div>
+
+    {# Panel de stickers (como el del chat). Tocar uno lo envía (con el texto escrito, si hay). #}
+    <div data-adj-panel class="-mx-4 -mb-4 mt-3 hidden border-t-2 border-tinta" data-url-crear="{% url 'crear_sticker' %}">
+        <div class="flex items-center gap-1 px-3 pt-2" role="tablist">
+            <button type="button" role="tab" data-pestana="univoz" class="rounded-full px-3 py-1.5 text-xs font-extrabold">UniVoz</button>
+            <button type="button" role="tab" data-pestana="mios" class="rounded-full px-3 py-1.5 text-xs font-extrabold">Mis stickers</button>
+        </div>
+        <div data-grid="univoz">
+            <div class="grid max-h-56 grid-cols-4 gap-2 overflow-y-auto p-3 sm:grid-cols-6">
+                {% for clave, nombre in paquete_univoz %}
+                    <button type="button" data-sticker-univoz="{{ clave }}" title="{{ nombre }}" aria-label="Responder con el sticker: {{ nombre }}"
+                            class="rounded-xl p-1 transition-transform hover:scale-105 hover:bg-papel active:scale-95">
+                        <img src="{% static 'stickers/'|add:clave|add:'.webp' %}" alt="" loading="lazy" decoding="async" class="aspect-square w-full object-contain">
+                    </button>
+                {% endfor %}
+            </div>
+        </div>
+        <div data-grid="mios" class="hidden">
+            <div data-mis-stickers class="grid max-h-56 grid-cols-4 gap-2 overflow-y-auto p-3 sm:grid-cols-6">
+                <label class="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-tinta/30 text-tinta-suave transition-colors hover:border-azul hover:text-azul" title="Crear un sticker desde una foto">
+                    <svg class="h-6 w-6" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5l0 14 M5 12l14 0"/></svg>
+                    <span class="text-[10px] font-extrabold">Crear</span>
+                    <input type="file" accept="image/*" data-adj-crear class="hidden">
+                </label>
+                {% for s in mis_stickers %}
+                    <button type="button" data-sticker-id="{{ s.id }}" aria-label="Responder con mi sticker" class="rounded-xl p-1 transition-transform hover:scale-105 hover:bg-papel active:scale-95">
+                        <img src="{{ s.imagen.url }}" alt="" loading="lazy" decoding="async" class="aspect-square w-full object-contain">
+                    </button>
+                {% endfor %}
+            </div>
+            <p data-mis-vacio class="{% if mis_stickers %}hidden {% endif %}px-4 pb-3 text-center text-xs font-semibold text-tinta-suave">Crea stickers con tus fotos con el botón “Crear”.</p>
         </div>
     </div>
 </form>
+<script defer src="{% estatico 'js/editor-fotos.js' %}"></script>
+<script defer src="{% estatico 'js/respuesta-adjuntos.js' %}"></script>
+<script defer src="{% estatico 'js/editar-respuesta.js' %}"></script>

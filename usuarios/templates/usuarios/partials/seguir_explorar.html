@@ -1,0 +1,24 @@
+{% load univoz %}
+{% comment %}
+Seguir desde un mini carnet de Explorar (foro/partials/carnet_mini.html). Se cambia a sí mismo: htmx → seguir_usuario
+con vista=explorar, que devuelve este mismo bloque. Parámetros: persona, lo_sigo, me_sigue.
+{% endcomment %}
+<div class="flex items-center gap-2 sm:w-full" data-seguir>
+    {% if lo_sigo and me_sigue %}
+        <span class="uv-chip bg-menta-claro flex-shrink-0">{% icono 'amigos' 'h-3.5 w-3.5' %} Amigos</span>
+    {% elif me_sigue %}
+        <span class="uv-chip bg-sol-claro flex-shrink-0">Te sigue</span>
+    {% endif %}
+    {% if lo_sigo %}
+        <button type="button" hx-post="{% url 'seguir_usuario' persona.username %}" hx-vals='{"vista": "explorar"}'
+                hx-target="closest [data-seguir]" hx-swap="outerHTML" hx-disabled-elt="this"
+                class="uv-btn uv-btn-sm group ml-auto justify-center px-3 sm:flex-1 hover:bg-coral-claro hover:text-coral" aria-label="Dejar de seguir a {{ persona.username }}">
+            <span class="inline-flex items-center gap-1.5 group-hover:hidden">{% icono 'check' 'h-4 w-4' %} Siguiendo</span>
+            <span class="hidden group-hover:inline">Dejar de seguir</span>
+        </button>
+    {% else %}
+        <button type="button" hx-post="{% url 'seguir_usuario' persona.username %}" hx-vals='{"vista": "explorar"}'
+                hx-target="closest [data-seguir]" hx-swap="outerHTML" hx-disabled-elt="this"
+                class="uv-btn uv-btn-azul uv-btn-sm ml-auto justify-center px-3 sm:flex-1">{% if me_sigue %}Seguir también{% else %}+ Seguir{% endif %}</button>
+    {% endif %}
+</div>

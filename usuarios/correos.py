@@ -21,7 +21,7 @@ def enviar_codigo(destino, asunto, titulo, explicacion, codigo, aviso):
         'minutos': MINUTOS_CODIGO,
         'logo': url_del_sitio(static('img/icono-192.png')), 'sitio': url_del_sitio('/'),
     }
-    texto = f'{titulo}\n\n{explicacion}\n\nTu código: {codigo}\n\nExpira en {MINUTOS_CODIGO} minutos. {aviso}\n\n— UniVoz'
+    texto = f'{titulo}\n\n{explicacion}\n\nTu código: {codigo}\n\nExpira en {MINUTOS_CODIGO} minutos. {aviso}\n\nEl equipo de UniVoz'
     send_mail(
         subject=asunto, message=texto, from_email=settings.DEFAULT_FROM_EMAIL, recipient_list=[destino],
         html_message=render_to_string('usuarios/correos/codigo.html', contexto), fail_silently=False,

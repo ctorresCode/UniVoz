@@ -68,7 +68,7 @@ class FondoChatTest(TestCase):
         self.guardar('noche', chat='bob')
         self.assertIn('uv-fondo-chat-noche', self.fondo_en(self.chat('bob'))[0])  # el del chat manda
         self.assertIn('uv-fondo-chat-cielo', self.fondo_en(self.chat('caro'))[0])
-        self.guardar('sol', alcance='todos')                                       # «todos» de verdad: quita el de bob
+        self.guardar('sol', alcance='todos')                                       # “todos” de verdad: quita el de bob
         self.assertIn('uv-fondo-chat-sol', self.fondo_en(self.chat('bob'))[0])
         self.assertEqual(FondoChat.objects.count(), 1)
 
@@ -136,7 +136,7 @@ class FondoChatTest(TestCase):
     def test_validaciones(self):
         self.assertEqual(self.guardar('arcoiris').status_code, 400)                  # no existe
         self.assertEqual(self.guardar('sol', alcance='').status_code, 400)
-        self.assertEqual(self.guardar('sol', chat=None).status_code, 400)            # «este chat» sin chat
+        self.assertEqual(self.guardar('sol', chat=None).status_code, 400)            # “este chat” sin chat
         self.assertEqual(self.guardar('foto').status_code, 400)                      # foto sin foto
         r = self.client.post(reverse('guardar_fondo'), {'preset': 'foto', 'alcance': 'chat', 'chat': 'bob',
                                                         'imagen': SimpleUploadedFile('x.png', b'no es una imagen', content_type='image/png')})

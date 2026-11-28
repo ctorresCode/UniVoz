@@ -4,16 +4,16 @@ Websockets de UniVoz (Django Channels). Ver config/asgi.py.
   * /ws/vivo/   tiempo real público (hilos, comentarios, likes, ideas, encuestas): ver foro/vivo.py.
   * /ws/salud/  ping → pong, para comprobar que los websockets funcionan (también tras el router de Heroku).
 
-  * /ws/privado/ solo para quien inició sesión: avisa «cambió algo tuyo» (mensaje, notificación,
+  * /ws/privado/ solo para quien inició sesión: avisa “cambió algo tuyo” (mensaje, notificación,
     reporte si eres staff) y la página consulta /estado/. Por aquí no viaja ningún dato. Además:
-      - la página envía {"t": "latido"} cada 30 s → «en línea» (usuarios/presencia.py);
+      - la página envía {"t": "latido"} cada 30 s → “en línea” (usuarios/presencia.py);
       - {"t": "escribiendo", "a": "<usuario>"} → al otro le llega {"t": "escribiendo", "de": "<tú>"},
         solo si se siguen mutuamente (los únicos que pueden chatear) y sin bloqueos.
-      - Juegos (juegos/servicio.py): {"t": "juego", "id": N, "v": versión} «cambió la partida N»; la
+      - Juegos (juegos/servicio.py): {"t": "juego", "id": N, "v": versión} “cambió la partida N”; la
         pantalla pide su estado (por aquí no viaja el tablero).
       - Llamadas de voz (usuarios/llamadas.py): {"t": "llamada", "id": N, "senal": {...}} (oferta,
         respuesta y candidatos ICE de WebRTC) se reenvía a la OTRA persona de esa llamada, y solo si
-        quien lo manda está en ella; {"t": "llamada", "id": N, "latido": 1} dice «sigo en la llamada».
+        quien lo manda está en ella; {"t": "llamada", "id": N, "latido": 1} dice “sigo en la llamada”.
         El audio no pasa por aquí: va de navegador a navegador.
 """
 import json
@@ -72,14 +72,14 @@ class PrivadoConsumer(AsyncWebsocketConsumer):
             await self.channel_layer.group_add(grupo, self.channel_name)
         self.usuario_id, self.usuario_nombre = usuario.pk, usuario.username
         self.mostrar_en_linea = getattr(usuario, 'mostrar_en_linea', True)
-        self.permisos = {}         # usuario -> (id o None, válido hasta): ¿puedo decirle «escribiendo»?
+        self.permisos = {}         # usuario -> (id o None, válido hasta): ¿puedo decirle “escribiendo”?
         self.ultimo_escribiendo = {}
         await self.accept()
         await self.latido()
 
     async def disconnect(self, codigo):
         if getattr(self, 'usuario_id', None):
-            await self.latido(avisar=False)  # «Activo hace…» cuenta desde que cerró
+            await self.latido(avisar=False)  # “Activo hace...” cuenta desde que cerró
         await salir_de_grupos(self, getattr(self, 'grupos', ()))
 
     async def latido(self, avisar=True):
@@ -127,7 +127,7 @@ class PrivadoConsumer(AsyncWebsocketConsumer):
                 'type': 'privado.llamada', 'datos': {'evento': 'senal', 'id': llamada_id, 'senal': senal}})
 
     async def escribiendo_en_grupo(self, grupo_id):
-        """«Ana está escribiendo…» a los demás integrantes (solo si de verdad es del grupo)."""
+        """“Ana está escribiendo...” a los demás integrantes (solo si de verdad es del grupo)."""
         ahora = time.monotonic()
         clave = f'g{grupo_id}'
         if ahora - self.ultimo_escribiendo.get(clave, 0) < 2:
@@ -194,7 +194,7 @@ class PrivadoConsumer(AsyncWebsocketConsumer):
 
 
 class SaludConsumer(AsyncWebsocketConsumer):
-    """Responde «pong» a «ping». La respuesta da la vuelta por el canal (Redis en producción)."""
+    """Responde “pong” a “ping”. La respuesta da la vuelta por el canal (Redis en producción)."""
 
     async def connect(self):
         await self.accept()

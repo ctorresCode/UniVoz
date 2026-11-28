@@ -137,7 +137,7 @@ else:
         DATABASES['default']['CONN_MAX_AGE'] = 0
         # Con el pool, Django usa esto para comprobar que la conexión guardada siga viva antes de prestarla
         # (ConnectionPool.check_connection, ~1 ms dentro de Heroku). Si Postgres la cortó (mantenimiento o corte
-        # de red: «SSL error: unexpected eof», 24-oct-2026), se descarta y se abre otra en vez de fallar la petición.
+        # de red: “SSL error: unexpected eof”, 24-oct-2026), se descarta y se abre otra en vez de fallar la petición.
         DATABASES['default']['CONN_HEALTH_CHECKS'] = True
         DATABASES['default'].setdefault('OPTIONS', {})['pool'] = {
             'min_size': 2,
@@ -253,7 +253,7 @@ else:
     EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD', default='')
     EMAIL_TIMEOUT = 15  # si el servidor de correo no responde, no se queda colgada la petición
 
-# Remitente. Con Resend (smtp.resend.com) el usuario SMTP es literalmente «resend», así que el remitente
+# Remitente. Con Resend (smtp.resend.com) el usuario SMTP es literalmente “resend”, así que el remitente
 # va aparte: DEFAULT_FROM_EMAIL="UniVoz <no-reply@univoz.com.do>" (dominio verificado en Resend).
 # Sin esa variable se usa la cuenta SMTP, como cuando se enviaba con Gmail.
 DEFAULT_FROM_EMAIL = config(
@@ -278,7 +278,7 @@ else:
             'IGNORE_EXCEPTIONS': True,
         }
         # Tope de conexiones (el plan Mini de Heroku admite pocas): con el servidor asíncrono puede
-        # haber muchas peticiones a la vez; con el pool «bloqueante» esperan turno en vez de fallar.
+        # haber muchas peticiones a la vez; con el pool “bloqueante” esperan turno en vez de fallar.
         redis_options['CONNECTION_POOL_CLASS'] = 'redis.BlockingConnectionPool'
         from redis.backoff import ExponentialBackoff
         from redis.retry import Retry

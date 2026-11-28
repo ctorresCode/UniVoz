@@ -82,15 +82,15 @@ class UsuarioForo(AbstractUser):
     email_codigo_intentos = models.PositiveSmallIntegerField(default=0)
 
     rol = models.CharField(max_length=12, choices=ROLES, default=ROL_ESTUDIANTE, db_index=True)
-    # De dónde llegó al registrarse (Instagram, TikTok, Google, WhatsApp/directo…), para las estadísticas.
+    # De dónde llegó al registrarse (Instagram, TikTok, Google, WhatsApp/directo...), para las estadísticas.
     origen = models.CharField(max_length=20, blank=True, default='')
-    # «En línea» / «Activo hace…» en el chat (ver usuarios/presencia.py). Si lo apaga, tampoco ve el de los demás.
+    # “En línea” / “Activo hace...” en el chat (ver usuarios/presencia.py). Si lo apaga, tampoco ve el de los demás.
     mostrar_en_linea = models.BooleanField(default=True)
     # Llamadas de voz entre amigos (usuarios/llamadas.py). Si lo apaga, nadie puede llamarle.
     recibir_llamadas = models.BooleanField(default=True)
-    # Tarjeta «Primeros pasos» del tablón (cuentas nuevas): se cerró con la X.
+    # Tarjeta “Primeros pasos” del tablón (cuentas nuevas): se cerró con la X.
     ocultar_primeros_pasos = models.BooleanField(default=False)
-    # Invitaciones (usuarios/invitaciones.py): quién le invitó, y cuándo empezó a «contar» para esa persona (cuando
+    # Invitaciones (usuarios/invitaciones.py): quién le invitó, y cuándo empezó a “contar” para esa persona (cuando
     # entró varios días distintos: así las cuentas falsas no dan insignias ni puntos).
     invitado_por = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True, related_name='invitados')
     invitacion_contada = models.DateTimeField(null=True, blank=True, db_index=True)
@@ -99,7 +99,7 @@ class UsuarioForo(AbstractUser):
     carnet_patron = models.CharField(max_length=10, default='puntos', blank=True)
     carnet_cuerpo = models.CharField(max_length=10, default='blanco', blank=True)
     carnet_fondo = models.CharField(max_length=10, default='papel', blank=True)
-    carnet_fondo_patron = models.CharField(max_length=10, default='puntos', blank=True)
+    carnet_fondo_patron = models.CharField(max_length=10, default='liso', blank=True)
     carnet_numeros_juego = models.BooleanField(default=False)
     # Foto de fondo de su página de perfil (pasa por el filtro de imágenes). Se usa si carnet_usa_foto; el color
     # (carnet_fondo) se guarda aparte para volver a él al quitar la foto.
@@ -111,7 +111,7 @@ class UsuarioForo(AbstractUser):
 
     class Meta(AbstractUser.Meta):
         constraints = [
-            # «Cubedube» y «cubedube» serían la misma persona a la vista (y para las @menciones): no se permiten
+            # “Cubedube” y “cubedube” serían la misma persona a la vista (y para las @menciones): no se permiten
             # dos nombres que solo cambian en mayúsculas, se cree o se edite la cuenta por donde sea.
             models.UniqueConstraint(Lower('username'), name='username_unico_sin_mayusculas'),
         ]
@@ -239,7 +239,7 @@ class UsuarioForo(AbstractUser):
 class Grupo(models.Model):
     """
     Chat de grupo entre amigos (quienes se siguen mutuamente). Sus mensajes son Mensaje con `grupo`
-    (y sin destinatario): así tienen fotos privadas, stickers, responder, editar, borrar… como un chat
+    (y sin destinatario): así tienen fotos privadas, stickers, responder, editar, borrar... como un chat
     normal. Reglas y vistas en usuarios/grupos.py.
     """
     MAX_INTEGRANTES = 50
@@ -302,7 +302,7 @@ class Llamada(models.Model):
     """
     Llamada de voz entre dos amigos (usuarios/llamadas.py). El audio va de navegador a navegador
     (WebRTC, cifrado) y nunca pasa por el servidor; aquí solo queda quién, cuándo y cómo terminó,
-    para el registro del chat («Llamada de 3:24», «Llamada perdida»).
+    para el registro del chat (“Llamada de 3:24”, “Llamada perdida”).
     """
     SONANDO, EN_CURSO = 'sonando', 'en_curso'
     COMPLETADA, PERDIDA, RECHAZADA, CANCELADA, OCUPADO = 'completada', 'perdida', 'rechazada', 'cancelada', 'ocupado'
@@ -317,7 +317,7 @@ class Llamada(models.Model):
     contestada = models.DateTimeField(null=True, blank=True)
     terminada = models.DateTimeField(null=True, blank=True)
     # Los dos navegadores avisan cada pocos segundos mientras hablan: si dejan de hacerlo (pestaña
-    # cerrada, sin batería…), la llamada se da por terminada y nadie queda «ocupado» para siempre.
+    # cerrada, sin batería...), la llamada se da por terminada y nadie queda “ocupado” para siempre.
     ultimo_latido = models.DateTimeField(null=True, blank=True)
 
     class Meta:
@@ -341,7 +341,7 @@ class Llamada(models.Model):
         llamo = usuario_id == self.llamador_id
         if self.estado == self.COMPLETADA:
             m, s = divmod(self.duracion, 60)
-            return f'Llamada de voz · {m}:{s:02d}'
+            return f'Llamada de voz ({m}:{s:02d})'
         if self.estado == self.RECHAZADA:
             return 'Llamada rechazada' if llamo else 'Rechazaste la llamada'
         if self.estado == self.OCUPADO:
@@ -361,7 +361,7 @@ class Mensaje(models.Model):
     destinatario = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='mensajes_recibidos', on_delete=models.CASCADE, db_index=True,
                                      null=True, blank=True)
     grupo = models.ForeignKey(Grupo, null=True, blank=True, on_delete=models.CASCADE, related_name='mensajes')
-    # Aviso del grupo («Ana creó el grupo», «Bob salió»): se pinta en gris en el centro, sin opciones.
+    # Aviso del grupo (“Ana creó el grupo”, “Bob salió”): se pinta en gris en el centro, sin opciones.
     es_aviso = models.BooleanField(default=False)
     mensaje_respondido = models.ForeignKey('self', null=True, blank=True, on_delete=models.SET_NULL, related_name='respuestas')
     contenido = models.TextField(null=True, blank=True)
@@ -378,11 +378,11 @@ class Mensaje(models.Model):
     audio = models.FileField(upload_to='chat_audios/', storage=almacen_chat, blank=True, null=True)
     audio_duracion = models.PositiveSmallIntegerField(null=True, blank=True)
     audio_onda = models.CharField(max_length=64, blank=True, default='')
-    # Publicación enviada por el chat (botón «Enviar» de un hilo). comparte_hilo queda en True aunque el
-    # hilo se borre después (hilo_compartido pasa a None): así el chat dice «ya no está disponible».
+    # Publicación enviada por el chat (botón “Enviar” de un hilo). comparte_hilo queda en True aunque el
+    # hilo se borre después (hilo_compartido pasa a None): así el chat dice “ya no está disponible”.
     hilo_compartido = models.ForeignKey('foro.Hilo', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
     comparte_hilo = models.BooleanField(default=False)
-    # Registro de una llamada de voz («Llamada de 3:24», «Llamada perdida»): se pinta como tarjeta, sin opciones.
+    # Registro de una llamada de voz (“Llamada de 3:24”, “Llamada perdida”): se pinta como tarjeta, sin opciones.
     llamada = models.OneToOneField(Llamada, null=True, blank=True, on_delete=models.SET_NULL, related_name='mensaje')
     fecha_envio = models.DateTimeField(auto_now_add=True, db_index=True)
     leido = models.BooleanField(default=False, db_index=True)
@@ -411,7 +411,7 @@ class Mensaje(models.Model):
 
     @property
     def duracion_audio(self):
-        """«0:12» o «2:05»."""
+        """“0:12” o “2:05”."""
         s = self.audio_duracion or 0
         return f'{s // 60}:{s % 60:02d}'
 
@@ -482,7 +482,7 @@ class SuscripcionPush(models.Model):
 
 
 class PersonaDescartada(models.Model):
-    """«Personas que quizás conozcas»: alguien que el usuario quitó con la X y no debe volver a salirle."""
+    """“Personas que quizás conozcas”: alguien que el usuario quitó con la X y no debe volver a salirle."""
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='personas_descartadas')
     descartada = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='+')
     fecha = models.DateTimeField(auto_now_add=True)

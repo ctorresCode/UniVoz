@@ -1,12 +1,12 @@
 {% extends 'usuarios/auth_base.html' %}
 {% load univoz %}
-{% block title %} Recuperar contraseña · UniVoz {% endblock %}
+{% block title %} Recuperar contraseña | UniVoz {% endblock %}
 
 {% block enlace_cabecera %}
     <a href="{% url 'login' %}" hx-boost="false" class="uv-btn uv-btn-sm">Iniciar sesión</a>
 {% endblock %}
 
-{% block poster_titulo %}Se nos olvida a todos. <span class="uv-subrayado">Te ayudamos a volver.</span>{% endblock %}
+{% block poster_titulo %}Se nos olvida a todos. Te ayudamos a volver.{% endblock %}
 
 {% block formulario %}
 <div class="uv-card p-6 sm:p-8">
@@ -93,10 +93,10 @@
         function bloquear(segundos) {
             btn.disabled = true;
             let quedan = segundos;
-            btn.innerText = 'Espera ' + quedan + 's…';
+            btn.innerText = 'Espera ' + quedan + 's...';
             const intervalo = setInterval(function () {
                 quedan--;
-                btn.innerText = 'Espera ' + quedan + 's…';
+                btn.innerText = 'Espera ' + quedan + 's...';
                 if (quedan <= 0) {
                     clearInterval(intervalo);
                     btn.disabled = false;

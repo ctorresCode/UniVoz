@@ -124,12 +124,18 @@ html[data-tema="oscuro"] {
 }
 
 @layer components {
-  /* ---------- Fondo de libreta ---------- */
+  /* ---------- Fondo de la página: hoja de libreta (como el fondo «Cuaderno» del chat) ----------
+     Renglones azules suaves y el margen rojo a la izquierda (en el celular, solo los renglones: el margen
+     quedaría debajo del contenido). Las líneas se mueven con la página, como una hoja de verdad. */
   .uv-fondo {
     background-color: var(--color-papel);
-    background-image: radial-gradient(var(--uv-puntos) 1.1px, transparent 1.3px);
-    background-size: 22px 22px;
+    background-image:
+      linear-gradient(90deg, transparent 56px, color-mix(in srgb, var(--color-coral) 38%, transparent) 56px 58px, transparent 58px),
+      repeating-linear-gradient(to bottom, transparent 0 31px, color-mix(in srgb, var(--color-azul) 15%, transparent) 31px 32px);
     color: var(--color-tinta);
+  }
+  @media (max-width: 767px) {
+    .uv-fondo { background-image: repeating-linear-gradient(to bottom, transparent 0 31px, color-mix(in srgb, var(--color-azul) 15%, transparent) 31px 32px); }
   }
 
   /* ---------- Fondo del chat elegido por cada quien (usuarios/fondos.py PRESETS) ----------
@@ -272,7 +278,7 @@ html[data-tema="oscuro"] {
   .uv-chip {
     display: inline-flex; align-items: center; gap: .3rem; padding: .18rem .6rem;
     border: 2px solid var(--color-tinta); border-radius: 999px; background: var(--color-superficie);
-    font-size: .68rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
+    font-size: .72rem; font-weight: 800;
     color: var(--color-tinta); white-space: nowrap; line-height: 1.2;
   }
   .uv-chip-girado { transform: rotate(-2.5deg); }
@@ -326,11 +332,6 @@ html[data-tema="oscuro"] {
   .uv-nota-1 { background: #c9f5e2; }
   .uv-nota-2 { background: #e4deff; }
   .uv-nota-3 { background: #d3efff; }
-  .uv-cinta::before {
-    content: ""; position: absolute; top: -12px; left: 50%; width: 86px; height: 24px;
-    transform: translateX(-50%) rotate(-3deg); background: var(--uv-cinta);
-    border: 1.5px dashed rgb(15 27 61 / .35); border-radius: 3px;
-  }
 
   /* ---------- Selector de tema (claro / oscuro / automático) ---------- */
   .uv-tema-opcion {
@@ -577,7 +578,7 @@ html.uv-marco-activo body > :not(#llamada):not(#uv-marco):not(#toasts) { visibil
    Juegos (juegos/, static/js/juegos.js): portada y partida de 0 mata 0
    ========================================================================== */
 @layer components {
-  .jg-seccion { display:flex; align-items:center; gap:.6rem; margin:1.75rem 0 .75rem; font-size:.8rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--color-tinta-suave); }
+  .jg-seccion { display:flex; align-items:center; gap:.6rem; margin:1.75rem 0 .75rem; font-size:.95rem; font-weight:800; color:var(--color-tinta-suave); }
   .jg-seccion::after { content:""; flex:1; border-top:2px dashed color-mix(in srgb, var(--color-tinta) 18%, transparent); }
   .jg-juego { transition:transform .15s; }
   a.jg-juego:hover { transform:translateY(-2px); }
@@ -589,7 +590,7 @@ html.uv-marco-activo body > :not(#llamada):not(#uv-marco):not(#toasts) { visibil
   .jg-mini img { width:.8rem; height:.8rem; }
   .jg-numero { border:2px solid var(--color-tinta); border-radius:18px; padding:.6rem .85rem; }
   .jg-numero b { display:block; font-family:"Bricolage Grotesque", sans-serif; font-weight:800; font-size:1.6rem; line-height:1; }
-  .jg-numero span { font-size:.68rem; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--color-tinta-suave); }
+  .jg-numero span { font-size:.75rem; font-weight:800; color:var(--color-tinta-suave); }
   .jg-en-linea { position:absolute; right:-3px; bottom:-3px; width:.8rem; height:.8rem; border-radius:999px; background:var(--color-menta); border:2px solid var(--color-superficie); }
 
   /* Partida */
@@ -601,7 +602,7 @@ html.uv-marco-activo body > :not(#llamada):not(#uv-marco):not(#toasts) { visibil
   .jg-der .jg-marca { justify-content:flex-end; }
   .jg-marcador { text-align:center; line-height:1; }
   .jg-marcador b { display:inline-block; margin:0 .1rem; font-family:"Bricolage Grotesque", sans-serif; font-weight:800; font-size:1.6rem; }
-  .jg-marcador small { display:block; margin-top:.25rem; font-size:.6rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--color-tinta-suave); }
+  .jg-marcador small { display:block; margin-top:.25rem; font-size:.7rem; font-weight:800; color:var(--color-tinta-suave); }
   .jg-salta { animation:jg-salta .5s cubic-bezier(.3,1.6,.5,1); }
   .jg-reloj { margin-top:.9rem; height:1rem; overflow:hidden; border:2px solid var(--color-tinta); border-radius:999px; background:var(--color-superficie); box-shadow:2px 2px 0 var(--color-sombra); }
   .jg-reloj i { display:block; height:100%; background:var(--color-sol); border-right:2px solid var(--color-tinta); transform-origin:left; }
@@ -762,11 +763,11 @@ html:not([data-tema="oscuro"]) body.uv-pag-noche #contenido-app :is(.bg-tinta, [
 /* Fondo con foto (body.uv-pag-foto + capa .uv-fondo-foto en perfil.html). La capa es fija: la foto se queda quieta al
    bajar (con position:fixed, no background-attachment, para que funcione en iPhone). Encima, un velo del color del
    tema para que el carnet y las publicaciones resalten siempre. La barra de arriba no cambia. */
-:root { --uv-velo: rgb(247 243 234 / .38); }
-html[data-tema="oscuro"] { --uv-velo: rgb(15 22 41 / .58); }
+:root { --uv-velo-perfil: rgb(247 243 234 / .38); }  /* otro nombre: --uv-velo es el % del fondo del chat */
+html[data-tema="oscuro"] { --uv-velo-perfil: rgb(15 22 41 / .58); }
 .uv-fondo-foto { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background-color: var(--color-papel); }
 .uv-ff-img { position: absolute; inset: 0; background-size: cover; background-position: center; }
-.uv-ff-velo { position: absolute; inset: 0; background: var(--uv-velo); }
+.uv-ff-velo { position: absolute; inset: 0; background: var(--uv-velo-perfil); }
 .uv-efecto-borroso .uv-ff-img { filter: blur(7px) saturate(1.1); transform: scale(1.06); }
 .uv-efecto-nada .uv-ff-velo { background: transparent; }
 body.uv-pag-foto { background: transparent; }

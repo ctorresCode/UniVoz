@@ -13,9 +13,9 @@
     <p class="uv-entrada-intro">{{ uni.resumen }}</p>
 
     <div class="not-prose my-6 grid gap-3 sm:grid-cols-3">
-        <div class="rounded-2xl border-2 border-tinta bg-azul-claro px-4 py-3 sm:p-4"><p class="text-xs font-extrabold uppercase tracking-wider text-tinta-suave">Sede</p><p class="mt-1 font-extrabold">{{ uni.sede }}</p></div>
-        <div class="rounded-2xl border-2 border-tinta bg-sol-claro px-4 py-3 sm:p-4"><p class="text-xs font-extrabold uppercase tracking-wider text-tinta-suave">Fundada</p><p class="mt-1 font-extrabold">{{ uni.fundada }}</p></div>
-        <div class="rounded-2xl border-2 border-tinta bg-menta-claro px-4 py-3 sm:p-4"><p class="text-xs font-extrabold uppercase tracking-wider text-tinta-suave">Sitio oficial</p>
+        <div class="rounded-2xl border-2 border-tinta bg-azul-claro px-4 py-3 sm:p-4"><p class="text-xs font-extrabold text-tinta-suave">Sede</p><p class="mt-1 font-extrabold">{{ uni.sede }}</p></div>
+        <div class="rounded-2xl border-2 border-tinta bg-sol-claro px-4 py-3 sm:p-4"><p class="text-xs font-extrabold text-tinta-suave">Fundada</p><p class="mt-1 font-extrabold">{{ uni.fundada }}</p></div>
+        <div class="rounded-2xl border-2 border-tinta bg-menta-claro px-4 py-3 sm:p-4"><p class="text-xs font-extrabold text-tinta-suave">Sitio oficial</p>
             <p class="mt-1 font-extrabold"><a href="{{ uni.web }}" rel="noopener nofollow" target="_blank" class="text-azul underline">{{ uni.web|cut:'https://'|cut:'www.' }}</a></p></div>
     </div>
 
@@ -35,7 +35,7 @@
     {% if fila and con_cifras %}
     <p>Ya hay <strong>{{ fila.estudiantes|miles }} estudiantes</strong> {{ uni.del }} {{ uni.sigla }} en UniVoz, con <strong>{{ fila.hilos|miles }} hilos</strong> publicados{% if fila.posicion %}, y esta semana va <strong>{{ fila.posicion }}.ª</strong> en la Guerra de Campus{% endif %}.</p>
     {% else %}
-    <p>Los estudiantes {{ uni.del }} {{ uni.sigla }} tienen su propio tablón en UniVoz: cambios de horario, profesores, eventos, becas y todo lo que se comenta en el campus. Además, cada hilo, comentario y «me gusta» suma puntos para {{ uni.el }} {{ uni.sigla }} en la <a href="{% url 'universidades' %}">Guerra de Campus</a>.</p>
+    <p>Los estudiantes {{ uni.del }} {{ uni.sigla }} tienen su propio tablón en UniVoz: cambios de horario, profesores, eventos, becas y todo lo que se comenta en el campus. Además, cada hilo, comentario y “me gusta” suma puntos para {{ uni.el }} {{ uni.sigla }} en la <a href="{% url 'universidades' %}">Guerra de Campus</a>.</p>
     {% endif %}
     {% if not request.user.is_authenticated %}<p><a href="{% url 'registro' %}">Crea tu cuenta gratis</a> y elige {{ uni.el }} {{ uni.sigla }} para ver lo que se habla en tu campus.</p>{% endif %}
 

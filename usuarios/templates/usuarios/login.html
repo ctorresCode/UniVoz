@@ -1,12 +1,12 @@
 {% extends 'usuarios/auth_base.html' %}
 {% load univoz %}
-{% block title %} Iniciar sesión · UniVoz {% endblock %}
+{% block title %} Iniciar sesión | UniVoz {% endblock %}
 
 {% block enlace_cabecera %}
     <a href="{% url 'registro' %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}" hx-boost="false" class="uv-btn uv-btn-sm">Crear cuenta</a>
 {% endblock %}
 
-{% block poster_titulo %}Vuelve al tablón: <span class="uv-subrayado">el campus te está esperando.</span>{% endblock %}
+{% block poster_titulo %}Vuelve al tablón: el campus te está esperando.{% endblock %}
 
 {% block formulario %}
 <div class="uv-card p-6 sm:p-8">

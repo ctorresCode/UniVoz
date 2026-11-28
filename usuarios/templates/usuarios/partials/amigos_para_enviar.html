@@ -1,5 +1,5 @@
 {% load univoz %}
-{# Tus chats para la ventana «Enviar publicación» (usuarios/views.py amigos_para_enviar). #}
+{# Tus chats para la ventana “Enviar publicación” (usuarios/views.py amigos_para_enviar). #}
 {% for amigo in amigos %}
     <label data-enviar-persona="{{ amigo.username|lower }}"
            class="flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-transparent p-2 transition-colors hover:bg-papel has-[:checked]:border-tinta has-[:checked]:bg-azul-claro">

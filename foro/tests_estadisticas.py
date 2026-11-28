@@ -61,7 +61,7 @@ class PanelEstadisticasTest(TestCase):
         UsuarioForo.objects.create_user('caro', password='x', universidad=self.intec)
         self.client.force_login(self.admin)
         html = self.client.get(self.url).content.decode()
-        self.assertRegex(html, r'height:max\(100\.0%')  # no «100,0%» (formato español), que CSS ignora
+        self.assertRegex(html, r'height:max\(100\.0%')  # no “100,0%” (formato español), que CSS ignora
         self.assertRegex(html, r'width:\d+\.\d%')
         self.assertFalse(re.search(r'(height:max\(|width:)\d+,\d', html))
 

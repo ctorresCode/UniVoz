@@ -5,7 +5,7 @@
     {% for clave, lista in grupos.items %}
         {% if lista %}
         <div class="grupo-notif mb-6">
-            <h4 class="mb-2 px-1 text-[11px] font-extrabold uppercase tracking-[0.15em] text-tinta-suave">
+            <h4 class="mb-2 px-1 text-xs font-extrabold text-tinta-suave">
                 {% if clave == 'semana' %}Esta semana{% elif clave == 'mes' %}Este mes{% else %}Anteriores{% endif %}
             </h4>
             <div class="flex flex-col gap-2">
@@ -20,8 +20,8 @@
     {% if not grupos.semana and not grupos.mes and not grupos.anteriores %}
         <div id="mensaje-vacio-notificaciones" class="py-16 text-center">
             <span class="uv-icono-sticker bg-lila-claro">{% icono 'luna' %}</span>
-            <p class="mt-2 font-extrabold">Todo tranquilo por aquí</p>
-            <p class="mt-1 text-sm font-semibold text-tinta-suave">Cuando alguien interactúe contigo, lo verás en este panel.</p>
+            <p class="mt-2 font-extrabold">No tienes notificaciones</p>
+            <p class="mt-1 text-sm font-semibold text-tinta-suave">Cuando alguien te responda, te dé like o te siga, sale aquí.</p>
         </div>
     {% endif %}
 </div>

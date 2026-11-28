@@ -28,7 +28,7 @@ UNIVERSIDADES = [
         'sede': 'Santiago de los Caballeros, con campus en Santo Domingo', 'fundada': '1962', 'web': 'https://pucmm.edu.do',
         'resumen': 'Una de las universidades privadas más grandes y conocidas del país, con su campus principal en Santiago y otro en la capital.',
         'texto': [
-            'La PUCMM fue creada en 1962 por la Conferencia del Episcopado Dominicano y su nombre rinde homenaje a la encíclica «Mater et Magistra» del papa Juan XXIII. Nació en Santiago de los Caballeros y es una de las universidades privadas con más tradición del país. Además del campus de Santiago tiene un campus en Santo Domingo, de modo que estudiantes del Cibao y de la capital comparten la misma universidad.',
+            'La PUCMM fue creada en 1962 por la Conferencia del Episcopado Dominicano y su nombre rinde homenaje a la encíclica “Mater et Magistra” del papa Juan XXIII. Nació en Santiago de los Caballeros y es una de las universidades privadas con más tradición del país. Además del campus de Santiago tiene un campus en Santo Domingo, de modo que estudiantes del Cibao y de la capital comparten la misma universidad.',
             'Es conocida por sus programas de medicina, derecho, ingenierías y arquitectura, y por su vida de campus: clubes, deportes, voluntariado y actividades culturales. Muchos estudiantes llegan desde otras provincias y viven cerca del campus de Santiago.',
         ],
         'carreras': ['Medicina', 'Derecho', 'Ingeniería Telemática', 'Ingeniería Mecatrónica', 'Ingeniería Industrial', 'Arquitectura', 'Comunicación Social', 'Administración de Empresas'],
@@ -274,7 +274,7 @@ GUIAS = [
     },
 ]
 
-for _u in UNIVERSIDADES:  # «la UASD», pero «el INTEC» (Instituto)
+for _u in UNIVERSIDADES:  # “la UASD”, pero “el INTEC” (Instituto)
     _u.setdefault('el', 'la')
     _u['del'] = 'del' if _u['el'] == 'el' else 'de la'
 POR_SLUG = {u['slug']: u for u in UNIVERSIDADES}

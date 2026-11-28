@@ -1,12 +1,12 @@
 {% extends 'usuarios/auth_base.html' %}
 {% load univoz %}
-{% block title %} Recuperar con código · UniVoz {% endblock %}
+{% block title %} Recuperar con código | UniVoz {% endblock %}
 
 {% block enlace_cabecera %}
     <a href="{% url 'login' %}" hx-boost="false" class="uv-btn uv-btn-sm">Iniciar sesión</a>
 {% endblock %}
 
-{% block poster_titulo %}¿Sin correo? <span class="uv-subrayado">Tu código te devuelve la cuenta.</span>{% endblock %}
+{% block poster_titulo %}¿Sin correo? Tu código te devuelve la cuenta.{% endblock %}
 
 {% block formulario %}
 <div class="uv-card p-6 sm:p-8">

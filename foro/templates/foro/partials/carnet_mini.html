@@ -1,0 +1,53 @@
+{% load univoz %}
+{% comment %}
+Mini carnet de Explorar (toda la tarjeta lleva a su carnet, menos los botones): la franja de arriba y el cuerpo con el estilo que eligió esa persona (usuarios/estilo_carnet.py;
+su portada si tiene), su foto, nombre, universidad, insignia y el botón de seguir. En el celular, la foto y los datos van
+en fila; desde sm, en columna (3 por fila). Con sugerida=True es una de "Personas que quizás conozcas": lleva la X para
+quitarla, el motivo y su Seguir trae la siguiente sugerencia (usuarios.views.accion_persona_sugerida).
+{% endcomment %}
+{% with e=u|estilo_carnet %}
+<article data-url="{% url 'perfil_usuario' u.username %}"
+         onclick="if(!event.target.closest('a, button, form, input')) window.location.href = this.dataset.url"
+         class="uv-card-sm uv-card-hover relative flex cursor-pointer flex-col overflow-hidden {{ e.cuerpo }}">
+    {% if sugerida or ya_sugerida %}<input type="hidden" name="mostrados" value="{{ u.username }}">{% endif %}
+    {% if sugerida %}
+        <button type="button" hx-post="{% url 'accion_persona_sugerida' u.username 'descartar' %}"
+                hx-target="closest article" hx-swap="outerHTML" hx-include="#personas-sugeridas [name=mostrados]"
+                class="absolute right-2 top-2 z-10 grid h-7 w-7 cursor-pointer place-items-center rounded-full border-2 border-tinta bg-superficie text-tinta transition-transform hover:scale-110"
+                aria-label="Quitar a {{ u.username }} de las sugerencias" title="No me interesa">
+            <svg class="h-3.5 w-3.5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6l-12 12 M6 6l12 12"/></svg>
+        </button>
+    {% endif %}
+    <a href="{% url 'perfil_usuario' u.username %}" class="relative block h-12 flex-shrink-0 border-b-2 border-tinta sm:h-16 {% if not u.banner %}{% if e.arriba %}{{ e.arriba }}{% else %}{{ u.universidad|uni_color }}{% endif %}{% endif %}"
+       tabindex="-1" aria-hidden="true">
+        {% if u.banner %}<img loading="lazy" decoding="async" src="{{ u.banner.url }}" alt="" class="h-full w-full object-cover">{% else %}<span class="{{ e.patron }}"></span>{% endif %}
+        {% if u.insignia %}
+            <span class="uv-insignia uv-insignia-movil {{ u.insignia.clase }} absolute {% if sugerida %}left-2{% else %}right-2{% endif %} top-2" title="Ha traído {{ u.insignia.minimo }} amigos o más a UniVoz">{% icono u.insignia.icono %} {{ u.insignia.nombre }}</span>
+        {% endif %}
+    </a>
+    <div class="flex flex-1 items-start gap-3 px-3 pb-3 sm:flex-col sm:items-center sm:gap-0 sm:px-4 sm:pb-4 sm:text-center">
+        <a href="{% url 'perfil_usuario' u.username %}" class="uv-avatar -mt-5 h-14 w-14 flex-shrink-0 rotate-[-3deg] text-xl shadow-[3px_3px_0_var(--color-sombra)] sm:-mt-9 sm:h-[4.5rem] sm:w-[4.5rem] sm:text-3xl" aria-label="Carnet de {{ u.username }}">
+            {% if u.avatar %}<img loading="lazy" decoding="async" src="{{ u.avatar.url }}" alt="">{% else %}{{ u.username|inicial }}{% endif %}
+        </a>
+        <div class="min-w-0 flex-1 pt-1.5 sm:mt-2.5 sm:flex sm:w-full sm:flex-col sm:items-center sm:pt-0">
+            <a href="{% url 'perfil_usuario' u.username %}" class="block max-w-full truncate font-extrabold decoration-2 underline-offset-2 hover:underline">{{ u.username }}</a>
+            <p class="truncate text-xs font-semibold text-tinta-suave">@{{ u.username|lower }}{% if u.n_seguidores %}, {{ u.n_seguidores }} seguidor{{ u.n_seguidores|pluralize:"es" }}{% endif %}</p>
+            {% if sugerida and u.motivo %}<p class="mt-1 line-clamp-2 text-xs font-bold text-tinta-suave">{{ u.motivo }}</p>{% endif %}
+            {% if u.universidad %}
+                <a href="?uni={{ u.universidad.id }}" class="uv-chip {{ u.universidad|uni_color }} mt-1.5 max-w-full"><span class="truncate">{{ u.universidad.nombre }}</span></a>
+            {% endif %}
+            <div class="mt-2.5 sm:mt-auto sm:w-full sm:pt-4">
+                {% if sugerida %}
+                    <div class="flex sm:block">
+                        <button type="button" hx-post="{% url 'accion_persona_sugerida' u.username 'seguir' %}"
+                                hx-target="closest article" hx-swap="outerHTML" hx-include="#personas-sugeridas [name=mostrados]" hx-disabled-elt="this"
+                                class="uv-btn uv-btn-azul uv-btn-sm ml-auto justify-center px-3 sm:w-full">{% if u.motivo == 'Te sigue' %}Seguir también{% else %}+ Seguir{% endif %}</button>
+                    </div>
+                {% else %}
+                    {% include 'usuarios/partials/seguir_explorar.html' with persona=u lo_sigo=u.lo_sigo me_sigue=u.me_sigue %}
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</article>
+{% endwith %}

@@ -1,4 +1,4 @@
-"""«Guerra de Campus»: ranking semanal de universidades (foro/guerra.py)."""
+"""“Guerra de Campus”: ranking semanal de universidades (foro/guerra.py)."""
 from datetime import timedelta
 from unittest import mock
 
@@ -17,7 +17,7 @@ class GuerraDeCampusTest(TestCase):
         cache.clear()
         self.intec = Universidad.objects.create(nombre='INTEC')
         self.uasd = Universidad.objects.create(nombre='UASD')
-        hace_un_mes = timezone.now() - timedelta(days=30)  # cuentas «veteranas» (las nuevas no suman)
+        hace_un_mes = timezone.now() - timedelta(days=30)  # cuentas “veteranas” (las nuevas no suman)
         crear = lambda n, uni: UsuarioForo.objects.create_user(n, password='x', universidad=uni, date_joined=hace_un_mes)
         self.ana, self.bea = crear('ana', self.intec), crear('bea', self.intec)
         self.carlos = crear('carlos', self.uasd)
@@ -124,8 +124,8 @@ class GuerraDeCampusTest(TestCase):
         self.assertEqual((timezone.localtime(lunes).weekday(), timezone.localtime(lunes).hour), (0, 0))
         h = Hilo.objects.create(titulo='t', contenido='x', autor=self.carlos)
         Hilo.objects.filter(pk=h.pk).update(fecha_creacion=lunes - timedelta(minutes=1))  # domingo 23:59
-        self.assertEqual(self.puntos(), {})                    # ya no cuenta esta semana…
-        self.assertEqual(guerra.campeona_id(), self.uasd.pk)   # …y ganó la pasada: corona
+        self.assertEqual(self.puntos(), {})                    # ya no cuenta esta semana...
+        self.assertEqual(guerra.campeona_id(), self.uasd.pk)   # ...y ganó la pasada: corona
         self.client.force_login(self.ana)
         html = self.client.get(reverse('inicio')).content.decode()
         self.assertIn('Guerra de Campus', html)
@@ -138,7 +138,7 @@ class GuerraDeCampusTest(TestCase):
         self.client.force_login(self.ana)
         html = self.client.get(reverse('inicio')).content.decode()
         self.assertIn(f'data-guerra-uni="{self.uasd.pk}" data-guerra-puntos="10"', html)
-        self.assertIn('Tu uni: <strong class="text-white">INTEC</strong> · 2.º lugar · 5 pts', html)
+        self.assertIn('Tu uni: <strong class="text-white">INTEC</strong>, 2.º lugar con 5 pts.', html)
         self.assertIn('A INTEC le faltan 6 pts para pasar a UASD', html)         # la frase que pica
         self.assertIn('¿Tu uni?', html)                                           # el 3.er escalón está libre
         self.assertContains(self.client.get(reverse('guerra_de_campus')), 'id="guerra-campus"')  # se refresca en vivo

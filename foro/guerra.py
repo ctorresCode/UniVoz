@@ -1,5 +1,5 @@
 """
-«Guerra de Campus»: ranking semanal de universidades en el tablón.
+“Guerra de Campus”: ranking semanal de universidades en el tablón.
 
 Cada estudiante suma puntos a SU universidad por lo que hace esa semana (lunes 00:00 a domingo
 23:59, hora de RD):
@@ -13,7 +13,7 @@ Para que gane la universidad con más gente activa (y no quien más spamea):
   * comentar en tu propio hilo, darte like o votar en tu propia encuesta no suma;
   * quitar un like resta lo que sumó;
   * de una misma persona a otra cuentan como mucho TOPE_POR_PAREJA comentarios y otros tantos
-    likes por semana: dos cuentas no pueden «alimentarse» entre ellas sin fin;
+    likes por semana: dos cuentas no pueden “alimentarse” entre ellas sin fin;
   * solo suman las cuentas con al menos ANTIGUEDAD_MINIMA (crear cuentas para ganar no sirve);
   * lo borrado u ocultado por moderación deja de sumar, y las cuentas suspendidas no cuentan.
 
@@ -81,7 +81,7 @@ def puntos_por_estudiante(desde):
 
 
 def ranking(desde):
-    """[(universidad, puntos), …] de más a menos (solo las que tienen puntos)."""
+    """[(universidad, puntos), ...] de más a menos (solo las que tienen puntos)."""
     from usuarios.models import Universidad, UsuarioForo
     por_estudiante = puntos_por_estudiante(desde)
     por_uni = defaultdict(int)
@@ -161,7 +161,7 @@ def resumen(usuario):
             if uni.pk == usuario.universidad_id:
                 mia = {'universidad': uni, 'posicion': posicion, 'puntos': puntos}
                 break
-    # El podio se pinta 2.º · 1.º · 3.º (el primero en el centro y más alto); los huecos quedan «¿Tu U?»
+    # El podio se pinta 2.º · 1.º · 3.º (el primero en el centro y más alto); los huecos quedan “¿Tu U?”
     escalones = []
     for posicion in (2, 1, 3):
         uni, puntos = filas[posicion - 1] if len(filas) >= posicion else (None, 0)

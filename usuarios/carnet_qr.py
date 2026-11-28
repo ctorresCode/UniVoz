@@ -2,7 +2,7 @@
 QR del reverso del carnet (usuarios/templates/usuarios/perfil.html): lleva a univoz.com.do/i/<usuario>.
 
 Ese enlace ya hace lo correcto para cada quien (usuarios/invitaciones.enlace): a quien NO tiene cuenta le
-muestra «X te invita a UniVoz» y, si se registra, cuenta como invitación de X (puntos para la Guerra de
+muestra “X te invita a UniVoz” y, si se registra, cuenta como invitación de X (puntos para la Guerra de
 Campus e insignias); a quien ya tiene cuenta lo lleva al carnet de X para seguirlo.
 
 Se genera aquí (segno, sin servicios externos). Corrección de errores H (hasta ~30 %): así cabe el logo

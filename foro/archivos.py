@@ -21,17 +21,19 @@ from django.conf import settings
 from django.db import transaction
 from django.db.models.signals import post_delete, post_save, pre_save
 
-from foro.models import Hilo, PruebaReporte
-from usuarios.models import Mensaje, Sticker, UsuarioForo
+from foro.models import Hilo, PruebaReporte, Respuesta
+from usuarios.models import Grupo, Mensaje, Sticker, UsuarioForo
 
 logger = logging.getLogger(__name__)
 
 CAMPOS_ARCHIVO = {
     Hilo: ('imagen', 'imagen2', 'imagen3', 'imagen4'),
+    Respuesta: ('imagen', 'sticker_imagen'),
     Mensaje: ('imagen', 'imagen2', 'imagen3', 'imagen4', 'audio'),
     PruebaReporte: ('imagen', 'audio'),
     UsuarioForo: ('avatar', 'banner', 'fondo_foto'),
     Sticker: ('imagen',),
+    Grupo: ('foto',),  # al salir el último integrante el grupo se borra: su foto también
 }
 
 

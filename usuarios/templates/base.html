@@ -16,7 +16,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="UniVoz" />
     <meta property="og:locale" content="es_DO" />
-    <meta property="og:title" content="{{ og_titulo|default:'UniVoz · Lo que se habla en el campus' }}" />
+    <meta property="og:title" content="{{ og_titulo|default:'UniVoz | Lo que se habla en el campus' }}" />
     <meta property="og:description" content="{{ descripcion }}" />
     <meta property="og:url" content="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}" />
     {% if og_imagen %}
@@ -32,7 +32,7 @@
     {% endwith %}
     {% block head_extra %}{% endblock %}
     {% if ADSENSE_CLIENT %}<meta name="google-adsense-account" content="{{ ADSENSE_CLIENT }}">{% endif %}
-    {# Anuncios solo en páginas con contenido: las políticas de AdSense no los permiten en pantallas sin él (entrar, registrarse, ajustes de la cuenta, errores…). Esas páginas dejan este bloque vacío. #}
+    {# Anuncios solo en páginas con contenido: las políticas de AdSense no los permiten en pantallas sin él (entrar, registrarse, ajustes de la cuenta, errores...). Esas páginas dejan este bloque vacío. #}
     {% block adsense %}{% if ADSENSE_CLIENT %}
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ ADSENSE_CLIENT }}" crossorigin="anonymous"></script>
     {% endif %}{% endblock %}
@@ -124,9 +124,7 @@
             onmouseout="this.style.background='transparent'"
             aria-label="Cerrar aviso"
             style="flex-shrink:0; border:none; background:transparent; border-radius:9999px; padding:4px; cursor:pointer; color:#0f1b3d; display:flex; transition:background 0.2s;">
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-        <path d="M18.36 5.64L12 12l6.36 6.36-1.42 1.42L10.59 13.4 4.22 19.78 2.8 18.36 9.18 12 2.8 5.64 4.22 4.22l6.37 6.36 6.36-6.36z"></path>
-      </svg>
+      <svg width="16" height="16" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6l-12 12 M6 6l12 12"/></svg>
     </button>
   </div>
 {% endfor %}
@@ -153,7 +151,7 @@
 
     <div id="visor-global" onclick="cerrarVisorGlobal()" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background-color:rgba(0,0,0,0.92); z-index:99999; align-items:center; justify-content:center; padding:16px; box-sizing:border-box;">
         <button onclick="cerrarVisorGlobal()" style="position:absolute; top:24px; right:24px; background:rgba(255,255,255,0.1); border:none; border-radius:9999px; padding:12px; cursor:pointer; color:#fff; display:flex; transition: background 0.2s;">
-            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M18.36 5.64L12 12l6.36 6.36-1.42 1.42L10.59 13.4 4.22 19.78 2.8 18.36 9.18 12 2.8 5.64 4.22 4.22l6.37 6.36 6.36-6.36z"></path></svg>
+            <svg width="24" height="24" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6l-12 12 M6 6l12 12"/></svg>
         </button>
         <img id="img-visor-global" alt="Vista ampliada" onclick="event.stopPropagation()" style="max-width:100%; max-height:90vh; object-fit:contain; border-radius:12px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);">
     </div>

@@ -1,9 +1,9 @@
 """
-«Personas que quizás conozcas» (en Explorar).
+“Personas que quizás conozcas” (en Explorar).
 
 Cada candidata suma puntos por señales, como en las redes sociales habituales:
 
-  * Te sigue y tú a ella no ........................ la sugerencia más obvia («seguir también»)
+  * Te sigue y tú a ella no ........................ la sugerencia más obvia (“seguir también”)
   * Amigos en común (gente que sigues que la sigue)  la señal más fuerte, por cada amigo
   * Misma universidad
   * Gustos parecidos: dieron like a los mismos hilos
@@ -12,7 +12,7 @@ Cada candidata suma puntos por señales, como en las redes sociales habituales:
   * Activa en las últimas 2 semanas, tiene foto ..... desempates
 
 Nunca salen: tú, quien ya sigues, bloqueos en cualquier sentido, cuentas suspendidas y las que
-quitaste con la X. El motivo nunca revela un like concreto («Les gustan cosas parecidas»).
+quitaste con la X. El motivo nunca revela un like concreto (“Les gustan cosas parecidas”).
 
 La lista ordenada se guarda 30 minutos por persona; al leerla se vuelven a quitar quienes ya
 sigues o descartaste, así que seguir o descartar se nota al instante sin recalcular todo.

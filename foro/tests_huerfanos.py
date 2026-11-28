@@ -21,7 +21,7 @@ class ContenidoHuerfanoTest(TestCase):
         Sugerencia.objects.create(usuario=self.bob, contenido='idea de bob')
         hilo_ana.likes.add(self.bob)
         Hilo.objects.filter(pk=hilo_ana.pk).update(likes_count=1)
-        self.bob.delete()  # como el botón «Eliminar» del panel de administración
+        self.bob.delete()  # como el botón “Eliminar” del panel de administración
         self.assertFalse(Hilo.objects.filter(pk=hilo_bob.pk).exists())
         self.assertFalse(Respuesta.objects.filter(autor=None).exists())
         self.assertFalse(Sugerencia.objects.filter(usuario=None).exists())

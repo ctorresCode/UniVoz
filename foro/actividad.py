@@ -4,7 +4,7 @@ Datos para el panel de estadísticas (solo el admin los ve, ver foro/estadistica
   * ActividadDiaria: qué personas entraron cada día. Se escribe como mucho una vez por persona y
     día (la caché evita tocar la base de datos en cada petición).
   * Visitantes sin cuenta: cuántas personas distintas ven la portada, el login o el registro cada
-    día y de dónde llegan (Instagram, TikTok, Google…). Se usa una cookie propia con un número al
+    día y de dónde llegan (Instagram, TikTok, Google...). Se usa una cookie propia con un número al
     azar, solo para no contar dos veces a la misma persona en el día; nunca sale de UniVoz.
   * ContadorDiario guarda solo totales por día: ningún dato personal.
 """
@@ -24,7 +24,7 @@ COOKIE_VISITANTE = 'uv_v'
 COOKIE_ORIGEN = 'uv_origen'
 PAGINAS_PUBLICAS = ('/', '/login/', '/registro/')
 IGNORAR = ('/static/', '/media/', '/vivo/', '/estado/', '/salud/', '/sw.js', '/manifest', '/favicon', '/robots', '/sitemap')
-# Robots y vistas previas de enlaces (WhatsApp, Facebook…) no son personas.
+# Robots y vistas previas de enlaces (WhatsApp, Facebook...) no son personas.
 ROBOTS = ('bot', 'crawl', 'spider', 'slurp', 'preview', 'facebookexternalhit', 'whatsapp', 'telegram',
           'discord', 'curl', 'python', 'wget', 'headless', 'uptimerobot', 'lighthouse')
 

@@ -58,7 +58,7 @@ class WebsocketVivoTest(SimpleTestCase):
             ws = ApplicationCommunicator(application, alcance)
             await ws.send_input({'type': 'websocket.connect'})
             self.assertEqual((await ws.receive_output(3))['type'], 'websocket.accept')
-            # Lo publica el código normal (un hilo nuevo, un like…), desde un hilo síncrono como en una vista
+            # Lo publica el código normal (un hilo nuevo, un like...), desde un hilo síncrono como en una vista
             await sync_to_async(vivo.publicar)({'eventType': 'INSERT', 'table': 'foro_hilo', 'new': {'id': 7, 'autor_id': 1, 'activo': True}, 'old': {}})
             recibido = json.loads((await ws.receive_output(3))['text'])
             await ws.send_input({'type': 'websocket.disconnect', 'code': 1000})

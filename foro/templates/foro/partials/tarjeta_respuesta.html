@@ -14,16 +14,19 @@
                     {# La universidad de quien responde, igual que en los hilos (con la corona si va ganando la Guerra de Campus) #}
                     <a href="{% url 'inicio' %}?uni={{ uni.id }}" class="uv-chip uv-chip-girado {{ uni|uni_color }} flex-shrink-0 self-center px-2 py-0 text-[10px] transition-transform hover:rotate-0">{{ uni.nombre }}{% if uni|es_campeona %}{% corona "ml-0.5 inline h-3 w-3 align-[-2px]" %}{% endif %}</a>
                 {% endif %}{% endwith %}
-                <span class="flex-shrink-0 text-xs font-semibold text-tinta-suave">{{ hijo.fecha_creacion|hace }}</span>
+                <span class="flex-shrink-0 text-xs font-semibold text-tinta-suave">{{ hijo.fecha_creacion|hace }}{% if hijo.editado %} (editado){% endif %}</span>
             </div>
             {% include 'foro/partials/menu_respuesta.html' with r=hijo destino='' %}
         </div>
-        <p class="mt-1 whitespace-pre-line wrap-anywhere text-[15px] font-medium leading-relaxed">{{ hijo.contenido|con_menciones }}</p>
+        <div id="cuerpo-respuesta-{{ hijo.id }}">
+            {% if hijo.contenido %}<p class="mt-1 whitespace-pre-line wrap-anywhere text-[15px] font-medium leading-relaxed">{{ hijo.contenido|con_menciones }}</p>{% endif %}
+            {% include 'foro/partials/adjunto_respuesta.html' with r=hijo %}
+        </div>
 
         <div class="-ml-2 mt-1.5 flex items-center gap-1">
             {% include 'foro/partials/boton_like_respuesta.html' with respuesta=hijo %}
             <a href="{% url 'detalle_respuesta' hijo.public_id %}" class="uv-accion" aria-label="Respuestas a este comentario">
-                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
+                <svg class="h-4 w-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14l-4 -4l4 -4 M5 10h11a4 4 0 1 1 0 8h-1"/></svg>
                 <span id="contador-hijas-{{ hijo.id }}" class="text-xs">{% if hijo.conteo_respuestas_hijas is not None %}{{ hijo.conteo_respuestas_hijas }}{% else %}{{ hijo.respuestas_hijas.count }}{% endif %}</span>
             </a>
         </div>

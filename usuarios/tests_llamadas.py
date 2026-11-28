@@ -88,9 +88,9 @@ class LlamadasTest(TestCase):
         llamada = Llamada.objects.get()
         self.assertEqual(llamada.estado, Llamada.COMPLETADA)
         self.assertEqual(llamada.duracion, 125)
-        self.assertIn('Llamada de voz · 2:05', self.registro(self.ana, self.bob))
-        self.assertIn('Llamada de voz · 2:05', self.registro(self.bob, self.ana))
-        self.assertEqual(Mensaje.objects.get().leido, True)                          # una completada no cuenta como «sin leer»
+        self.assertIn('Llamada de voz (2:05)', self.registro(self.ana, self.bob))
+        self.assertIn('Llamada de voz (2:05)', self.registro(self.bob, self.ana))
+        self.assertEqual(Mensaje.objects.get().leido, True)                          # una completada no cuenta como “sin leer”
 
     def test_rechazada_cancelada_y_perdida(self):
         casos = [
@@ -107,14 +107,14 @@ class LlamadasTest(TestCase):
                     self.accion(quien, accion, llamada_id, **datos)
                 self.assertEqual(Llamada.objects.get().estado, estado)
                 perdida = estado != Llamada.RECHAZADA
-                if perdida:                                                          # «Llamada perdida» por push…
+                if perdida:                                                          # “Llamada perdida” por push...
                     self.assertTrue(push.call_args.args[1].startswith('Llamada perdida'))
-                else:                                                                # …o, si la rechazó, se cierra el aviso
+                else:                                                                # ...o, si la rechazó, se cierra el aviso
                     self.assertEqual(push.call_args.kwargs['extra'], {'cerrar': True})
-                self.assertEqual(Mensaje.objects.get().leido, not perdida)           # la perdida cuenta como sin leer…
+                self.assertEqual(Mensaje.objects.get().leido, not perdida)           # la perdida cuenta como sin leer...
                 self.assertIn(para_ana, self.registro(self.ana, self.bob))
                 self.assertIn(para_bob, self.registro(self.bob, self.ana))
-                self.assertTrue(Mensaje.objects.get().leido)                         # …hasta que bob abre el chat
+                self.assertTrue(Mensaje.objects.get().leido)                         # ...hasta que bob abre el chat
 
     def test_ocupado(self):
         self.llamar(self.ana, self.bob)                                              # a bob le está sonando
@@ -224,7 +224,7 @@ class SenalizacionTest(TransactionTestCase):
             # eva no está en la llamada: no puede meterle señales a nadie
             await ws['eva'].send_input({'type': 'websocket.receive', 'text': json.dumps({'t': 'llamada', 'id': llamada.pk, 'senal': oferta})})
             de_eva = await self.mensajes(ws['ana']) + await self.mensajes(ws['bob'])
-            # latido: «sigo en la llamada»
+            # latido: “sigo en la llamada”
             await ws['bob'].send_input({'type': 'websocket.receive', 'text': json.dumps({'t': 'llamada', 'id': llamada.pk, 'latido': 1})})
             await self.mensajes(ws['bob'])
             for w in ws.values():
@@ -305,7 +305,7 @@ class AvisoDelTelefonoTest(TestCase):
             self.assertEqual(sw.post(url_aviso).status_code, 200)
         self.assertEqual(Llamada.objects.get().estado, Llamada.RECHAZADA)
         self.assertEqual(cierre.call_args.kwargs['extra'], {'cerrar': True})       # se quita de sus otros dispositivos
-        self.assertEqual(cierre.call_args.args[1:3], ('Llamada de ana', 'Rechazada'))  # nunca un «UniVoz» vacío
+        self.assertEqual(cierre.call_args.args[1:3], ('Llamada de ana', 'Rechazada'))  # nunca un “UniVoz” vacío
         self.assertEqual(sw.post(url_aviso).status_code, 403)                     # un solo uso
 
     def test_contestar_cierra_el_aviso_y_la_perdida_lo_reemplaza(self):
@@ -316,7 +316,7 @@ class AvisoDelTelefonoTest(TestCase):
         self.assertEqual(push.call_args.kwargs['extra'], {'cerrar': True})
         self.assertEqual(push.call_args.kwargs['etiqueta'], f'llamada:{llamada_id}')
         self.assertEqual(push.call_args.args[1:3], ('Llamada de ana', 'Contestada'))
-        # otra llamada que nadie contesta: la «perdida» usa la misma etiqueta (reemplaza a la que sonaba)
+        # otra llamada que nadie contesta: la “perdida” usa la misma etiqueta (reemplaza a la que sonaba)
         Llamada.objects.filter(pk=llamada_id).update(estado=Llamada.COMPLETADA)
         llamada_id, _ = self.llamar()
         with mock.patch('usuarios.llamadas.avisar') as push:
@@ -338,7 +338,7 @@ class PushTest(TestCase):
 
     def test_mensajes_seguidos_del_chat_llegan_todos_pero_sin_sonar_otra_vez(self):
         # 3 notas de voz en un minuto: antes solo avisaba la primera; ahora llegan las 3 y las otras 2
-        # reemplazan el aviso en silencio. Los demás avisos (likes…) siguen siendo uno por minuto.
+        # reemplazan el aviso en silencio. Los demás avisos (likes...) siguen siendo uno por minuto.
         from django.core.cache import cache
         from foro import push
         cache.clear()
@@ -363,5 +363,5 @@ class PushTest(TestCase):
         with mock.patch('pywebpush.webpush', return_value=respuesta), self.assertLogs('foro.push', level='INFO') as registro:
             push._enviar([{'endpoint': 'https://fcm.googleapis.com/fcm/send/secreto123', 'p256dh': 'k', 'auth': 'a'}],
                          {'etiqueta': 'chat:7', 'silencioso': True})
-        self.assertIn('Push «chat:7» → fcm.googleapis.com: 201 (en silencio)', registro.output[0])
+        self.assertIn('Push “chat:7” → fcm.googleapis.com: 201 (en silencio)', registro.output[0])
         self.assertNotIn('secreto123', registro.output[0])               # el registro no guarda el dispositivo

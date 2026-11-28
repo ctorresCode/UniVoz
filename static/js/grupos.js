@@ -1,5 +1,5 @@
 /* grupos.js — grupos de chat (usuarios/grupos.py), en la página de Mensajes.
-   «Grupo» (arriba de la lista de chats) abre #dialogo-grupo-nuevo: nombre, foto opcional y amigos
+   “Grupo” (arriba de la lista de chats) abre #dialogo-grupo-nuevo: nombre, foto opcional y amigos
    (mínimo 2). Con un grupo abierto, su cabecera abre #dialogo-grupo-info: integrantes, añadir, quitar,
    hacer administrador, renombrar, foto, silenciar, salir y denunciar a alguien. */
 (function () {
@@ -9,7 +9,7 @@
   const info = function () { return document.getElementById('dialogo-grupo-info'); };
   let fotoNueva = null;
 
-  // Aviso que quedó pendiente de una acción que recargó la página («Añadiste a Ana»)
+  // Aviso que quedó pendiente de una acción que recargó la página (“Añadiste a Ana”)
   try {
     const pendiente = sessionStorage.getItem(AVISO);
     if (pendiente) { sessionStorage.removeItem(AVISO); window.addEventListener('load', function () { mostrarToast(pendiente, 'ok'); }); }
@@ -94,7 +94,7 @@
       datos.delete('foto');
       if (fotoNueva) datos.append('foto', fotoNueva, 'grupo.jpg');
       boton.disabled = true;
-      boton.textContent = 'Creando…';
+      boton.textContent = 'Creando...';
       errorNuevo('');
       try {
         const r = await postear(form.dataset.url, datos);

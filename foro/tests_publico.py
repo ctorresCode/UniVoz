@@ -61,7 +61,7 @@ class EnlaceCompartidoTest(TestCase):
         self.assertContains(r, 'apuntes')
         self.assertNotContains(r, 'SECRETO-ANONIMO')
         self.assertContains(r, 'content="autoraxyz en UniVoz"')
-        self.assertContains(r, 'content="UNAPEC · Estudio medicina"')
+        self.assertContains(r, 'content="UNAPEC. Estudio medicina"')
         self.assertContains(r, '<meta name="robots" content="noindex" />')
 
     def test_lo_demas_sigue_pidiendo_cuenta(self):

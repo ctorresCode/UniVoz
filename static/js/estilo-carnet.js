@@ -1,6 +1,6 @@
-/* estilo-carnet.js — «Estilo del carnet» en Editar carnet (usuarios/templates/usuarios/partials/estilo_carnet.html):
+/* estilo-carnet.js — “Estilo del carnet” en Editar carnet (usuarios/templates/usuarios/partials/estilo_carnet.html):
    al tocar un color o un dibujito, la vista previa cambia al momento (las mismas clases que usa el carnet de verdad,
-   ver usuarios/estilo_carnet.py). «Guardar estilo» envía el formulario. */
+   ver usuarios/estilo_carnet.py). “Guardar estilo” envía el formulario. */
 (function () {
   const f = document.getElementById('estilo');
   if (!f) return;
@@ -39,7 +39,7 @@
   }
   f.addEventListener('change', pintar);
   f.querySelector('[data-ep-original]').addEventListener('click', () => {
-    for (const [n, v] of [['arriba', 'uni'], ['patron', 'puntos'], ['cuerpo', 'blanco'], ['fondo', 'papel'], ['fondo_patron', 'puntos']]) {
+    for (const [n, v] of [['arriba', 'uni'], ['patron', 'puntos'], ['cuerpo', 'blanco'], ['fondo', 'papel'], ['fondo_patron', 'liso']]) {
       const r = f.querySelector(`input[name="${n}"][value="${v}"]`); if (r) r.checked = true;
     }
     f.querySelector('input[name="juego"]').checked = false;
@@ -49,7 +49,7 @@
   });
 
   /* ---- Fondo: color o foto. La foto se sube al momento (pasa por el filtro en el servidor) y queda puesta.
-     El color se guarda aparte (input fondo), así al volver a «Color» o quitar la foto se recupera el de antes. ---- */
+     El color se guarda aparte (input fondo), así al volver a “Color” o quitar la foto se recupera el de antes. ---- */
   function modo(m) {
     tipo.value = m;
     f.querySelectorAll('[data-fondo-modo]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.fondoModo === m)));
@@ -79,7 +79,7 @@
     const archivo = subir.files[0]; subir.value = '';
     if (!archivo) return;
     const texto = subirTexto.textContent;
-    subirTexto.textContent = 'Revisando tu foto…'; subir.disabled = true;
+    subirTexto.textContent = 'Revisando tu foto...'; subir.disabled = true;
     try {
       const reducida = window.comprimirImagen ? await comprimirImagen(archivo, 1920) : archivo;
       const datos = new FormData(); datos.append('foto', reducida);

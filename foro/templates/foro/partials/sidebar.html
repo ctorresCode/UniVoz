@@ -24,13 +24,13 @@
 
         <div class="ml-auto flex items-center gap-2 md:ml-0">
             <a href="{% url 'bandeja_mensajes' %}" class="uv-btn-icono hidden md:inline-flex" aria-label="Mensajes" title="Mensajes">
-                <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h8M8 14h5m-9 6l2.6-2.6A2 2 0 018 17h10a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v14z"/></svg>
+                <svg class="h-5 w-5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20l1.3 -3.9c-2.324 -3.437 -1.426 -7.872 2.1 -10.374c3.526 -2.501 8.59 -2.296 11.845 .48c3.255 2.777 3.695 7.266 1.029 10.501c-2.666 3.235 -7.615 4.215 -11.574 2.293l-4.7 1"/></svg>
                 <span id="badge-mensajes-desktop" class="uv-contador {% if not total_mensajes_sin_leer %}hidden{% endif %}"><span id="badge-mensajes-desktop-count">{{ total_mensajes_sin_leer|default:"0" }}</span></span>
             </a>
 
             <button type="button" onclick="toggleNotifications()" hx-get="{% url 'notificaciones' %}" hx-target="#notificaciones-lista" hx-trigger="click"
                     class="uv-btn-icono" aria-label="Notificaciones" title="Notificaciones">
-                <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 00-4-5.7V5a2 2 0 10-4 0v.3A6 6 0 006 11v3.2c0 .5-.2 1-.6 1.4L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+                <svg class="h-5 w-5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6 M9 17v1a3 3 0 0 0 6 0v-1"/></svg>
                 <span id="badge-notif-desktop" class="uv-contador max-md:hidden! {% if not total_notificaciones_sin_leer %}hidden{% endif %}"><span id="badge-notif-desktop-count">{{ total_notificaciones_sin_leer|default:"0" }}</span></span>
                 <span id="badge-notif-mobile" class="uv-punto md:hidden {% if not total_notificaciones_sin_leer %}hidden{% endif %}"></span>
             </button>
@@ -50,7 +50,7 @@
                         {% with mi_uni=request.user|universidad_de %}{% if mi_uni %}<span class="uv-chip mt-1.5 {{ mi_uni|uni_color }}">{{ mi_uni.nombre }}</span>{% endif %}{% endwith %}
                     </div>
                     <a href="{% url 'perfil_usuario' request.user.username %}" role="menuitem" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold hover:bg-papel">
-                        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2"/></svg>
+                        <svg class="h-4 w-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4m0 3a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v10a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3z M9 10m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M15 8l2 0 M15 12l2 0 M7 16l10 0"/></svg>
                         Mi carnet
                     </a>
                     <a href="{% url 'invitar' %}" role="menuitem" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold hover:bg-papel">
@@ -72,7 +72,7 @@
                     {% endif %}
                     {% if request.user.es_admin %}
                     <a href="{% url 'estadisticas' %}" role="menuitem" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold hover:bg-papel">
-                        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 20V10m6 10V4m6 16v-7m4 7H2"/></svg>
+                        <svg class="h-4 w-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z M15 9a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z M9 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z M4 20h14"/></svg>
                         Estadísticas
                     </a>
                     <a href="{% url 'admin:index' %}" role="menuitem" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold hover:bg-papel">
@@ -81,16 +81,16 @@
                     </a>
                     {% endif %}
                     <a href="https://ko-fi.com/cubedube" target="_blank" rel="noopener noreferrer" role="menuitem" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold hover:bg-papel">
-                        <svg class="h-4 w-4 text-coral" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.2 0 3.6 1.2 4.3 2.4.7-1.2 2.1-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>
+                        <svg class="h-4 w-4 text-coral" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/></svg>
                         Apoyar UniVoz
                     </a>
                     <button type="button" data-pwa-instalar role="menuitem" class="hidden flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold hover:bg-papel">
-                        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m0 0l-4-4m4 4l4-4M6 20h12"/></svg>
+                        <svg class="h-4 w-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2 M7 11l5 5l5 -5 M12 4l0 12"/></svg>
                         Instalar app
                     </button>
                     {% include 'foro/partials/selector_tema.html' %}
                     <button type="button" onclick="cerrarSesion()" role="menuitem" class="mt-1 flex w-full cursor-pointer items-center gap-3 rounded-xl border-t-2 border-dashed border-tinta/20 px-3 py-2.5 text-left text-sm font-bold text-coral hover:bg-coral-claro">
-                        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                        <svg class="h-4 w-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 8v-2a2 2 0 0 0 -2 -2h-7a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2 -2v-2 M9 12h12l-3 -3 M18 15l3 -3"/></svg>
                         Cerrar sesión
                     </button>
                 </div>
@@ -107,7 +107,7 @@
     <div class="flex flex-shrink-0 items-center justify-between border-b-2 border-tinta bg-sol px-5 py-4">
         <h2 class="uv-titulo text-2xl">Notificaciones</h2>
         <button type="button" onclick="toggleNotifications()" class="uv-btn-icono h-10 w-10" aria-label="Cerrar notificaciones">
-            <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            <svg class="h-5 w-5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6l-12 12 M6 6l12 12"/></svg>
         </button>
     </div>
 
@@ -134,7 +134,7 @@
 
     <div id="notificaciones-lista" class="flex-1 overflow-y-auto px-4 py-4">
         <div class="py-16 text-center">
-            <p class="animate-pulse text-sm font-bold text-tinta-suave">Cargando notificaciones…</p>
+            <p class="animate-pulse text-sm font-bold text-tinta-suave">Cargando notificaciones...</p>
         </div>
     </div>
 </aside>

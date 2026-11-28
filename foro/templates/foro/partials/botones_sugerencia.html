@@ -4,7 +4,7 @@
         {% csrf_token %}
         <button type="submit" title="Apoyar esta idea" aria-pressed="{% if sugerencia.les_gusta_al_usuario %}true{% else %}false{% endif %}"
                 class="flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-sm font-extrabold transition-colors {% if sugerencia.les_gusta_al_usuario %}bg-menta text-white{% else %}hover:bg-menta-claro{% endif %}">
-            <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l8 10h-5v6H9v-6H4l8-10z"/></svg>
+            <svg class="h-4 w-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 20v-8h-3.586a1 1 0 0 1 -.707 -1.707l6.586 -6.586a1 1 0 0 1 1.414 0l6.586 6.586a1 1 0 0 1 -.707 1.707h-3.586v8a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"/></svg>
             <span id="sug-like-count-{{ sugerencia.id }}">{{ sugerencia.conteo_likes|default:"0" }}</span>
         </button>
     </form>
@@ -13,7 +13,7 @@
         {% csrf_token %}
         <button type="submit" title="No me convence" aria-pressed="{% if sugerencia.no_les_gusta_al_usuario %}true{% else %}false{% endif %}"
                 class="flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-sm font-extrabold transition-colors {% if sugerencia.no_les_gusta_al_usuario %}bg-coral text-white{% else %}hover:bg-coral-claro{% endif %}">
-            <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20l-8-10h5V4h6v6h5l-8 10z"/></svg>
+            <svg class="h-4 w-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4v8h3.586a1 1 0 0 1 .707 1.707l-6.586 6.586a1 1 0 0 1 -1.414 0l-6.586 -6.586a1 1 0 0 1 .707 -1.707h3.586v-8a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1z"/></svg>
             <span id="sug-dislike-count-{{ sugerencia.id }}">{{ sugerencia.conteo_dislikes|default:"0" }}</span>
         </button>
     </form>

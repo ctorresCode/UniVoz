@@ -1,6 +1,6 @@
 {% extends 'usuarios/auth_base.html' %}
 {% load univoz %}
-{% block title %} Crear cuenta · UniVoz {% endblock %}
+{% block title %} Crear cuenta | UniVoz {% endblock %}
 
 {% block enlace_cabecera %}
     <a href="{% url 'login' %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}" hx-boost="false" class="uv-btn uv-btn-sm">Iniciar sesión</a>
@@ -163,7 +163,7 @@
             textoFuerza.textContent = textoInicial;
             textoFuerza.classList.add('text-tinta-suave');
         } else {
-            textoFuerza.textContent = 'Seguridad: ' + NIVELES[nivel].texto + (pass1.value.length < 8 ? ' · faltan ' + (8 - pass1.value.length) + ' caracteres' : '');
+            textoFuerza.textContent = 'Seguridad: ' + NIVELES[nivel].texto + (pass1.value.length < 8 ? '. Faltan ' + (8 - pass1.value.length) + ' caracteres' : '');
             textoFuerza.classList.add(NIVELES[nivel].clase);
         }
     }
@@ -203,7 +203,7 @@
         boton.disabled = true;
         boton.querySelector('.spinner-registro').classList.remove('hidden');
         boton.querySelector('.flecha-registro').classList.add('hidden');
-        boton.querySelector('.texto-registro').textContent = 'Creando tu cuenta…';
+        boton.querySelector('.texto-registro').textContent = 'Creando tu cuenta...';
     });
 
     if (pass1.value) pintarFuerza();

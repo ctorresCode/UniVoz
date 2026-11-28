@@ -68,6 +68,9 @@ def _imagenes(reporte):
     try:
         if reporte.hilo:
             return [img.url for img in reporte.hilo.imagenes_lista]
+        if reporte.respuesta:
+            r = reporte.respuesta
+            return [u for u in (r.imagen.url if r.imagen else '', r.sticker_url) if u]
         if reporte.mensaje:
             urls = [img.url for img in reporte.mensaje.imagenes_lista]
             if reporte.mensaje.sticker_id:
@@ -253,6 +256,6 @@ def moderar_reporte(request, pk):
         else:
             raise Http404
         transaction.on_commit(avisar_cambio_en_moderacion)  # el resto del equipo lo ve al momento
-    logger.info('Moderación: %s hizo «%s» en el reporte %s', yo.username, accion, reporte.pk)
+    logger.info('Moderación: %s hizo “%s” en el reporte %s', yo.username, accion, reporte.pk)
     messages.success(request, texto)
     return redirect('moderacion')

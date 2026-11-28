@@ -232,7 +232,7 @@
           '<button type="button" data-editor-accion="cancelar" class="rounded-full px-3 py-2 text-sm font-extrabold hover:bg-tinta/10">Cancelar</button>' +
           '<span class="min-w-0 flex-1 truncate text-center text-sm font-extrabold">' + (encuadre ? encuadre.titulo : modo === 'sticker' ? 'Sticker' : 'Editar foto') + '</span>' +
           '<button type="button" data-editor-accion="deshacer" class="rounded-full p-2 hover:bg-tinta/10 disabled:opacity-30" aria-label="Deshacer" title="Deshacer">' +
-            '<svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg>' +
+            '<svg class="h-5 w-5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14l-4 -4l4 -4 M5 10h11a4 4 0 1 1 0 8h-1"/></svg>' +
           '</button>' +
           '<button type="button" data-editor-accion="listo" class="uv-btn uv-btn-azul uv-btn-sm">' + (modo === 'sticker' ? 'Guardar' : 'Listo') + '</button>' +
         '</div>' +
@@ -540,13 +540,13 @@
         html = '<p class="text-center text-xs font-bold text-tinta-suave">Mueve el recuadro y agrándalo desde las esquinas para elegir qué se ve.</p>' +
           '<div class="mt-2 flex justify-center">' +
           '<button type="button" data-girar class="flex items-center gap-1.5 rounded-full border-2 border-tinta/25 px-3 py-1.5 text-xs font-extrabold">' +
-            '<svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 12a9 9 0 11-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>Girar</button>' +
+            '<svg class="h-4 w-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.05 11a8 8 0 1 1 .5 4m-.5 5v-5h5"/></svg>Girar</button>' +
           '</div>';
       } else if (herramienta === 'recortar') {
         var opcionesProp = modo === 'sticker' ? [] : [[0, 'Libre'], [1, '1:1'], [4 / 3, '4:3'], [16 / 9, '16:9']];
         html = '<div class="flex flex-wrap items-center justify-center gap-2">' +
           '<button type="button" data-girar class="flex items-center gap-1.5 rounded-full border-2 border-tinta/25 px-3 py-1.5 text-xs font-extrabold">' +
-            '<svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 12a9 9 0 11-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>Girar</button>' +
+            '<svg class="h-4 w-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.05 11a8 8 0 1 1 .5 4m-.5 5v-5h5"/></svg>Girar</button>' +
           opcionesProp.map(function (o) {
             var activo = Math.abs(o[0] - proporcion) < 0.001;
             return '<button type="button" data-proporcion="' + o[0] + '" class="rounded-full border-2 px-3 py-1.5 text-xs font-extrabold ' +
@@ -561,7 +561,7 @@
           '<div class="mx-auto mt-2 max-w-sm">' + deslizador('grosor-borrador', 'Tamaño', Math.round(grosorBorrador * 1000), 10, 150) + '</div>';
       } else if (herramienta === 'texto') {
         html = '<div class="mx-auto flex max-w-md items-center gap-2">' +
-            '<input type="text" data-texto maxlength="60" placeholder="Escribe aquí…" autocomplete="off" class="min-w-0 flex-1 rounded-full border-2 border-tinta/25 bg-tinta/10 px-4 py-2 text-sm font-bold text-tinta placeholder-tinta/50 outline-none focus:border-azul focus:ring-0">' +
+            '<input type="text" data-texto maxlength="60" placeholder="Escribe aquí..." autocomplete="off" class="min-w-0 flex-1 rounded-full border-2 border-tinta/25 bg-tinta/10 px-4 py-2 text-sm font-bold text-tinta placeholder-tinta/50 outline-none focus:border-azul focus:ring-0">' +
             (textoSel
               ? '<button type="button" data-borrar-texto class="rounded-full border-2 border-coral px-3 py-2 text-xs font-extrabold text-coral">Quitar</button>'
               : '<button type="button" data-anadir-texto class="rounded-full border-2 border-sol bg-sol px-3 py-2 text-xs font-extrabold text-noche">Añadir</button>') +

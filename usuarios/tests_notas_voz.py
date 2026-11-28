@@ -17,7 +17,7 @@ def tearDownModule():
 
 
 def mp4(nombre='nota.m4a', tamano=4000):
-    """Lo justo para que parezca un MP4 (así empiezan: 4 bytes y «ftyp»)."""
+    """Lo justo para que parezca un MP4 (así empiezan: 4 bytes y “ftyp”)."""
     return SimpleUploadedFile(nombre, b'\x00\x00\x00\x18ftypM4A ' + b'\x00' * tamano, content_type='audio/mp4')
 
 

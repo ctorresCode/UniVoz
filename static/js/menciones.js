@@ -1,12 +1,12 @@
 /* menciones.js — autocompletar @usuario en hilos, comentarios e ideas.
-   Funciona en cualquier <textarea data-menciones>: al escribir «@» y unas letras aparece una lista
+   Funciona en cualquier <textarea data-menciones>: al escribir “@” y unas letras aparece una lista
    (con scroll) de quienes coinciden (/menciones/buscar/, ver usuarios/views.py buscar_mencion).
    Flechas + Enter/Tab o un toque para elegir; Escape la cierra. Al publicar, foro/menciones.py avisa
    a cada mencionado y convierte el @usuario en enlace a su carnet. */
 (function () {
   'use strict';
   const URL_BUSCAR = '/menciones/buscar/';
-  const TOKEN = /(?:^|[\s(¡¿"'«])@([\p{L}\p{N}_.+-]{0,30})$/u;  // «@ana» justo antes del cursor
+  const TOKEN = /(?:^|[\s(¡¿"'“])@([\p{L}\p{N}_.+-]{0,30})$/u;  // “@ana” justo antes del cursor
   const cache = new Map();
   let campo = null, inicio = 0, consulta = '', personas = [], activo = 0, temporizador = null, pedido = 0;
 
@@ -43,7 +43,7 @@
     if (!campo) return;
     if (!personas.length) {
       if (!consulta) return cerrar();
-      lista.innerHTML = '<p class="px-3 py-2.5 text-sm font-bold text-tinta-suave">Nadie se llama «' + escapar(consulta) + '»</p>';
+      lista.innerHTML = '<p class="px-3 py-2.5 text-sm font-bold text-tinta-suave">Nadie se llama “' + escapar(consulta) + '”</p>';
     } else {
       lista.innerHTML = personas.map(function (p, i) {
         const foto = p.avatar ? '<img src="' + escapar(p.avatar) + '" alt="" loading="lazy">' : escapar(inicial(p.usuario));
@@ -94,7 +94,7 @@
     const fin = campo.selectionStart;
     const texto = '@' + p.usuario + ' ';
     campo.setRangeText(texto, inicio, fin, 'end');
-    campo.dispatchEvent(new Event('input', { bubbles: true }));  // contadores, autoajuste de alto…
+    campo.dispatchEvent(new Event('input', { bubbles: true }));  // contadores, autoajuste de alto...
     cerrar();
     campo.focus();
   }

@@ -1,0 +1,11 @@
+{# Foto o sticker de una respuesta (foro/adjuntos_respuesta.py). Parámetros: r (Respuesta), grande (en su propia página). #}
+{% if r.tiene_sticker %}
+    <img loading="lazy" decoding="async" src="{{ r.sticker_url }}" alt="Sticker" width="160" height="160"
+         class="mt-2 object-contain {% if grande %}h-40 w-40{% else %}h-28 w-28 sm:h-32 sm:w-32{% endif %}">
+{% elif r.imagen %}
+    <button type="button" data-visor onclick="abrirVisorGlobal('{{ r.imagen.url }}')" aria-label="Ampliar foto"
+            class="group mt-2 block max-w-full cursor-zoom-in overflow-hidden rounded-2xl border-2 border-tinta bg-papel-2 {% if grande %}sm:max-w-md{% else %}sm:max-w-xs{% endif %}">
+        <img loading="lazy" decoding="async" src="{{ r.imagen.url }}" alt="Foto de la respuesta"
+             class="w-full object-cover transition-transform duration-500 group-hover:scale-[1.03] {% if grande %}max-h-[28rem]{% else %}max-h-72{% endif %}">
+    </button>
+{% endif %}

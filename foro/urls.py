@@ -5,7 +5,7 @@ from foro.informacion import (AcercaView, ContactoView, GuiasView, GuiaView, Nor
 from foro.vivo import vivo
 from foro.panel_moderacion import moderacion, moderar_reporte
 from foro.estadisticas import estadisticas
-from foro.views import estado_tiempo_real, EditarHilos, EliminarHilos, eliminar_respuesta, reportar_hilo, reportar_respuesta, InicioView, Like_respuesta, SugerenciasCreateView, boton_like, detalle_respuesta, detalle_respuesta_sugerencia, detalle_sugerencia, detalleHilo, editar_sugerencia, eliminar_sugerencia, explorar_usuarios, interaccion_sugerencia, like_respuesta_sugerencia, marcar_aviso_visto, notificaciones, obtener_tarjeta_hilo, guerra_de_campus, obtener_tarjeta_respuesta, obtener_tarjeta_respuesta_sugerencia, obtener_tarjeta_sugerencia, votar_encuesta, ver_encuesta
+from foro.views import estado_tiempo_real, EditarHilos, EliminarHilos, eliminar_respuesta, editar_respuesta, reportar_hilo, reportar_respuesta, InicioView, Like_respuesta, SugerenciasCreateView, boton_like, detalle_respuesta, detalle_respuesta_sugerencia, detalle_sugerencia, detalleHilo, editar_sugerencia, eliminar_sugerencia, explorar_usuarios, interaccion_sugerencia, like_respuesta_sugerencia, marcar_aviso_visto, notificaciones, obtener_tarjeta_hilo, guerra_de_campus, obtener_tarjeta_respuesta, obtener_tarjeta_respuesta_sugerencia, obtener_tarjeta_sugerencia, votar_encuesta, ver_encuesta
 
 urlpatterns = [
     path('', InicioView.as_view(), name='inicio'),
@@ -30,6 +30,7 @@ urlpatterns = [
     path('respuesta/<int:respuesta_id>/like/', Like_respuesta, name='like_respuesta'),
     path('respuesta/<uuid:public_id>/', detalle_respuesta, name='detalle_respuesta'),
     path('respuesta/<uuid:public_id>/eliminar/', eliminar_respuesta, name='eliminar_respuesta'),
+    path('respuesta/<uuid:public_id>/editar/', editar_respuesta, name='editar_respuesta'),
     path('respuesta/<uuid:public_id>/reportar/', reportar_respuesta, name='reportar_respuesta'),
     path('explorar/', explorar_usuarios, name='explorar'),
     path('notificaciones/', notificaciones, name='notificaciones'),

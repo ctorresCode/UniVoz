@@ -1,7 +1,7 @@
 {% extends 'foro/app_base.html' %}
 {% load static univoz %}
 {% block adsense %}{% endblock %}{# sin contenido propio: sin anuncios (políticas de AdSense) #}
-{% block title %} Editar perfil · UniVoz {% endblock %}
+{% block title %} Editar perfil | UniVoz {% endblock %}
 
 {% block app %}
 <div class="mx-auto max-w-2xl">
@@ -16,7 +16,7 @@
                 <img src="{{ request.user.banner.url }}" alt="Banner" class="h-full w-full object-cover">
             {% endif %}
             <label class="absolute right-3 top-3 inline-flex cursor-pointer items-center gap-2 rounded-full border-2 border-tinta bg-superficie px-3 py-1.5 text-xs font-extrabold shadow-[2px_2px_0_var(--color-sombra)] transition-transform hover:-translate-y-px">
-                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.66-.9l.82-1.2A2 2 0 0110.07 4h3.86a2 2 0 011.66.9l.82 1.2a2 2 0 001.66.9H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                <svg class="h-4 w-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h1a2 2 0 0 0 2 -2a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1a2 2 0 0 0 2 2h1a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2 M9 13a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/></svg>
                 Cambiar portada
                 <input type="file" name="banner" id="id_banner" accept="image/*" data-comprimir="1600" class="hidden">
             </label>
@@ -30,7 +30,7 @@
                     <div class="avatar-placeholder uv-titulo flex h-full w-full items-center justify-center text-4xl text-white">{{ request.user.username|inicial }}</div>
                 {% endif %}
                 <label class="absolute inset-0 flex cursor-pointer items-center justify-center bg-tinta/0 text-white opacity-0 transition-all group-hover:bg-black/50 group-hover:opacity-100 focus-within:opacity-100" title="Cambiar foto">
-                    <svg class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.66-.9l.82-1.2A2 2 0 0110.07 4h3.86a2 2 0 011.66.9l.82 1.2a2 2 0 001.66.9H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    <svg class="h-7 w-7" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h1a2 2 0 0 0 2 -2a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1a2 2 0 0 0 2 2h1a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2 M9 13a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/></svg>
                     <span class="sr-only">Cambiar foto de perfil</span>
                     <input type="file" name="avatar" id="id_avatar" accept="image/*" data-comprimir="512" class="hidden">
                 </label>
@@ -58,15 +58,15 @@
                     <p class="mt-1.5 text-xs font-semibold text-tinta-suave">Sirve para recuperar tu contraseña. Si lo cambias, te enviaremos un código para confirmarlo.</p>
                     {% if request.user.email_pendiente %}
                         <p class="mt-1.5 text-xs font-bold text-tinta">
-                            {% icono 'reloj' 'inline h-3.5 w-3.5 -mt-0.5' %} Pendiente de confirmar: {{ request.user.email_pendiente }} ·
-                            <a href="{% url 'confirmar_email' %}" class="text-azul underline">introducir código</a>
+                            {% icono 'reloj' 'inline h-3.5 w-3.5 -mt-0.5' %} Pendiente de confirmar: {{ request.user.email_pendiente }}.
+                            <a href="{% url 'confirmar_email' %}" class="text-azul underline">Escribe el código</a>
                         </p>
                     {% endif %}
                 </div>
 
                 <div>
                     <label for="id_descripcion" class="mb-2 block text-sm font-extrabold">Biografía</label>
-                    <textarea name="descripcion" id="id_descripcion" rows="3" maxlength="500" placeholder="Carrera, intereses, lo que te define en la universidad." class="uv-input resize-none leading-relaxed">{{ form.descripcion.value|default_if_none:'' }}</textarea>
+                    <textarea name="descripcion" id="id_descripcion" rows="3" maxlength="500" placeholder="Ej.: Estudio Software en UNAPEC y me gusta el béisbol" class="uv-input resize-none leading-relaxed">{{ form.descripcion.value|default_if_none:'' }}</textarea>
                 </div>
             </div>
 

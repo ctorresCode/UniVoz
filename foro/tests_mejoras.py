@@ -29,7 +29,7 @@ class FiltroNotificacionesTest(BaseMejorasTest):
             'like_hilo': 'megusta', 'like_respuesta': 'megusta', 'like_sug': 'megusta',
             'comentario': 'respuestas', 'coment_sug': 'respuestas', 'mencion': 'respuestas',
             'seguidor': 'seguidores',
-            'reto': 'otros',  # retos a un juego: solo en «Todas»
+            'reto': 'otros',  # retos a un juego: solo en “Todas”
         })
 
     def test_los_botones_del_panel_usan_los_grupos(self):
@@ -257,7 +257,7 @@ class PrioridadPushTest(BaseMejorasTest):
 class CompartirYBuscadoresTest(TestCase):
     def test_vista_previa_al_compartir(self):
         respuesta = self.client.get('/login/')
-        self.assertContains(respuesta, '<meta property="og:title" content="UniVoz · Lo que se habla en el campus" />', html=False)
+        self.assertContains(respuesta, '<meta property="og:title" content="UniVoz | Lo que se habla en el campus" />', html=False)
         self.assertContains(respuesta, 'property="og:image" content="http://testserver/static/img/compartir')
         self.assertContains(respuesta, 'name="twitter:card" content="summary_large_image"')
         self.assertContains(respuesta, '<meta name="description"')
@@ -277,7 +277,7 @@ class PortadaPublicaTest(TestCase):
         respuesta = self.client.get('/')
         self.assertEqual(respuesta.status_code, 200)
         self.assertTemplateUsed(respuesta, 'foro/bienvenida.html')
-        self.assertContains(respuesta, '<title>UniVoz · La red social de los universitarios dominicanos</title>', html=False)
+        self.assertContains(respuesta, '<title>UniVoz | La red social de los universitarios dominicanos</title>', html=False)
         self.assertContains(respuesta, '"@type": "WebSite"')
         self.assertContains(respuesta, 'rel="canonical" href="https://testserver/"')
         self.assertContains(respuesta, 'href="/registro/"')

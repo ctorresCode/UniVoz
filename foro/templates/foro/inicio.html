@@ -1,7 +1,7 @@
 {% extends 'foro/app_base.html' %}
 {% block bienvenida_push %}{% include 'foro/partials/bienvenida_push.html' %}{% endblock %}
 {% load cache univoz %}
-{% block title %} Tablón · UniVoz {% endblock %}
+{% block title %} Tablón | UniVoz {% endblock %}
 
 {% block app %}
 <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
@@ -10,10 +10,10 @@
         {# Saludo #}
         <section class="mb-5">
             <p class="text-sm font-bold text-tinta-suave">Hola, {{ request.user.username }}</p>
-            <h1 class="uv-titulo mt-1 text-[2rem] sm:text-[2.6rem]">Lo que se habla <span class="uv-subrayado">en el campus</span></h1>
+            <h1 class="uv-titulo mt-1 text-[2rem] sm:text-[2.6rem]">Lo que se habla en el campus</h1>
         </section>
 
-        {# Mientras está la tarjeta «Primeros pasos», su paso «Añade tu correo» hace de este aviso. #}
+        {# Mientras está la tarjeta “Primeros pasos”, su paso “Añade tu correo” hace de este aviso. #}
         {% if not request.user.email and not request.user.tiene_codigo_recuperacion and not primeros_pasos %}
         <a href="{% url 'seguridad' %}" class="mb-5 flex items-center gap-3 rounded-[18px] border-2 border-tinta bg-coral-claro p-3.5 shadow-[3px_3px_0_var(--color-sombra)] transition-transform hover:-translate-y-0.5">
             <span class="uv-icono-sticker uv-icono-sticker-sm bg-superficie">{% icono 'escudo' %}</span>
@@ -24,7 +24,7 @@
         </a>
         {% endif %}
 
-        {# Buscar tu universidad (sin recorrer el carrusel): filtra las pastillas al escribir; Enter o «Buscar» entra. #}
+        {# Buscar tu universidad (sin recorrer el carrusel): filtra las pastillas al escribir; Enter o “Buscar” entra. #}
         <form method="get" action="{% url 'inicio' %}" class="mb-3 flex gap-2" role="search" data-buscar-uni>
             {% if busqueda_actual %}<input type="hidden" name="q" value="{{ busqueda_actual }}">{% endif %}
             <label class="relative min-w-0 flex-1">
@@ -73,7 +73,7 @@
 
         {% if primeros_pasos %}{% include 'foro/partials/primeros_pasos.html' %}{% endif %}
 
-        {# Nota adhesiva para publicar (#publicar: «Publica tu primer hilo» y el carnet vacío llevan aquí) #}
+        {# Nota adhesiva para publicar (#publicar: “Publica tu primer hilo” y el carnet vacío llevan aquí) #}
         <span id="publicar" class="block scroll-mt-24" aria-hidden="true"></span>
         <form id="form-post" method="post"
               hx-post="{% url 'inicio' %}"
@@ -82,7 +82,7 @@
               hx-swap="afterbegin"
               hx-disabled-elt="#btn-publicar"
               data-username="{{ request.user.username }}"
-              class="uv-nota uv-nota-0 uv-cinta mb-7 mt-4 flex gap-3 p-4 pt-5 sm:p-5 sm:pt-6">
+              class="uv-nota uv-nota-0 mb-7 mt-4 flex gap-3 p-4 pt-5 sm:p-5 sm:pt-6">
             {% csrf_token %}
             <input type="hidden" name="idem_token" id="idem_token">
             {# En el celular se oculta el avatar: así caben Fotos, Encuesta y Publicar en una fila #}
@@ -101,7 +101,7 @@
 
                 <div id="preview-container" class="relative mb-1 mt-3 hidden w-full rounded-2xl border-2 border-dashed border-tinta/40 bg-superficie/60 p-3">
                     <button type="button" id="btn-remover" class="absolute right-2 top-2 z-10 rounded-full bg-noche p-1.5 text-white" aria-label="Quitar imágenes">
-                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                        <svg class="h-4 w-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6l-12 12 M6 6l12 12"/></svg>
                     </button>
                     <div id="imagenes-grid" class="flex flex-wrap gap-2 pr-8"></div>
                 </div>
@@ -139,15 +139,15 @@
                 <div class="mt-3 flex items-center justify-between gap-2 border-t-2 border-dashed border-tinta/25 pt-3 sm:gap-3">
                     <div class="flex min-w-0 items-center gap-1.5 sm:gap-2">
                     <label id="btn-fotos" class="inline-flex flex-shrink-0 cursor-pointer items-center gap-1.5 rounded-full border-2 border-tinta bg-superficie px-2.5 py-1.5 text-[13px] font-extrabold max-[359px]:gap-1 max-[359px]:px-2 max-[359px]:text-xs sm:gap-2 sm:px-3 sm:text-sm text-tinta transition-transform hover:-translate-y-px" title="Añadir fotos (máx. 4)">
-                        <svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                        <svg class="h-[18px] w-[18px]" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 8h.01 M3 6a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v12a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-12z M3 16l5 -5c.928 -.893 2.072 -.893 3 0l5 5 M14 14l1 -1c.928 -.893 2.072 -.893 3 0l3 3"/></svg>
                         <span class="max-sm:sr-only">Fotos</span>
                         <input type="file" id="imagen-input" name="imagen" accept="image/*" multiple class="hidden">
                     </label>
                     <button type="button" id="btn-encuesta" class="inline-flex flex-shrink-0 cursor-pointer items-center gap-1.5 rounded-full border-2 border-tinta bg-superficie px-2.5 py-1.5 text-[13px] font-extrabold max-[359px]:gap-1 max-[359px]:px-2 max-[359px]:text-xs sm:gap-2 sm:px-3 sm:text-sm text-tinta transition-transform hover:-translate-y-px" title="Crear una encuesta">
-                        <svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>
+                        <svg class="h-[18px] w-[18px]" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z M15 9a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z M9 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z M4 20h14"/></svg>
                         <span class="max-sm:sr-only">Encuesta</span>
                     </button>
-                    {# Publicar como «Anónimo de <tu universidad>» (foro/anonimo.py) #}
+                    {# Publicar como “Anónimo de <tu universidad>” (foro/anonimo.py) #}
                     <label id="btn-anonimo" title="Publicar sin tu nombre ni tu foto"
                            class="inline-flex flex-shrink-0 cursor-pointer items-center gap-1.5 rounded-full border-2 border-tinta bg-superficie px-2.5 py-1.5 text-[13px] font-extrabold max-[359px]:gap-1 max-[359px]:px-2 max-[359px]:text-xs sm:gap-2 sm:px-3 sm:text-sm text-tinta transition-transform hover:-translate-y-px has-[:checked]:bg-lila has-[:checked]:text-tinta">
                         <input type="checkbox" name="anonimo" value="1" id="anonimo-activo" class="sr-only">
@@ -161,10 +161,10 @@
             </div>
         </form>
 
-        {# «↑ N hilos nuevos» / «↑ Volver arriba» (ver el script de hilos en vivo, más abajo) #}
+        {# “↑ N hilos nuevos” / “↑ Volver arriba” (ver el script de hilos en vivo, más abajo) #}
         <button type="button" id="pastilla-arriba"
                 class="uv-btn uv-btn-azul hidden fixed left-1/2 top-[5.25rem] z-30 -translate-x-1/2 gap-1.5 rounded-full px-4 py-2 text-sm shadow-[3px_3px_0_var(--color-sombra)] sm:top-24">
-            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19V5m-6 6l6-6 6 6"/></svg>
+            <svg class="h-4 w-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5l0 14 M18 11l-6 -6 M6 11l6 -6"/></svg>
             <span id="pastilla-arriba-texto">Volver arriba</span>
         </button>
 
@@ -174,8 +174,8 @@
             {% else %}
                 <div class="uv-card text-center py-16 px-6">
                     <span class="uv-icono-sticker bg-sol-claro">{% icono 'lapiz' %}</span>
-                    <p class="uv-titulo mt-3 text-2xl">El campus está en silencio</p>
-                    <p class="mt-1 text-sm font-semibold text-tinta-suave">Sé la primera voz: escribe algo en la nota amarilla.</p>
+                    <p class="uv-titulo mt-3 text-2xl">Aquí no hay nada todavía</p>
+                    <p class="mt-1 text-sm font-semibold text-tinta-suave">¡Escribe la primera publicación!</p>
                 </div>
             {% endif %}
         </div>
@@ -183,7 +183,7 @@
         <script>
         (function () {
             // Al salir del tablón se guardan (en esta pestaña) los hilos cargados y en cuál estabas; al volver
-            // —con «← Tablón», la flecha atrás, el gesto del celular o el menú— se restauran y se queda ahí.
+            // —con “← Tablón”, la flecha atrás, el gesto del celular o el menú— se restauran y se queda ahí.
             // Recargar la página, más de 30 min o los filtros distintos empiezan desde arriba.
             const CLAVE = 'univoz:tablon:{{ request.user.id }}:' + location.search;
             const VIDA = 30 * 60 * 1000;
@@ -238,7 +238,7 @@
             if (!ancla) return;
             if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
             window.scrollTo(0, ancla.getBoundingClientRect().top + window.scrollY - datos.arriba);
-            // Lo publicado mientras tanto: a la pastilla «↑ N hilos nuevos» (ver hilosNuevos, más abajo).
+            // Lo publicado mientras tanto: a la pastilla “↑ N hilos nuevos” (ver hilosNuevos, más abajo).
             const ids = [...lista.querySelectorAll('[id^="hilo-card-"]')].map(function (c) { return Number(c.id.slice(10)); });
             const masNuevo = Math.max.apply(null, ids);
             document.addEventListener('DOMContentLoaded', async function () {
@@ -284,8 +284,8 @@
             <div class="uv-card p-4">
                 <h2 class="uv-titulo text-lg">Encuentra a tu gente</h2>
                 <div class="relative mt-3">
-                    <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-tinta-suave" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.2-5.2M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z"/></svg>
-                    <input type="search" name="q_usuarios" placeholder="Buscar estudiantes…" autocomplete="off"
+                    <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-tinta-suave" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0 M21 21l-6 -6"/></svg>
+                    <input type="search" name="q_usuarios" placeholder="Buscar estudiantes..." autocomplete="off"
                            hx-get="{% url 'explorar' %}" hx-trigger="input changed delay:300ms, search" hx-target="#resultados-sidebar"
                            onkeydown="if(event.key === 'Enter') event.preventDefault();"
                            class="uv-input py-2.5 pl-10 text-sm">
@@ -300,9 +300,9 @@
                 <p class="mt-1 text-sm font-semibold text-tinta-suave">Déjala en el buzón y vota las de los demás.</p>
             </a>
 
-            <p class="px-1 text-xs font-semibold text-tinta-suave">
-                <a href="{% url 'terminos' %}" class="hover:underline">Términos</a> ·
-                <a href="{% url 'privacidad' %}" class="hover:underline">Privacidad</a> ·
+            <p class="flex gap-3 px-1 text-xs font-semibold text-tinta-suave">
+                <a href="{% url 'terminos' %}" class="hover:underline">Términos</a>
+                <a href="{% url 'privacidad' %}" class="hover:underline">Privacidad</a>
                 <a href="https://ko-fi.com/cubedube" target="_blank" rel="noopener noreferrer" class="hover:underline">Apoyar</a>
             </p>
         </div>
@@ -358,7 +358,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const btnEliminar = document.createElement('button');
             btnEliminar.type = 'button';
             btnEliminar.className = 'absolute -top-2 -right-2 bg-coral text-white rounded-full p-1 border-2 border-tinta z-10';
-            btnEliminar.innerHTML = '<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>';
+            btnEliminar.innerHTML = '<svg class="w-3 h-3" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6l-12 12 M6 6l12 12"/></svg>';
             btnEliminar.onclick = () => {
                 archivosAcumulados.splice(index, 1);
                 sincronizarInputFiles();
@@ -374,7 +374,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const estadoBoton = () => {
         btnPublicar.disabled = comprimiendo > 0;
-        btnPublicar.textContent = comprimiendo > 0 ? 'Optimizando…' : 'Publicar';
+        btnPublicar.textContent = comprimiendo > 0 ? 'Optimizando...' : 'Publicar';
         btnPublicar.classList.toggle('opacity-60', comprimiendo > 0);
     };
 
@@ -423,7 +423,7 @@ document.addEventListener('DOMContentLoaded', () => {
         nombre.textContent = formPost.dataset.username;
         const estado = document.createElement('span');
         estado.className = 'text-tinta-suave text-xs font-bold';
-        estado.textContent = '· publicando…';
+        estado.textContent = 'Publicando...';
         cabecera.append(nombre, estado);
         cuerpo.appendChild(cabecera);
 
@@ -549,9 +549,9 @@ document.addEventListener('DOMContentLoaded', () => {
 <script>
 // Hilos nuevos en vivo, como en las redes habituales: si estás arriba del todo entran directo; si
 // estás leyendo más abajo no se mete nada (en Safari el contenido saltaría) y aparece la pastilla
-// «↑ N hilos nuevos»; al tocarla sube y entran. Sin hilos nuevos, tras bajar bastante, «↑ Volver arriba».
+// “↑ N hilos nuevos”; al tocarla sube y entran. Sin hilos nuevos, tras bajar bastante, “↑ Volver arriba”.
 const hilosNuevos = window.hilosNuevos = (() => {
-    const ARRIBA = 80;  // px: hasta aquí se considera «arriba del todo»
+    const ARRIBA = 80;  // px: hasta aquí se considera “arriba del todo”
     const pendientes = new Map();  // id -> html, en orden de llegada
     let pastilla, texto, programado = false;
 
@@ -565,7 +565,7 @@ const hilosNuevos = window.hilosNuevos = (() => {
         lista.insertAdjacentHTML('afterbegin', html);
     }
     // Tu propio hilo anónimo llega también en vivo (sin autor, no se sabe que es tuyo): si el aviso
-    // llegó antes que la respuesta de «Publicar», no se pone dos veces.
+    // llegó antes que la respuesta de “Publicar”, no se pone dos veces.
     document.getElementById('form-post')?.addEventListener('htmx:beforeSwap', function (e) {
         const id = ((e.detail.serverResponse || '').match(/id="(hilo-card-[0-9]+)"/) || [])[1];
         if (id && document.getElementById(id)) e.detail.shouldSwap = false;
@@ -704,7 +704,7 @@ document.addEventListener('DOMContentLoaded', function () {
         // Atributo hidden (no la clase): sus clases inline-flex ganarían a .hidden y seguirían viéndose.
         btnFotos.hidden = true;
         btnEncuesta.hidden = true;
-        texto.placeholder = 'Haz una pregunta…';
+        texto.placeholder = 'Haz una pregunta...';
         actualizarAnadir();
         lista.querySelector('input').focus();
     }
@@ -745,7 +745,7 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 </script>
 <script>
-// «Publica tu primer hilo» (#publicar): lleva a la nota amarilla y deja el cursor listo para escribir.
+// “Publica tu primer hilo” (#publicar): lleva a la nota amarilla y deja el cursor listo para escribir.
 (function () {
     function enfocar() {
         if (location.hash !== '#publicar') return;
@@ -767,7 +767,7 @@ document.addEventListener('DOMContentLoaded', function () {
         paso.classList.add('border-menta', 'bg-menta-claro', 'text-tinta-suave', 'line-through', 'decoration-2');
         const marca = paso.querySelector('[data-paso-marca]');
         marca.classList.add('border-menta', 'bg-menta', 'text-white');
-        marca.innerHTML = '<svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>';
+        marca.innerHTML = '<svg class="h-3.5 w-3.5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5l10 -10"/></svg>';
         const hechos = tarjeta.querySelectorAll('[data-paso][data-hecho]').length, total = tarjeta.querySelectorAll('[data-paso]').length;
         tarjeta.querySelector('[data-pasos-hechos]').textContent = hechos;
         tarjeta.querySelector('[data-pasos-barra]').style.width = (100 * hechos / total) + '%';
@@ -777,7 +777,7 @@ document.addEventListener('DOMContentLoaded', function () {
 </script>
 <script>
 // Guerra de Campus en vivo: cuando alguien publica, comenta, da like o vota, el marcador se vuelve a
-// pedir (/guerra-de-campus/, foro/guerra.py) y la universidad que sumó «salta» con un brillo.
+// pedir (/guerra-de-campus/, foro/guerra.py) y la universidad que sumó “salta” con un brillo.
 (function () {
     // Minimizar / ver el podio: cada persona decide y el navegador lo recuerda. Sin decidir todavía:
     // en el celular minimizada (no tapa el tablón) y en la computadora abierta.

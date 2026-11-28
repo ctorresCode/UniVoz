@@ -5,7 +5,7 @@ tiempo queda. Las pantallas solo muestran lo que dice aquí (no se puede hacer t
   * Solo juegan quienes se siguen mutuamente, sin bloqueos y con la cuenta activa.
   * Un reto vence a los VENCE_RETO si nadie lo acepta.
   * Cada turno dura SEGUNDOS_TURNO. Si se acaba, el servidor juega una casilla al azar por ti; si te pasa
-    FALTAS_PARA_PERDER veces seguidas, pierdes por abandono. Esto se resuelve «al mirar» (resolver_tiempo):
+    FALTAS_PARA_PERDER veces seguidas, pierdes por abandono. Esto se resuelve “al mirar” (resolver_tiempo):
     cualquiera que consulte la partida pone el reloj al día, aunque el otro haya cerrado UniVoz.
   * Cada cambio sube `version` y avisa a los dos por su websocket privado ({'t': 'juego', 'id', 'v'}):
     la pantalla pide el estado nuevo. Sin websocket, la pantalla consulta cada pocos segundos.
@@ -313,7 +313,7 @@ def revancha(partida_id, usuario):
             return aceptar(pendiente.pk, usuario)
         return pendiente
     nueva = retar(usuario, p.otro(usuario), revancha_de=p)
-    p.version += 1  # la pantalla de la partida vieja muestra «X quiere la revancha»
+    p.version += 1  # la pantalla de la partida vieja muestra “X quiere la revancha”
     p.save(update_fields=['version'])
     _avisar(p)
     return nueva

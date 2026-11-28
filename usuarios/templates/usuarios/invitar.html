@@ -1,7 +1,7 @@
 {% extends 'foro/app_base.html' %}
 {% load univoz %}
 {% block adsense %}{% endblock %}{# sin contenido propio: sin anuncios (políticas de AdSense) #}
-{% block title %} Invitar amigos · UniVoz {% endblock %}
+{% block title %} Invitar amigos | UniVoz {% endblock %}
 {# Enlace de invitación, insignias y ranking (usuarios/invitaciones.py). #}
 
 {% block app %}
@@ -38,7 +38,7 @@
             <p class="text-right text-sm font-extrabold"><span class="uv-titulo text-2xl">{{ total }}</span> amigo{{ total|pluralize }}</p>
         </div>
         {% if siguiente %}
-            <p class="mt-3 text-sm font-semibold text-tinta-suave">Te falta{{ siguiente.faltan|pluralize:"n" }} <strong class="text-tinta">{{ siguiente.faltan }}</strong> para la insignia <strong class="text-tinta">«{{ siguiente.nombre }}»</strong>.</p>
+            <p class="mt-3 text-sm font-semibold text-tinta-suave">Te falta{{ siguiente.faltan|pluralize:"n" }} <strong class="text-tinta">{{ siguiente.faltan }}</strong> para la insignia <strong class="text-tinta">“{{ siguiente.nombre }}”</strong>.</p>
             <div class="mt-2 h-3 overflow-hidden rounded-full border-2 border-tinta bg-papel" role="progressbar" aria-valuemin="0" aria-valuemax="{{ siguiente.minimo }}" aria-valuenow="{{ total }}">
                 <div class="h-full bg-menta" style="width: {% widthratio total siguiente.minimo 100 %}%"></div>
             </div>
@@ -77,7 +77,7 @@
             <p class="text-sm font-semibold text-tinta-suave">Todavía nadie ha entrado con tu enlace. ¡Compártelo en el grupo de WhatsApp de tu carrera!</p>
         {% endfor %}
         {% if pendientes %}
-            <p class="mt-3 text-xs font-semibold text-tinta-suave">Los que «aún no cuentan» empiezan a contar cuando entren {{ dias_para_contar }} días distintos.</p>
+            <p class="mt-3 text-xs font-semibold text-tinta-suave">Los que “aún no cuentan” empiezan a contar cuando entren {{ dias_para_contar }} días distintos.</p>
         {% endif %}
     </section>
 
@@ -110,7 +110,7 @@
         catch (e) { copiar.textContent = 'Mantén apretado el enlace'; }
         setTimeout(() => { copiar.textContent = 'Copiar'; }, 2000);
     });
-    // Celulares: el menú de compartir del teléfono (Instagram, Telegram…), además de WhatsApp
+    // Celulares: el menú de compartir del teléfono (Instagram, Telegram...), además de WhatsApp
     const compartir = document.querySelector('[data-invitar-compartir]');
     if (navigator.share) {
         compartir.classList.remove('hidden');

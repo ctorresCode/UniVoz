@@ -1,6 +1,6 @@
 {% extends 'foro/app_base.html' %}
 {% load univoz %}
-{% block title %} {% if tipo == 'seguidores' %}Seguidores{% else %}Seguidos{% endif %} de {{ perfil_usuario.username }} · UniVoz {% endblock %}
+{% block title %} {% if tipo == 'seguidores' %}Seguidores{% else %}Seguidos{% endif %} de {{ perfil_usuario.username }} | UniVoz {% endblock %}
 
 {% block app %}
 <div class="mx-auto max-w-2xl">
@@ -16,21 +16,21 @@
         <a href="{% url 'seguidores' perfil_usuario.username %}" {% if tipo == 'seguidores' %}aria-current="page"{% endif %}
            class="rounded-2xl border-2 border-tinta px-3 py-3 text-center transition-colors {% if tipo == 'seguidores' %}bg-azul-claro shadow-[3px_3px_0_var(--color-sombra)]{% else %}bg-superficie hover:bg-papel{% endif %}">
             <span class="uv-titulo block text-2xl">{{ num_seguidores }}</span>
-            <span class="text-[11px] font-extrabold uppercase tracking-wide text-tinta-suave">Seguidores</span>
+            <span class="text-xs font-extrabold text-tinta-suave">Seguidores</span>
         </a>
         <a href="{% url 'siguiendo' perfil_usuario.username %}" {% if tipo == 'siguiendo' %}aria-current="page"{% endif %}
            class="rounded-2xl border-2 border-tinta px-3 py-3 text-center transition-colors {% if tipo == 'siguiendo' %}bg-menta-claro shadow-[3px_3px_0_var(--color-sombra)]{% else %}bg-superficie hover:bg-papel{% endif %}">
             <span class="uv-titulo block text-2xl">{{ num_siguiendo }}</span>
-            <span class="text-[11px] font-extrabold uppercase tracking-wide text-tinta-suave">Siguiendo</span>
+            <span class="text-xs font-extrabold text-tinta-suave">Siguiendo</span>
         </a>
     </nav>
 
     <section class="uv-card mt-5 overflow-hidden">
         {% if personas %}
             <div class="relative border-b-2 border-tinta bg-superficie p-3" role="search">
-                <svg class="pointer-events-none absolute left-6 top-1/2 h-4 w-4 -translate-y-1/2 text-tinta-suave" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.2-5.2M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z"/></svg>
+                <svg class="pointer-events-none absolute left-6 top-1/2 h-4 w-4 -translate-y-1/2 text-tinta-suave" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0 M21 21l-6 -6"/></svg>
                 <label for="buscar-personas" class="sr-only">Buscar</label>
-                <input type="search" id="buscar-personas" placeholder="Buscar…" autocomplete="off" class="uv-input rounded-full py-2.5 pl-10 pr-4 text-sm">
+                <input type="search" id="buscar-personas" placeholder="Buscar..." autocomplete="off" class="uv-input rounded-full py-2.5 pl-10 pr-4 text-sm">
             </div>
         {% endif %}
         <div id="lista-personas" class="divide-y-2 divide-dashed divide-tinta/10">
@@ -53,7 +53,7 @@
 </div>
 
 <script>
-    // Buscar en la lista (sin recargar). Las que llegan con «Ver más» también se filtran.
+    // Buscar en la lista (sin recargar). Las que llegan con “Ver más” también se filtran.
     (function () {
         const caja = document.getElementById('buscar-personas');
         if (!caja) return;

@@ -1,10 +1,10 @@
 """
 Menciones con @usuario en hilos, comentarios, ideas y respuestas a ideas.
 
-  * Al publicar (o editar) se avisa a cada persona mencionada con una notificación «te mencionó»
+  * Al publicar (o editar) se avisa a cada persona mencionada con una notificación “te mencionó”
     (y push). Al editar, solo a las mencionadas por primera vez. Como mucho MAX_MENCIONES por texto.
   * No se avisa a quien escribe, a quien tiene un bloqueo con el autor (notificar lo descarta) ni a
-    quien ya recibe otro aviso por ese mismo comentario (p. ej. el dueño del hilo: «comentó en tu hilo»).
+    quien ya recibe otro aviso por ese mismo comentario (p. ej. el dueño del hilo: “comentó en tu hilo”).
   * Al mostrar el texto, cada @usuario que existe se convierte en enlace a su carnet (filtro
     con_menciones en foro/templatetags/univoz.py). Qué nombres existen se guarda un rato en la caché.
 """
@@ -24,7 +24,7 @@ PATRON = re.compile(r'(?<![\w@.+-])@([\w.+-]{1,150})')
 
 
 def _limpio(nombre):
-    return nombre.rstrip('.+-')  # «¡Gracias @ana!» o «@ana.» no incluyen el signo final
+    return nombre.rstrip('.+-')  # “¡Gracias @ana!” o “@ana.” no incluyen el signo final
 
 
 def extraer(texto):

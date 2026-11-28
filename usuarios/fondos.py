@@ -2,9 +2,9 @@
 Fondo del chat (idea del buzón): cada quien elige el fondo de SUS chats; el otro no lo ve.
 
 - Un fondo de UniVoz (PRESETS, colores del tema: se adaptan solos al modo oscuro) o una foto propia
-  (bucket privado, como las fotos del chat) con un «velo» de papel encima para que se lean los mensajes.
-- «Solo este chat» (FondoChat con amigo o grupo) o «Todos mis chats» (FondoChat sin ninguno de los dos).
-  El de un chat manda sobre el general; elegir «Todos mis chats» borra los de cada chat.
+  (bucket privado, como las fotos del chat) con un “velo” de papel encima para que se lean los mensajes.
+- “Solo este chat” (FondoChat con amigo o grupo) o “Todos mis chats” (FondoChat sin ninguno de los dos).
+  El de un chat manda sobre el general; elegir “Todos mis chats” borra los de cada chat.
 
 El chat lo pinta con `fondo_para()` (clases y estilo de #chat-container) y static/js/fondo_chat.js lo
 cambia en vivo con lo que devuelve `guardar_fondo`.
@@ -161,7 +161,7 @@ def guardar_fondo(request):
 
     with transaction.atomic():
         if alcance == 'todos':
-            # «Todos mis chats» de verdad: fuera los fondos de cada chat (sus fotos se borran en la señal)
+            # “Todos mis chats” de verdad: fuera los fondos de cada chat (sus fotos se borran en la señal)
             FondoChat.objects.filter(usuario=usuario).filter(Q(amigo__isnull=False) | Q(grupo__isnull=False)).delete()
             if not preset:
                 FondoChat.objects.filter(usuario=usuario).delete()

@@ -141,7 +141,7 @@ pre_save.connect(_guardar_texto_anterior, sender=Sugerencia, dispatch_uid='menci
 @receiver(post_save, sender=Hilo, dispatch_uid='mencion_hilo')
 def mencionar_en_hilo(sender, instance, created, update_fields=None, **kwargs):
     if instance.anonimo:
-        return  # nunca «Anónimo te mencionó» (además, en anónimo no se dejan escribir menciones)
+        return  # nunca “Anónimo te mencionó” (además, en anónimo no se dejan escribir menciones)
     anterior = _texto_cambiado(instance, created, update_fields)
     if anterior is not None and instance.activo and '@' in (instance.contenido or ''):
         from foro.menciones import notificar_menciones
@@ -160,7 +160,7 @@ def mencionar_en_sugerencia(sender, instance, created, update_fields=None, **kwa
 def mencionar_en_respuesta(sender, instance, created, **kwargs):
     if created and '@' in (instance.contenido or ''):
         from foro.menciones import notificar_menciones
-        # quien ya recibe «comentó en tu hilo / respondió a tu comentario» no recibe además la mención
+        # quien ya recibe “comentó en tu hilo / respondió a tu comentario” no recibe además la mención
         ya_avisado = instance.respuesta_padre.autor_id if instance.respuesta_padre_id else instance.hilo.autor_id
         notificar_menciones(instance.autor, instance.contenido, excluir=[ya_avisado],
                             hilo=instance.hilo, respuesta=instance)
@@ -183,12 +183,12 @@ def _contar_likes_campus(modelo):
             return
         from foro.guerra import contar_likes
         signo = 1 if action == 'post_add' else -1
-        if not reverse:  # hilo.likes.add(usuarios…): todos a su autor
+        if not reverse:  # hilo.likes.add(usuarios...): todos a su autor
             if instance.autor_id is None:
                 return
             for usuario_id in pk_set - {instance.autor_id}:  # darte like a ti mismo no suma
                 contar_likes(usuario_id, instance.autor_id, signo)
-        else:            # usuario.hilos_likes.add(hilos…): a cada autor lo suyo
+        else:            # usuario.hilos_likes.add(hilos...): a cada autor lo suyo
             autores = (modelo.objects.filter(pk__in=pk_set, autor__isnull=False).exclude(autor_id=instance.pk)
                        .values('autor_id').annotate(n=Count('id')).values_list('autor_id', 'n'))
             for autor_id, n in autores:
@@ -215,7 +215,7 @@ for _modelo in (Hilo, Respuesta, VotoEncuesta):
     post_delete.connect(_guerra_cambio, sender=_modelo, dispatch_uid=f'guerra_del_{_modelo.__name__}')
 
 
-# ---------- Grupos de chat: «¿tiene grupos?» en caché (usuarios/grupos.py tiene_grupos) ----------
+# ---------- Grupos de chat: “¿tiene grupos?” en caché (usuarios/grupos.py tiene_grupos) ----------
 
 def _olvidar_si_tiene_grupos(sender, instance, **kwargs):
     from django.core.cache import cache

@@ -36,7 +36,7 @@ class PortadaTest(TestCase):
     def test_guerra_publica_y_en_vivo(self):
         html = self.portada()
         self.assertIn('id="guerra-portada"', html)
-        self.assertNotIn('Elige tu universidad en tu perfil', html)          # nada de «tu cuenta» en la portada
+        self.assertNotIn('Elige tu universidad en tu perfil', html)          # nada de “tu cuenta” en la portada
         self.assertContains(self.client.get(reverse('guerra_portada')), 'id="guerra-portada"')
         r = self.client.get(reverse('guerra_portada'), HTTP_SEC_FETCH_MODE='navigate')
         self.assertRedirects(r, reverse('inicio'), fetch_redirect_response=False)

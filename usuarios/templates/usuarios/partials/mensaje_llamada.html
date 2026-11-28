@@ -1,5 +1,5 @@
 {% load univoz %}
-{# Registro de una llamada de voz en el chat (usuarios/llamadas.py): «Llamada de 3:24», «Llamada perdida»… Sin opciones. #}
+{# Registro de una llamada de voz en el chat (usuarios/llamadas.py): “Llamada de 3:24”, “Llamada perdida”... Sin opciones. #}
 {% with perdida=msj.llamada|llamada_perdida:request.user.id %}
 <div class="flex {% if msj.remitente_id == request.user.id %}justify-end{% else %}justify-start{% endif %}" id="msg-{{ msj.id }}">
     <div class="flex items-center gap-3 rounded-[18px] border-2 border-tinta bg-superficie py-2 pl-2.5 pr-3 shadow-[3px_3px_0_var(--color-sombra)]">

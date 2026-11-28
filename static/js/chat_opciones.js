@@ -1,6 +1,6 @@
 /* chat_opciones.js — Bloquear / Denunciar desde la lista de chats (usuarios/templates/usuarios/mensajes.html).
-   Celular: mantener presionado un chat. PC: su botón «⋯» (o clic derecho). Abre #dialogo-chat-opciones;
-   «Denunciar» abre #dialogo-denuncia: motivo, explicación larga y hasta 6 fotos de prueba que solo ve el
+   Celular: mantener presionado un chat. PC: su botón “⋯” (o clic derecho). Abre #dialogo-chat-opciones;
+   “Denunciar” abre #dialogo-denuncia: motivo, explicación larga y hasta 6 fotos de prueba que solo ve el
    equipo (usuarios/views.py denunciar_usuario). Los datos de cada chat van en data-* de su fila
    (usuarios/partials/lista_chats.html), que se vuelve a pintar en vivo: por eso todo va por delegación. */
 (function () {
@@ -42,7 +42,7 @@
     if (decodeURIComponent(location.pathname) === '/mensajes/' + usuario + '/') setTimeout(function () { location.href = '/mensajes/'; }, 900);
   }
 
-  // ---------- Abrir: mantener presionado (táctil), clic derecho o «⋯» ----------
+  // ---------- Abrir: mantener presionado (táctil), clic derecho o “⋯” ----------
   document.addEventListener('pointerdown', function (e) {
     const f = e.pointerType === 'touch' && e.target.closest('#lista-amigos-sidebar .uv-chat-fila');
     if (!f) return;
@@ -179,7 +179,7 @@
     const datos = new FormData(form);
     fotos.forEach(function (archivo, i) { datos.append('prueba', archivo, archivo.name || ('prueba-' + (i + 1) + '.jpg')); });
     boton.disabled = true;
-    boton.textContent = 'Enviando…';
+    boton.textContent = 'Enviando...';
     error('');
     try {
       const r = await postear(url, datos);

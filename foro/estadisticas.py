@@ -2,13 +2,13 @@
 Panel de estadísticas de UniVoz: /estadisticas/ — SOLO para el rol admin (a cualquier otro, 404).
 
 Combina dos fuentes:
-  * El historial completo (registros, hilos, comentarios, mensajes, ideas, votos…), así que casi
+  * El historial completo (registros, hilos, comentarios, mensajes, ideas, votos...), así que casi
     todo funciona desde el primer día de UniVoz.
   * Lo que anota foro/actividad.py desde que existe el panel: quién entra cada día (aunque no
     publique) y las visitas a la portada con su origen.
 
-«Activo» = entró a UniVoz (registrado por ActividadDiaria) o participó (publicó, comentó, escribió,
-votó…) ese día. Todo se calcula al abrir el panel.
+“Activo” = entró a UniVoz (registrado por ActividadDiaria) o participó (publicó, comentó, escribió,
+votó...) ese día. Todo se calcula al abrir el panel.
 """
 from collections import Counter, defaultdict
 from datetime import datetime, time, timedelta
@@ -60,7 +60,7 @@ def desde(fecha):
 
 
 def participacion(inicio):
-    """{usuario_id: {fechas}} de participación (publicar, comentar, escribir, votar…) desde `inicio`."""
+    """{usuario_id: {fechas}} de participación (publicar, comentar, escribir, votar...) desde `inicio`."""
     dias = defaultdict(set)
     for modelo, campo_usuario, campo_fecha in PARTICIPACION:
         filas = (modelo.objects.filter(**{f'{campo_fecha}__gte': desde(inicio)}).exclude(**{campo_usuario: None})
@@ -212,7 +212,7 @@ def calcular(dias_periodo):
         for dia, hora, n in (modelo.objects.filter(**{f'{campo}__gte': t0})
                              .annotate(ds=ExtractWeekDay(campo), h=ExtractHour(campo))
                              .values('ds', 'h').annotate(n=Count('id')).values_list('ds', 'h', 'n')):
-            calor[(dia + 5) % 7][hora] += n  # ExtractWeekDay: 1 = domingo … 7 = sábado
+            calor[(dia + 5) % 7][hora] += n  # ExtractWeekDay: 1 = domingo ... 7 = sábado
     max_calor = max([max(fila) for fila in calor] + [0])
     mapa_calor = [{'dia': DIAS_SEMANA[i], 'celdas': [
         {'hora': h, 'valor': v, 'intensidad': 15 + round(85 * v / max_calor) if max_calor else 0} for h, v in enumerate(fila)

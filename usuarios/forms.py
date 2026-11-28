@@ -9,8 +9,8 @@ from usuarios.models import MAX_DESCRIPCION, UsuarioForo, normalizar_email
 VERSION_TERMINOS = '2026-10'
 
 class LoginForm(AuthenticationForm):
-    """Iniciar sesión sin importar mayúsculas en el usuario (como Instagram o Facebook): «ruddydlcp» entra en
-    «RuddyDLCP». Es seguro porque no puede haber dos usuarios que solo cambien en mayúsculas (UsuarioForo.Meta).
+    """Iniciar sesión sin importar mayúsculas en el usuario (como Instagram o Facebook): “ruddydlcp” entra en
+    “RuddyDLCP”. Es seguro porque no puede haber dos usuarios que solo cambien en mayúsculas (UsuarioForo.Meta).
     La contraseña sí distingue mayúsculas."""
 
     def clean_username(self):
@@ -91,7 +91,7 @@ class EditarPerfilForm(forms.ModelForm):
         return email
 
     def clean_username(self):
-        # Como en el registro: «Cubedube» ya ocupa «cubedube», «CUBEDUBE»… (cambiar tus propias mayúsculas sí se puede).
+        # Como en el registro: “Cubedube” ya ocupa “cubedube”, “CUBEDUBE”... (cambiar tus propias mayúsculas sí se puede).
         username = self.cleaned_data.get('username')
         if username and UsuarioForo.objects.filter(username__iexact=username).exclude(pk=self.instance.pk).exists():
             raise forms.ValidationError('Ese nombre de usuario ya está en uso.')

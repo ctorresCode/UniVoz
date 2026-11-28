@@ -2,14 +2,14 @@
 Grupos de chat entre amigos (quienes se siguen mutuamente).
 
   * Los mensajes de un grupo son Mensaje con `grupo` (sin destinatario): fotos privadas, stickers,
-    responder, editar, borrar… funcionan igual que en un chat de dos (usuarios/views.py enviar_mensaje).
+    responder, editar, borrar... funcionan igual que en un chat de dos (usuarios/views.py enviar_mensaje).
   * Solo se puede añadir a amigos mutuos sin bloqueos, como mucho Grupo.MAX_INTEGRANTES personas.
   * Quien crea el grupo es administrador: añade, quita, cambia nombre y foto y nombra administradores.
     Si se va el último administrador, pasa a serlo la persona más antigua del grupo.
   * Quien entra solo ve los mensajes desde que lo añadieron (Integrante.desde); quien sale o es
     quitado ya no puede leer el grupo. Cualquiera puede salir o silenciarlo (sin avisos push).
-  * Los mensajes de alguien que bloqueaste se ven como «Mensaje de una persona que bloqueaste».
-  * Avisos del grupo en gris («Ana creó el grupo», «Bob salió del grupo»): Mensaje.es_aviso.
+  * Los mensajes de alguien que bloqueaste se ven como “Mensaje de una persona que bloqueaste”.
+  * Avisos del grupo en gris (“Ana creó el grupo”, “Bob salió del grupo”): Mensaje.es_aviso.
 """
 import logging
 
@@ -47,7 +47,7 @@ def amigos_de(usuario):
 
 
 def integrante_de(usuario, grupo_id):
-    """Su fila de Integrante en ese grupo, o 404 (si no es integrante, el grupo «no existe»)."""
+    """Su fila de Integrante en ese grupo, o 404 (si no es integrante, el grupo “no existe”)."""
     return get_object_or_404(Integrante.objects.select_related('grupo'), grupo_id=grupo_id, usuario=usuario)
 
 
@@ -65,7 +65,7 @@ def ultimo_id(grupo):
 
 
 def aviso(grupo, actor, texto):
-    """Aviso en gris dentro del grupo («Ana añadió a Bob»)."""
+    """Aviso en gris dentro del grupo (“Ana añadió a Bob”)."""
     return Mensaje.objects.create(grupo=grupo, remitente=actor, contenido=texto, es_aviso=True)
 
 
@@ -85,7 +85,7 @@ def notificar_mensaje(grupo, remitente, texto):
     for integrante in Integrante.objects.filter(grupo=grupo, silenciado=False).exclude(usuario=remitente).select_related('usuario'):
         if integrante.usuario_id in bloqueos:
             continue
-        # Título: el grupo; cada línea «bob: hola» (sw.js); la foto de quien escribe (la del grupo es privada y caduca)
+        # Título: el grupo; cada línea “bob: hola” (sw.js); la foto de quien escribe (la del grupo es privada y caduca)
         avisar(integrante.usuario, grupo.nombre, texto, url, clave_antispam=f'grupo:{grupo.pk}', repetir_en_silencio=True,
                extra={'acumular': True, 'remitente': remitente.username, 'grupo': grupo.nombre, 'icono': foto_de(remitente)})
 
@@ -225,16 +225,16 @@ def crear_grupo(request):
         Integrante.objects.create(grupo=grupo, usuario=request.user, admin=True)
         Integrante.objects.bulk_create(Integrante(grupo=grupo, usuario=p) for p in personas)
         olvidar_tiene_grupos(p.pk for p in personas)  # bulk_create no lanza señales
-        aviso(grupo, request.user, f'{request.user.username} creó el grupo «{nombre}»')
+        aviso(grupo, request.user, f'{request.user.username} creó el grupo “{nombre}”')
     for p in personas:
-        avisar(p, 'Nuevo grupo', f'{request.user.username} te añadió a «{nombre}»', reverse('chat_grupo', args=[grupo.pk]),
+        avisar(p, 'Nuevo grupo', f'{request.user.username} te añadió a “{nombre}”', reverse('chat_grupo', args=[grupo.pk]),
                clave_antispam=f'grupo:{grupo.pk}')
     return JsonResponse({'ok': True, 'url': reverse('chat_grupo', args=[grupo.pk])})
 
 
 def _contexto_mensajes(usuario, integrante, mensajes, autor_anterior=None):
     """
-    Lo que necesita cada mensaje del grupo: «leído por todos» (doble check), si se pone el nombre de
+    Lo que necesita cada mensaje del grupo: “leído por todos” (doble check), si se pone el nombre de
     quien habla (solo cuando cambia de persona o de día) y quién está bloqueado.
     """
     todos = lectura_de_todos(integrante.grupo, usuario)
@@ -369,7 +369,7 @@ def accion_grupo(request, pk, accion):
             nombres = ', '.join(p.username for p in personas)
             aviso(grupo, usuario, f'{usuario.username} añadió a {nombres}')
         for p in personas:
-            avisar(p, 'Nuevo grupo', f'{usuario.username} te añadió a «{grupo.nombre}»', reverse('chat_grupo', args=[grupo.pk]),
+            avisar(p, 'Nuevo grupo', f'{usuario.username} te añadió a “{grupo.nombre}”', reverse('chat_grupo', args=[grupo.pk]),
                    clave_antispam=f'grupo:{grupo.pk}')
         avisar_integrantes(grupo)
         return JsonResponse({'ok': True, 'mensaje': f'Añadiste a {nombres}.'})
@@ -399,7 +399,7 @@ def accion_grupo(request, pk, accion):
         if nombre != grupo.nombre:
             grupo.nombre = nombre
             grupo.save(update_fields=['nombre'])
-            aviso(grupo, usuario, f'{usuario.username} cambió el nombre a «{nombre}»')
+            aviso(grupo, usuario, f'{usuario.username} cambió el nombre a “{nombre}”')
             avisar_integrantes(grupo)
         return JsonResponse({'ok': True, 'mensaje': 'Nombre actualizado.'})
 

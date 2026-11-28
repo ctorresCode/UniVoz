@@ -38,7 +38,7 @@ class Partida(models.Model):
     faltas_o = models.PositiveSmallIntegerField(default=0)
     jugadas_x = models.PositiveSmallIntegerField(default=0)    # jugadas hechas por la persona (no por el reloj)
     jugadas_o = models.PositiveSmallIntegerField(default=0)
-    # ¿Suma al marcador, a «Tus números» y a la racha? No si nadie jugó o si se rindió antes de que jugaran los dos
+    # ¿Suma al marcador, a “Tus números” y a la racha? No si nadie jugó o si se rindió antes de que jugaran los dos
     cuenta = models.BooleanField(default=True)
 
     ganador = models.CharField(max_length=1, blank=True)  # 'x', 'o' o '' (empate / sin terminar)

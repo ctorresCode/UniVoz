@@ -1,7 +1,7 @@
 {# Mensaje eliminado "para todos": solo queda el aviso. #}
 <div class="flex {% if msj.remitente_id == request.user.id %}justify-end{% else %}justify-start{% endif %}" id="msg-{{ msj.id }}">
     <div class="flex max-w-[82%] items-center gap-2 uv-sobre-fondo rounded-[18px] border-2 border-dashed border-tinta/30 bg-superficie/70 px-3.5 py-2 text-sm font-semibold italic text-tinta-suave">
-        <svg class="h-4 w-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>
+        <svg class="h-4 w-4 flex-shrink-0" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0 M5.7 5.7l12.6 12.6"/></svg>
         {% if msj.remitente_id == request.user.id %}Eliminaste este mensaje{% else %}Se eliminó este mensaje{% endif %}
         <span class="ml-1 whitespace-nowrap text-[10px] font-bold not-italic">{{ msj.fecha_envio|time:"g:i A" }}</span>
     </div>

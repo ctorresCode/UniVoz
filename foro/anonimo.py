@@ -1,12 +1,12 @@
 """
-Publicar como «🎭 Anónimo de <tu universidad>» (el interruptor de la caja de publicar del tablón).
+Publicar como “🎭 Anónimo de <tu universidad>” (el interruptor de la caja de publicar del tablón).
 
 Para que el anonimato no se use para hacer daño:
   * Solo cuentas con al menos ANTIGUEDAD de antigüedad (no basta con crear una cuenta para atacar).
   * Como mucho POR_DIA publicaciones anónimas al día por persona.
-  * No se puede mencionar a nadie (@usuario): un «Anónimo te mencionó» sería un arma de acoso.
+  * No se puede mencionar a nadie (@usuario): un “Anónimo te mencionó” sería un arma de acoso.
   * Es anónimo para los estudiantes, NO para el equipo: en Moderación se ve quién lo publicó, y
-    las reglas y los reportes funcionan igual (se oculta, se suspende la cuenta…).
+    las reglas y los reportes funcionan igual (se oculta, se suspende la cuenta...).
 """
 from datetime import timedelta
 

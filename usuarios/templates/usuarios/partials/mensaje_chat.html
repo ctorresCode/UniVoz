@@ -6,12 +6,12 @@ que solo envía los mensajes nuevos.
 {% endcomment %}
 {% if msj.mostrar_fecha %}
     <div class="uv-fecha-chat my-2 flex justify-center">
-        <span class="rounded-full border-2 border-tinta bg-superficie px-3 py-1 text-[11px] font-extrabold uppercase tracking-widest">{{ msj.fecha_envio|date:"j \d\e F" }}</span>
+        <span class="rounded-full border-2 border-tinta bg-superficie px-3 py-1 text-xs font-extrabold">{{ msj.fecha_envio|date:"j \d\e F" }}</span>
     </div>
 {% endif %}
 
 {% if msj.es_aviso %}
-    {# Aviso del grupo («Ana creó el grupo»): en gris, al centro, sin opciones #}
+    {# Aviso del grupo (“Ana creó el grupo”): en gris, al centro, sin opciones #}
     <div class="flex justify-center" id="msg-{{ msj.id }}">
         <span class="max-w-[85%] rounded-full border-2 border-tinta/15 bg-superficie/80 px-3 py-1 text-center text-xs font-bold text-tinta-suave">{{ msj.contenido }}</span>
     </div>
@@ -51,14 +51,14 @@ que solo envía los mensajes nuevos.
             {% if msj.contenido %}<span class="whitespace-pre-line wrap-anywhere px-1 pt-0.5 text-[15px] font-medium leading-relaxed">{{ msj.contenido|enlazar }}</span>{% endif %}
             <div class="mt-1 flex items-center gap-1 px-1">
                 <button type="button" onclick="prepararRespuesta('{{ msj.id }}', '{{ msj.remitente.username|escapejs }}', '{{ msj.resumen|default:'Foto adjunta'|escapejs }}')" class="-m-1.5 mr-auto cursor-pointer rounded-md p-1.5 text-white/60 hover:text-white" title="Responder" aria-label="Responder">
-                    <svg viewBox="0 0 24 24" class="h-4 w-4 fill-current" style="transform: scaleX(-1);"><path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/></svg>
+                    <svg class="h-4 w-4" style="transform: scaleX(-1);" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14l-4 -4l4 -4 M5 10h11a4 4 0 1 1 0 8h-1"/></svg>
                 </button>
                 <button type="button" data-msj-menu class="-my-1 hidden rounded-md px-1 text-white/70 hover:text-white md:group-hover:inline-flex" title="Más opciones" aria-label="Más opciones">
-                    <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+                    <svg class="h-4 w-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M12 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M19 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/></svg>
                 </button>
                 {% if msj.editado %}<span class="text-[10px] font-semibold italic text-white/70">editado</span>{% endif %}
                 <span class="text-[10px] font-bold text-white/80">{{ msj.fecha_envio|time:"g:i A" }}</span>
-                <svg data-check data-si="text-sol" data-no="text-white/60" viewBox="0 0 24 24" class="h-4 w-4 fill-current {% if msj.leido or msj.leido_por_todos %}text-sol{% else %}text-white/60{% endif %}" aria-label="{% if msj.leido or msj.leido_por_todos %}Leído{% else %}Enviado{% endif %}"><path d="M18 7l-1.41-1.41-6.34 6.34 1.41 1.41L18 7zm4.24-1.41L11.66 16.17 7.48 12l-1.41 1.41L11.66 19l12-12-1.42-1.41zM.41 13.41L6 19l1.41-1.41L1.83 12 .41 13.41z"/></svg>
+                <svg data-si="text-sol" data-no="text-white/60" class="h-4 w-4  {% if msj.leido or msj.leido_por_todos %}text-sol{% else %}text-white/60{% endif %}" aria-label="{% if msj.leido or msj.leido_por_todos %}Leído{% else %}Enviado{% endif %}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 12l5 5l10 -10 M2 12l5 5m5 -5l5 -5"/></svg>
             </div>
         </div>
     </div>
@@ -79,10 +79,10 @@ que solo envía los mensajes nuevos.
             {% if msj.contenido %}<span class="whitespace-pre-line wrap-anywhere px-1 pt-0.5 text-[15px] font-medium leading-relaxed">{{ msj.contenido|enlazar }}</span>{% endif %}
             <div class="mt-1 flex items-center gap-1 px-1">
                 <button type="button" onclick="prepararRespuesta('{{ msj.id }}', '{{ msj.remitente.username|escapejs }}', '{{ msj.resumen|default:'Foto adjunta'|escapejs }}')" class="-m-1.5 mr-auto cursor-pointer rounded-md p-1.5 text-tinta-suave/70 hover:text-azul" title="Responder" aria-label="Responder">
-                    <svg viewBox="0 0 24 24" class="h-4 w-4 fill-current" style="transform: scaleX(-1);"><path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/></svg>
+                    <svg class="h-4 w-4" style="transform: scaleX(-1);" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14l-4 -4l4 -4 M5 10h11a4 4 0 1 1 0 8h-1"/></svg>
                 </button>
                 <button type="button" data-msj-menu class="-my-1 hidden rounded-md px-1 text-tinta-suave/70 hover:text-tinta md:group-hover:inline-flex" title="Más opciones" aria-label="Más opciones">
-                    <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+                    <svg class="h-4 w-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M12 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M19 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/></svg>
                 </button>
                 {% if msj.editado %}<span class="text-[10px] font-semibold italic text-tinta-suave">editado</span>{% endif %}
                 <span class="text-[10px] font-bold text-tinta-suave">{{ msj.fecha_envio|time:"g:i A" }}</span>

@@ -113,7 +113,7 @@ def pedir_revision(archivos, reportado, **objeto):
     """
     Si alguna de las fotos públicas recién guardadas quedó en la zona dudosa, crea un reporte
     automático (sin persona que reporta) para que el staff la revise en Moderación.
-    `archivos` son los que devolvió procesar_imagenes(); `objeto` es hilo=... o nada (perfil).
+    `archivos` son los que devolvió procesar_imagenes(); `objeto` es hilo=..., respuesta=... o nada (perfil).
     """
     dudosas = [a for a in archivos if getattr(a, 'filtro', None) == REVISAR]
     if not dudosas:
@@ -124,11 +124,11 @@ def pedir_revision(archivos, reportado, **objeto):
     from foro.notificaciones import avisar_cambio_en_moderacion
 
     peor = max(max(a.probabilidades['porno'], a.probabilidades['hentai']) for a in dudosas)
-    hilo = objeto.get('hilo')
+    hilo, respuesta = objeto.get('hilo'), objeto.get('respuesta')
     Reporte.objects.create(
-        tipo=Reporte.TIPO_HILO if hilo else Reporte.TIPO_USUARIO, motivo='sexual', reportante=None,
-        reportado=reportado, hilo=hilo,
-        contenido_copia=(hilo.contenido if hilo else objeto.get('descripcion', '')),
+        tipo=Reporte.TIPO_COMENTARIO if respuesta else Reporte.TIPO_HILO if hilo else Reporte.TIPO_USUARIO,
+        motivo='sexual', reportante=None, reportado=reportado, hilo=hilo, respuesta=respuesta,
+        contenido_copia=(respuesta.resumen if respuesta else hilo.contenido if hilo else objeto.get('descripcion', '')),
         detalle=f'Revisión automática: el filtro cree que una foto podría ser sexual ({peor:.0%}).',
     )
     transaction.on_commit(avisar_cambio_en_moderacion)

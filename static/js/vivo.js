@@ -4,7 +4,7 @@
 // Tiempo real del foro (hilos nuevos, comentarios, likes...):
 // getVivo().channel(n).on('postgres_changes', {event, table}, fn).subscribe()
 // Los eventos vienen de nuestro servidor (ver foro/vivo.py) y solo traen ids públicos. Llegan al
-// instante por websocket (/ws/vivo/); si no conecta (red que lo bloquea, servidor reiniciando…),
+// instante por websocket (/ws/vivo/); si no conecta (red que lo bloquea, servidor reiniciando...),
 // se consulta /vivo/ cada 4 s como antes. Cada evento lleva un número (seq): así, al reconectar,
 // se piden los que faltaron y ninguno se aplica dos veces.
 window.getVivo = function () {
@@ -88,12 +88,12 @@ window.getVivo = function () {
     temporizador = setInterval(function () {
       if (!socketAbierto || Date.now() - ultimaConsulta >= INTERVALO_CON_SOCKET) consultar();
     }, INTERVALO);
-    // Se cierra limpiamente (si no, Heroku la corta como «H15 Idle connection»): en el celular en cuanto
+    // Se cierra limpiamente (si no, Heroku la corta como “H15 Idle connection”): en el celular en cuanto
     // UniVoz pasa a segundo plano; en la computadora solo si el navegador congela la pestaña. Al volver se
     // reconecta y pide lo que se perdió (desde). Igual que en estado.js.
     const cerrarAhora = function () {
       if (!socket) return;
-      const viejo = socket;  // se olvida ya: al volver, conectar() abre una nueva sin esperar a su «onclose»
+      const viejo = socket;  // se olvida ya: al volver, conectar() abre una nueva sin esperar a su “onclose”
       socket = null; socketAbierto = false;
       viejo.onclose = null;
       try { viejo.close(1000); } catch (_) {}
@@ -163,7 +163,7 @@ window.getVivo = function () {
     try {
       if (tarjeta && vista.url) {
         const res = await fetch(vista.url.replace('ID', fila.id), { cache: 'no-store' });
-        if (res.status === 404) { quitar(tabla, fila); return; }  // ya no la puedes ver (bloqueo, oculta…)
+        if (res.status === 404) { quitar(tabla, fila); return; }  // ya no la puedes ver (bloqueo, oculta...)
         if (res.ok) {
           const tmp = document.createElement('div');
           tmp.innerHTML = (await res.text()).trim();

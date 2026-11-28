@@ -43,9 +43,9 @@ self.addEventListener('fetch', (event) => {
 
 // Llamadas (usuarios/llamadas.py): el aviso trae botones Contestar/Rechazar, no se quita solo, vibra
 // como una llamada y se repite mientras suena (misma etiqueta). {cerrar: true} quita el aviso que
-// sonaba (ya se contestó o se rechazó en otro dispositivo). Ya en la llamada, el aviso «En llamada»
-// con el tiempo y «Colgar» lo pone la propia página (static/js/llamadas.js).
-const MAX_LINEAS = 6;  // mensajes que se ven en una notificación de chat; los de antes quedan como «…»
+// sonaba (ya se contestó o se rechazó en otro dispositivo). Ya en la llamada, el aviso “En llamada”
+// con el tiempo y “Colgar” lo pone la propia página (static/js/llamadas.js).
+const MAX_LINEAS = 6;  // mensajes que se ven en una notificación de chat; los de antes quedan como “...”
 self.addEventListener('push', (event) => {
   // Con UniVoz cerrada, el navegador no busca versión nueva de este archivo hasta pasadas 24 h: se busca
   // aquí (sin esperar), así tras un despliegue el siguiente aviso ya usa la versión nueva.
@@ -56,7 +56,7 @@ self.addEventListener('push', (event) => {
 
   if (datos.cerrar) {
     // El navegador exige mostrar algo por cada push: reemplaza en silencio al que sonaba y se quita. En
-    // Android a veces aún no está en la lista justo después de mostrarlo (y se quedaba un «UniVoz» vacío):
+    // Android a veces aún no está en la lista justo después de mostrarlo (y se quedaba un “UniVoz” vacío):
     // se busca y se cierra durante unos segundos.
     const quitar = async () => {
       for (let i = 0; i < 20; i++) {
@@ -89,7 +89,7 @@ self.addEventListener('push', (event) => {
       let cuerpo = datos.cuerpo || '';
       let lineas = null;
       let total = 1;
-      // Mensajes (foro/push.py extra «acumular»): como en WhatsApp, cada mensaje se añade DEBAJO de los anteriores en
+      // Mensajes (foro/push.py extra “acumular”): como en WhatsApp, cada mensaje se añade DEBAJO de los anteriores en
       // la notificación de ese chat (al deslizarla se ven todos), con cuántos van en el título. Se vacía al tocarla o
       // al abrir el chat (static/js/pwa.js).
       if (datos.acumular && etiqueta) {
@@ -97,8 +97,8 @@ self.addEventListener('push', (event) => {
         const previas = (anterior && anterior.data && anterior.data.lineas) || [];
         total = ((anterior && anterior.data && anterior.data.total) || 0) + 1;
         lineas = previas.concat(datos.grupo ? `${datos.remitente}: ${cuerpo}` : cuerpo).slice(-MAX_LINEAS);
-        cuerpo = (total > lineas.length ? '…\n' : '') + lineas.join('\n');
-        if (total > 1) titulo = `${datos.grupo || datos.remitente} · ${total} mensajes nuevos`;
+        cuerpo = (total > lineas.length ? '...\n' : '') + lineas.join('\n');
+        if (total > 1) titulo = `${datos.grupo || datos.remitente}: ${total} mensajes nuevos`;
       }
       const opciones = {
         body: cuerpo,
@@ -133,7 +133,7 @@ self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const datos = event.notification.data || {};
   const llamada = datos.llamada;
-  // Aviso «En llamada con X» (static/js/llamadas.js): «Colgar» lo hace la página que lleva la llamada;
+  // Aviso “En llamada con X” (static/js/llamadas.js): “Colgar” lo hace la página que lleva la llamada;
   // tocar el aviso vuelve a ella tal como está (sin navegar: la llamada no se corta).
   if (datos.enCurso) {
     event.waitUntil(
@@ -146,7 +146,7 @@ self.addEventListener('notificationclick', (event) => {
     );
     return;
   }
-  // «Rechazar» sin abrir UniVoz (con el código de un solo uso que trajo el aviso)
+  // “Rechazar” sin abrir UniVoz (con el código de un solo uso que trajo el aviso)
   if (event.action === 'rechazar' && llamada && llamada.rechazar) {
     event.waitUntil(fetch(llamada.rechazar, { method: 'POST', credentials: 'include', headers: { 'X-Requested-With': 'XMLHttpRequest' } }).catch(() => {}));
     return;
@@ -158,7 +158,7 @@ self.addEventListener('notificationclick', (event) => {
       for (const v of ventanas) {
         if (v.url.startsWith(self.location.origin) && 'focus' in v && v.frameType !== 'nested') {
           // Primero se pregunta a la página: si hay una llamada en marcha, abre esto sin cortarla
-          // (static/js/llamadas.js, «modo marco»). Si no contesta (página sin sesión o vieja), se navega.
+          // (static/js/llamadas.js, “modo marco”). Si no contesta (página sin sesión o vieja), se navega.
           const respondio = await new Promise((resolver) => {
             const canal = new MessageChannel();
             canal.port1.onmessage = () => resolver(true);

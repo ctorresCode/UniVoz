@@ -23,13 +23,13 @@
                 <form method="post" action="{% url 'like_respuesta_sugerencia' resp.pk %}">
                     {% csrf_token %}
                     <button type="submit" class="uv-accion uv-accion-like {% if me_gusta %}activo{% endif %}" aria-pressed="{% if me_gusta %}true{% else %}false{% endif %}" aria-label="Me gusta">
-                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="{% if me_gusta %}currentColor{% else %}none{% endif %}" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 20.5s-7.4-4.4-9.1-8.9C1.6 8.2 3.8 4.8 7.2 4.8c2 0 3.6 1.1 4.8 2.7 1.2-1.6 2.8-2.7 4.8-2.7 3.4 0 5.6 3.4 4.3 6.8-1.7 4.5-9.1 8.9-9.1 8.9z"/></svg>
+                        <svg class="h-4 w-4" aria-hidden="true" viewBox="0 0 24 24" fill="{% if me_gusta %}currentColor{% else %}none{% endif %}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/></svg>
                         <span id="sug-resp-like-count-{{ resp.pk }}" class="text-xs">{{ resp.likes.count }}</span>
                     </button>
                 </form>
                 {% endwith %}
                 <button type="button" onclick="toggleReplyForm('reply-form-{{ resp.pk }}')" class="uv-accion">
-                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
+                    <svg class="h-4 w-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14l-4 -4l4 -4 M5 10h11a4 4 0 1 1 0 8h-1"/></svg>
                     <span class="text-xs">Responder</span>
                 </button>
             </div>
@@ -38,7 +38,7 @@
                 <form method="POST" class="mt-2 border-t-2 border-dashed border-tinta/20 pt-3">
                     {% csrf_token %}
                     <input type="hidden" name="respuesta_padre_id" value="{{ resp.pk }}">
-                    <textarea data-menciones aria-autocomplete="list" aria-controls="menciones-lista" name="contenido" rows="2" maxlength="1000" required placeholder="Responde a {{ resp.autor.username|default:'este comentario' }}…" class="uv-input text-sm"></textarea>
+                    <textarea data-menciones aria-autocomplete="list" aria-controls="menciones-lista" name="contenido" rows="2" maxlength="1000" required placeholder="Responde a {{ resp.autor.username|default:'este comentario' }}..." class="uv-input text-sm"></textarea>
                     <div class="mt-2 flex justify-end gap-2">
                         <button type="button" onclick="toggleReplyForm('reply-form-{{ resp.pk }}')" class="uv-btn uv-btn-sm">Cancelar</button>
                         <button type="submit" class="uv-btn uv-btn-azul uv-btn-sm">Enviar</button>

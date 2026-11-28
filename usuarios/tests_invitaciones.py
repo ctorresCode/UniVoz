@@ -1,4 +1,4 @@
-"""Invitaciones: enlace propio, conexión al registrarse, cuándo «cuenta», insignias y puntos (usuarios/invitaciones.py)."""
+"""Invitaciones: enlace propio, conexión al registrarse, cuándo “cuenta”, insignias y puntos (usuarios/invitaciones.py)."""
 from datetime import timedelta
 from unittest import mock
 
@@ -108,7 +108,7 @@ class InvitacionesTest(TestCase):
         tercero = self.invitado('amigo2', dias=3)
         with mock.patch('foro.push.avisar') as avisar:
             invitaciones.revisar(tercero.pk)
-        self.assertIn('«Conector»', avisar.call_args.args[2])
+        self.assertIn('“Conector”', avisar.call_args.args[2])
 
     def test_cuentas_suspendidas_dejan_de_contar(self):
         u = self.invitado(dias=3)

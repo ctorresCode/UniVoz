@@ -1,4 +1,4 @@
-/* enviar.js — botón «Enviar» (avión de papel) de los hilos: mandarlos por el chat de UniVoz.
+/* enviar.js — botón “Enviar” (avión de papel) de los hilos: mandarlos por el chat de UniVoz.
    Cualquier <button data-enviar-hilo="/hilo/<id>/enviar/" data-enviar-enlace="/detalle/<id>/"> abre
    la ventana #dialogo-enviar (foro/partials/dialogo_enviar.html) con tus chats (/chat/para-enviar/).
    Eliges hasta 10 personas, escribes un mensaje si quieres y llega a cada uno como un mensaje con la

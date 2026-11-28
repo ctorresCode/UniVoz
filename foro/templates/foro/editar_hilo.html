@@ -1,5 +1,5 @@
 {% extends 'foro/app_base.html' %}
-{% block title %} Editar publicación · UniVoz {% endblock %}
+{% block title %} Editar publicación | UniVoz {% endblock %}
 
 {% block app %}
 <div class="mx-auto max-w-2xl">
@@ -56,7 +56,7 @@
                             <option value="{{ dias }}" {% if dias == encuesta.dias %}selected{% endif %}>{{ nombre }}</option>
                         {% endfor %}
                     </select>
-                    <span class="text-xs font-semibold text-tinta-suave">desde que se publicó · {% if encuesta.abierta %}cierra el {{ encuesta.cierra|date:"j \d\e F, g:i A" }}{% else %}ya cerró{% endif %}</span>
+                    <span class="text-xs font-semibold text-tinta-suave">desde que se publicó. {% if encuesta.abierta %}Cierra el {{ encuesta.cierra|date:"j \d\e F, g:i A" }}{% else %}Ya cerró.{% endif %}</span>
                 </div>
 
                 <div class="mt-4 flex flex-col gap-2">
@@ -82,7 +82,7 @@
                     {% for campo in form %}
                         {% if 'imagen' in campo.name %}
                             <div class="rounded-2xl border-2 border-tinta bg-papel p-3">
-                                <p class="text-[11px] font-extrabold uppercase tracking-wider text-tinta-suave">Imagen {{ forloop.counter|add:"-1" }}</p>
+                                <p class="text-xs font-extrabold text-tinta-suave">Imagen {{ forloop.counter|add:"-1" }}</p>
                                 {% if campo.value %}
                                     <img src="{{ campo.value.url }}" alt="" class="mt-2 h-28 w-full rounded-xl border-2 border-tinta object-cover">
                                     <label class="mt-2 flex cursor-pointer items-center gap-2 text-xs font-bold text-coral">
@@ -111,7 +111,7 @@
         </div>
     </form>
 <script>
-// El tablón guardado para «volver donde estabas» aún tiene este hilo como era: se le avisa que cambió.
+// El tablón guardado para “volver donde estabas” aún tiene este hilo como era: se le avisa que cambió.
 document.currentScript.previousElementSibling.addEventListener('submit', function () {
     try {
         const cambios = JSON.parse(sessionStorage.getItem('univoz:tablon:cambios') || '{}');

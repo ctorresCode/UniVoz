@@ -41,7 +41,7 @@ from foro.models import (
     Universidad,
     VotoEncuesta,
 )
-from foro import filtro_imagenes
+from foro import adjuntos_respuesta, filtro_imagenes
 from foro.moderacion import crear_reporte, ocultar_si_llega_al_umbral
 from foro.notificaciones import contadores_usuario, notificar, retirar_notificacion
 from foro.utils import (
@@ -58,7 +58,7 @@ from foro.utils import (
     referer_seguro,
 )
 from usuarios.bloqueos import hay_bloqueo, ids_bloqueo
-from usuarios.models import UsuarioForo
+from usuarios.models import MINUTOS_PARA_EDITAR, UsuarioForo
 from usuarios import sugeridos
 
 logger = logging.getLogger(__name__)
@@ -74,7 +74,7 @@ PREGUNTAS_BIENVENIDA = [
     ('¿Necesito el correo de la universidad?', 'No. Solo un nombre de usuario, una contraseña y tu universidad.'),
     ('¿Quién puede entrar?', 'Cualquier universitario de República Dominicana mayor de 18 años.'),
     ('¿Quién ve lo que publico?', 'Solo las personas que tienen cuenta en UniVoz.'),
-    ('¿Cómo la pongo en el celular?', 'Abre univoz.com.do y toca «Instalar app». En iPhone: Compartir y luego «Agregar a pantalla de inicio».'),
+    ('¿Cómo la pongo en el celular?', 'Abre univoz.com.do y toca “Instalar app”. En iPhone: Compartir y luego “Agregar a pantalla de inicio”.'),
 ]
 
 
@@ -119,7 +119,7 @@ DIAS_PRIMEROS_PASOS = 30
 
 def primeros_pasos(usuario):
     """
-    Tarjeta «Primeros pasos» del tablón para cuentas nuevas: foto de carnet, correo (para recuperar la
+    Tarjeta “Primeros pasos” del tablón para cuentas nuevas: foto de carnet, correo (para recuperar la
     cuenta), seguir a 3 personas y publicar el primer hilo. Cada paso se marca solo; desaparece al completarlos o al cerrarla.
     """
     if usuario.ocultar_primeros_pasos or usuario.date_joined < timezone.now() - timedelta(days=DIAS_PRIMEROS_PASOS):
@@ -182,7 +182,7 @@ class InicioView(LoginRequiredMixin, TemplateView):
         despues = a_int(request.GET.get('despues'))
         if despues and request.headers.get('HX-Request'):
             # Al volver al tablón donde estabas: los hilos publicados mientras tanto (para la pastilla
-            # «↑ N hilos nuevos»), del más viejo al más nuevo.
+            # “↑ N hilos nuevos”), del más viejo al más nuevo.
             nuevos = list(hilos.filter(id__gt=despues).order_by('id')[:30])
             return render(request, 'foro/partials/hilos_lista.html', {'page_obj': nuevos, 'has_next': False})
         if antes:
@@ -301,7 +301,7 @@ COMENTARIOS_POR_TANDA = 30
 def tanda_de_respuestas(respuestas, antes=None):
     """
     Los comentarios más recientes (30) en orden de conversación; los anteriores se piden con
-    «Ver N comentarios anteriores» (?antes=<id>). Un hilo viral con cientos de comentarios ya no
+    “Ver N comentarios anteriores” (?antes=<id>). Un hilo viral con cientos de comentarios ya no
     carga una página enorme, y tu comentario nuevo y los que llegan en vivo siguen apareciendo abajo.
     """
     if antes:
@@ -314,7 +314,7 @@ def tanda_de_respuestas(respuestas, antes=None):
 
 
 def vista_previa_hilo(request, hilo):
-    """Lo que enseñan WhatsApp, Instagram, X… al compartir el enlace del hilo (etiquetas og: de base.html)."""
+    """Lo que enseñan WhatsApp, Instagram, X... al compartir el enlace del hilo (etiquetas og: de base.html)."""
     if hilo.anonimo:  # ni nombre ni foto del autor, como dentro de la app
         quien = 'Anónimo' + (f' de {hilo.universidad.nombre}' if hilo.universidad else '')
     else:
@@ -360,6 +360,7 @@ class detalleHilo(DetailView):
         context.update(tanda_de_respuestas(respuestas))
         context['total_respuestas'] = context['anteriores'] + len(context['respuestas'])
         context.update(vista_previa_hilo(self.request, self.object))
+        context.update(adjuntos_respuesta.contexto_stickers(self.request.user))
         return context
 
     def respuestas_visibles(self):
@@ -375,7 +376,7 @@ class detalleHilo(DetailView):
 
     def get(self, request, *args, **kwargs):
         antes = a_int(request.GET.get('antes'))
-        if antes and request.headers.get('HX-Request'):  # «Ver comentarios anteriores»
+        if antes and request.headers.get('HX-Request'):  # “Ver comentarios anteriores”
             self.object = self.get_object()
             return render(request, 'foro/partials/tanda_respuestas.html', {
                 **tanda_de_respuestas(self.respuestas_visibles(), antes),
@@ -390,11 +391,13 @@ class detalleHilo(DetailView):
         if cuota_agotada(request, 'comentarios'):
             return limite_excedido(request, MSG_COMENTANDO_RAPIDO, destino)
 
-        contenido, error = limpiar_texto(request.POST.get('contenido'), MAX_COMENTARIO, nombre='El comentario')
+        campos, archivos, error = adjuntos_respuesta.leer(request)
         if error:
             return error_peticion(request, error, destino)
 
-        self.object.respuestas.create(contenido=contenido, autor=request.user)
+        with transaction.atomic():
+            respuesta = self.object.respuestas.create(autor=request.user, **campos)
+            filtro_imagenes.pedir_revision(archivos, request.user, respuesta=respuesta)
         consumir_cuota(request, 'comentarios')
         return redirect(destino)
 
@@ -413,16 +416,15 @@ def detalle_respuesta(request, public_id):
         if cuota_agotada(request, 'comentarios'):
             return limite_excedido(request, MSG_COMENTANDO_RAPIDO, destino)
 
-        contenido, error = limpiar_texto(request.POST.get('contenido'), MAX_COMENTARIO, nombre='El comentario')
+        campos, archivos, error = adjuntos_respuesta.leer(request)
         if error:
             return error_peticion(request, error, destino)
 
-        Respuesta.objects.create(
-            autor=request.user,
-            hilo=respuesta_actual.hilo,
-            respuesta_padre=respuesta_actual,
-            contenido=contenido,
-        )
+        with transaction.atomic():
+            nueva = Respuesta.objects.create(
+                autor=request.user, hilo=respuesta_actual.hilo, respuesta_padre=respuesta_actual, **campos,
+            )
+            filtro_imagenes.pedir_revision(archivos, request.user, respuesta=nueva)
         consumir_cuota(request, 'comentarios')
         return redirect(destino)
 
@@ -437,16 +439,36 @@ def detalle_respuesta(request, public_id):
     )
     antes = a_int(request.GET.get('antes'))
     tanda = tanda_de_respuestas(respuestas_hijas, antes)
-    if antes and request.headers.get('HX-Request'):  # «Ver respuestas anteriores»
+    if antes and request.headers.get('HX-Request'):  # “Ver respuestas anteriores”
         return render(request, 'foro/partials/tanda_respuestas.html', {
             **tanda, 'moderador_hilo': respuesta_actual.hilo.autor_id == request.user.pk,
         })
 
     return render(request, 'foro/detalle_respuesta.html', {
+        **adjuntos_respuesta.contexto_stickers(request.user),
         'respuesta': respuesta_actual,
         **tanda, 'total_respuestas': tanda['anteriores'] + len(tanda['respuestas']),
         'moderador_hilo': respuesta_actual.hilo.autor_id == request.user.pk,
     })
+
+
+@login_required
+@require_POST
+def editar_respuesta(request, public_id):
+    """Su autor la edita (texto y foto) durante los primeros 15 minutos. Responde JSON (static/js/editar-respuesta.js)."""
+    respuesta = get_object_or_404(Respuesta, public_id=public_id, autor=request.user, activo=True, hilo__activo=True)
+    if not respuesta.se_puede_editar:
+        return JsonResponse({'error': f'Solo puedes editar tu respuesta durante los primeros {MINUTOS_PARA_EDITAR} minutos.'}, status=400)
+    if is_ratelimited(request, group='editar_respuesta', key='user', rate='30/h', method='POST', increment=True):
+        return JsonResponse({'error': 'Estás editando muy rápido. Espera un momento.'}, status=429)
+    archivos, error = adjuntos_respuesta.editar(request, respuesta)
+    if error:
+        return JsonResponse({'error': error}, status=400)
+    respuesta.editado = True
+    with transaction.atomic():
+        respuesta.save(update_fields=['contenido', 'imagen', 'editado'])
+        filtro_imagenes.pedir_revision(archivos, request.user, respuesta=respuesta)
+    return JsonResponse({'ok': True})
 
 
 @login_required
@@ -498,20 +520,51 @@ def Like_respuesta(request, respuesta_id):
 @login_required
 @limite_busqueda
 def explorar_usuarios(request):
+    """
+    Explorar: buscar por nombre y/o filtrar por universidad. Cada resultado es un mini carnet con el estilo que
+    eligió esa persona (usuarios/estilo_carnet.py), su universidad, su insignia y el botón de seguir.
+    En el buscador del lateral del tablón (HX-Target resultados-sidebar) va la lista compacta.
+    """
     if getattr(request, 'limited', False):
         return limite_excedido(request, "Estás buscando muy rápido. Espera un momento.", referer_seguro(request))
 
+    from usuarios import invitaciones
+    from usuarios.models import Universidad
+
     query = request.GET.get('q_usuarios', '').strip()[:50]
+    lateral = request.headers.get('HX-Target') == 'resultados-sidebar'
+    universidades = Universidad.cacheadas()
+    uni_id = a_int(request.GET.get('uni'))
+    uni_actual = next((u for u in universidades if u.pk == uni_id), None)
     usuarios = []
 
-    if query:
-        usuarios = UsuarioForo.objects.filter(
-            username__icontains=query, is_active=True
-        ).exclude(id__in={request.user.id, *ids_bloqueo(request.user)})[:50]
+    if query or uni_actual:
+        Seguimiento = UsuarioForo.seguidos.through
+        qs = UsuarioForo.objects.filter(is_active=True).exclude(id__in={request.user.id, *ids_bloqueo(request.user)})
+        if query:
+            qs = qs.filter(username__icontains=query)
+        if uni_actual:
+            qs = qs.filter(universidad=uni_actual)
+        qs = qs.select_related('universidad').annotate(
+            lo_sigo=Exists(Seguimiento.objects.filter(from_usuarioforo_id=request.user.pk, to_usuarioforo_id=OuterRef('pk'))),
+            me_sigue=Exists(Seguimiento.objects.filter(from_usuarioforo_id=OuterRef('pk'), to_usuarioforo_id=request.user.pk)),
+            n_seguidores=Count('seguidores', distinct=True),
+            n_invitados=Count('invitados', filter=Q(invitados__invitacion_contada__isnull=False, invitados__is_active=True),
+                              distinct=True),
+        )
+        # Con búsqueda: primero quien empieza por lo escrito; sin búsqueda: los más seguidos de esa universidad
+        qs = qs.order_by('-n_seguidores', 'username') if not query else qs.order_by('username')
+        usuarios = list(qs[:50])
+        if query:
+            q = query.lower()
+            usuarios.sort(key=lambda u: (not u.username.lower().startswith(q), u.username.lower()))
+        for u in usuarios:
+            u.insignia = invitaciones.insignia(u.n_invitados)
 
-    contexto = {'usuarios': usuarios, 'query': query}
-    # «Personas que quizás conozcas»: solo en Explorar (no en el buscador del lateral del tablón)
-    if not query and request.headers.get('HX-Target') != 'resultados-sidebar':
+    contexto = {'usuarios': usuarios, 'query': query, 'lateral': lateral, 'universidades': universidades,
+                'uni_actual': uni_actual, 'buscando': bool(query or uni_actual)}
+    # "Personas que quizás conozcas": solo en Explorar sin búsqueda ni filtro
+    if not contexto['buscando'] and not lateral:
         contexto['sugeridas'] = sugeridos.para(request.user, 8)
     if request.headers.get('HX-Request') and not request.headers.get('HX-Boosted'):
         return render(request, 'foro/partials/resultados_usuarios.html', contexto)
@@ -522,7 +575,7 @@ def explorar_usuarios(request):
 def notificaciones(request):
     todas = list(
         Notificacion.objects.filter(destinatario=request.user)
-        .select_related('hilo', 'respuesta', 'sugerencia', 'respuesta_sugerencia', 'destinatario')
+        .select_related('hilo', 'respuesta', 'sugerencia', 'respuesta_sugerencia', 'destinatario', 'partida')
         .prefetch_related('actores')[:200]
     )
 
@@ -560,7 +613,7 @@ def estado_tiempo_real(request):
     La web lo consulta periódicamente (ver base.html) en lugar de escuchar tablas privadas.
     """
     from usuarios import presencia
-    # «En línea» también sin websocket (la página solo consulta si está a la vista). Lo detecte quien
+    # “En línea” también sin websocket (la página solo consulta si está a la vista). Lo detecte quien
     # lo detecte primero (esta consulta o el websocket), los amigos lo ven al momento.
     if presencia.marcar(request.user.pk):
         presencia.avisar_que_volvio(request.user)
@@ -605,7 +658,7 @@ class SugerenciasCreateView(LoginRequiredMixin, CreateView):
 
 @login_required
 def editar_sugerencia(request, public_id):
-    """Solo el autor puede editar su idea (a los demás: 404). Queda marcada como «editada»."""
+    """Solo el autor puede editar su idea (a los demás: 404). Queda marcada como “editada”."""
     sugerencia = get_object_or_404(Sugerencia, public_id=public_id, usuario=request.user)
     # Al terminar se vuelve al buzón, justo a la tarjeta de esta idea (no a la idea sola).
     destino = reverse('sugerencias') + f'#sugerencia-{sugerencia.id}'
@@ -1018,7 +1071,7 @@ def reportar_respuesta(request, public_id):
     if respuesta.autor_id == request.user.id:
         return JsonResponse({'error': 'No puedes reportar tu propio comentario.'}, status=400)
 
-    crear_reporte(request, Reporte.TIPO_COMENTARIO, respuesta.autor, respuesta.contenido, respuesta=respuesta)
+    crear_reporte(request, Reporte.TIPO_COMENTARIO, respuesta.autor, respuesta.resumen, respuesta=respuesta)
     ocultar_si_llega_al_umbral(respuesta, respuesta=respuesta, tipo=Reporte.TIPO_COMENTARIO)
     return JsonResponse({'ok': True, 'mensaje': 'Gracias por tu reporte. Ya no verás este comentario.'})
 

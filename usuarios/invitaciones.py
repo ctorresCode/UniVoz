@@ -1,10 +1,10 @@
 """
 Invitaciones: los estudiantes traen a sus amigos con su propio enlace (univoz.com.do/i/<usuario>).
 
-  * Al abrir el enlace se guarda quién invita (cookie COOKIE, 30 días) y se muestra «X te invita a UniVoz».
+  * Al abrir el enlace se guarda quién invita (cookie COOKIE, 30 días) y se muestra “X te invita a UniVoz”.
   * Al registrarse con esa cookie: invitado_por = quien invitó, se siguen los dos (pueden chatear desde el
-    primer momento) y su origen en las estadísticas es «Invitación».
-  * La invitación «cuenta» (insignias, ranking y puntos de la Guerra de Campus) cuando el amigo entra a UniVoz
+    primer momento) y su origen en las estadísticas es “Invitación”.
+  * La invitación “cuenta” (insignias, ranking y puntos de la Guerra de Campus) cuando el amigo entra a UniVoz
     DIAS_PARA_CONTAR días distintos: crear cuentas falsas no sirve, porque no vuelven. Se revisa una vez al día
     por persona, al anotar su actividad (foro/actividad.py), y a quien invitó le llega un aviso.
 """
@@ -67,7 +67,7 @@ def aplicar_al_registrarse(request, usuario):
     usuario.invitado_por = invita
     usuario.origen = 'Invitación'
     usuario.save(update_fields=['invitado_por', 'origen'])
-    usuario.seguidos.add(invita)   # a quien invitó le llega «X empezó a seguirte»
+    usuario.seguidos.add(invita)   # a quien invitó le llega “X empezó a seguirte”
     invita.seguidos.add(usuario)   # y ya pueden escribirse (el chat pide seguirse los dos)
     return invita
 
@@ -88,7 +88,7 @@ def revisar(usuario_id):
     if invita.is_active:
         total = contados(invita)
         nueva = next((n for minimo, n, *_ in NIVELES if minimo == total), None)
-        cuerpo = (f'¡Ganaste la insignia «{nueva}»! Ya trajiste a {total} amigos.' if nueva
+        cuerpo = (f'¡Ganaste la insignia “{nueva}”! Ya trajiste a {total} amigos.' if nueva
                   else f'{usuario.username} ya es parte de UniVoz. Llevas {total} amigo{"s" if total != 1 else ""}.')
         avisar(invita, 'Tu invitación cuenta', cuerpo, reverse('invitar'), clave_antispam=f'invitacion:{usuario.pk}',
                extra={'icono': foto_de(usuario)})
@@ -96,7 +96,7 @@ def revisar(usuario_id):
 
 
 def ranking(universidad, limite=TOP_RANKING):
-    """[(usuario, amigos), …]: quienes más amigos han traído en esa universidad."""
+    """[(usuario, amigos), ...]: quienes más amigos han traído en esa universidad."""
     from usuarios.models import UsuarioForo
     if universidad is None:
         return []
@@ -109,7 +109,7 @@ def ranking(universidad, limite=TOP_RANKING):
 
 @require_GET
 def enlace(request, username):
-    """univoz.com.do/i/<usuario>: «X te invita a UniVoz». Se puede ver sin cuenta (es lo que se comparte)."""
+    """univoz.com.do/i/<usuario>: “X te invita a UniVoz”. Se puede ver sin cuenta (es lo que se comparte)."""
     from usuarios.models import UsuarioForo
     invita = UsuarioForo.objects.filter(username__iexact=username, is_active=True).select_related('universidad').first()
     if invita is None:
@@ -118,7 +118,7 @@ def enlace(request, username):
         return redirect('perfil_usuario', username=invita.username)
     respuesta = render(request, 'usuarios/invitacion.html', {
         'invita': invita,
-        # Vista previa en WhatsApp: «carlos te invita a UniVoz» con la imagen de UniVoz. Fuera de Google (es personal).
+        # Vista previa en WhatsApp: “carlos te invita a UniVoz” con la imagen de UniVoz. Fuera de Google (es personal).
         'og_titulo': f'{invita.username} te invita a UniVoz',
         'og_descripcion': 'La red social de los universitarios dominicanos: lo que se habla en tu campus, chat y llamadas con tus amigos.',
         'og_noindex': True,
@@ -130,7 +130,7 @@ def enlace(request, username):
 
 @login_required
 def invitar(request):
-    """«Invitar amigos»: su enlace, a cuántos ha traído, su insignia y el ranking de su universidad."""
+    """“Invitar amigos”: su enlace, a cuántos ha traído, su insignia y el ranking de su universidad."""
     yo = request.user
     amigos = list(yo.invitados.filter(is_active=True).order_by('-date_joined')
                   .only('username', 'avatar', 'invitacion_contada', 'date_joined'))

@@ -21,11 +21,11 @@ class BuscarUniversidadTest(TestCase):
     def test_por_sigla_o_nombre_sin_tildes(self):
         self.assertEqual(self.u('intec'), 'INTEC')
         self.assertEqual(self.u('  Int '), 'INTEC')
-        self.assertEqual(self.u('autonoma'), 'UASD')            # «Autónoma de Santo Domingo»
+        self.assertEqual(self.u('autonoma'), 'UASD')            # “Autónoma de Santo Domingo”
         self.assertEqual(self.u('TECNOLÓGICO'), 'INTEC')
         self.assertEqual(self.u('salome urena'), 'ISFODOSU')
         self.assertEqual(self.u('o&m'), 'O&M')
-        self.assertEqual(self.u('u'), 'UASD')                   # la sigla que empieza así, no «ISFODOSU»
+        self.assertEqual(self.u('u'), 'UASD')                   # la sigla que empieza así, no “ISFODOSU”
         self.assertIsNone(self.u('harvard'))
         self.assertIsNone(self.u(''))
 

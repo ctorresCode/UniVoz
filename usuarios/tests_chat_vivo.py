@@ -103,7 +103,7 @@ class PresenciaTest(TestCase):
         presencia.marcar(self.bob.pk)
         presencia.marcar(self.ana.pk)
         self.client.force_login(self.bob)
-        self.client.post(reverse('preferencia_en_linea'))  # sin «mostrar»: lo apaga
+        self.client.post(reverse('preferencia_en_linea'))  # sin “mostrar”: lo apaga
         self.assertFalse(UsuarioForo.objects.get(pk=self.bob.pk).mostrar_en_linea)
         self.assertEqual(self.client.get(reverse('chat_nuevos', args=['ana']), {'solo': 'presencia'}).json()['presencia']['texto'], '')
         self.client.force_login(self.ana)
@@ -128,7 +128,7 @@ class PresenciaTest(TestCase):
 
 
 class WebsocketChatTest(TransactionTestCase):
-    """«En línea» y «escribiendo…» por el websocket privado."""
+    """“En línea” y “escribiendo...” por el websocket privado."""
 
     def sesion(self, usuario):
         from django.contrib.auth import BACKEND_SESSION_KEY, HASH_SESSION_KEY, SESSION_KEY
@@ -162,8 +162,8 @@ class WebsocketChatTest(TransactionTestCase):
 
         async def conversacion():
             ws_ana, ws_bob, ws_eva = [await self.abrir(claves[n]) for n in ('ana', 'bob', 'eva')]
-            # Avisos de «se conectó» (llegan justo después de aceptar la conexión, en cualquier orden):
-            # se recogen todos antes de probar «escribiendo…».
+            # Avisos de “se conectó” (llegan justo después de aceptar la conexión, en cualquier orden):
+            # se recogen todos antes de probar “escribiendo...”.
             avisos = {'ana': [], 'bob': [], 'eva': []}
             for nombre, ws in (('ana', ws_ana), ('bob', ws_bob), ('eva', ws_eva)):
                 while (m := await self.recibe(ws)) is not None:
@@ -183,7 +183,7 @@ class WebsocketChatTest(TransactionTestCase):
 
         en_linea, a_bob, a_eva, sigue_vivo, aviso_bob = async_to_sync(conversacion)()
         self.assertEqual(json.loads(aviso_bob)['de'], 'bob')
-        self.assertTrue(en_linea)  # conectarse ya cuenta como «en línea»
+        self.assertTrue(en_linea)  # conectarse ya cuenta como “en línea”
         self.assertEqual(json.loads(a_bob), {'t': 'escribiendo', 'de': 'ana'})
         self.assertIsNone(a_eva)  # a quien no es su amiga no le llega nada
         self.assertIsNone(sigue_vivo)

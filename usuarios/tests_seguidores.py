@@ -44,7 +44,7 @@ class ListasDeSeguidoresTest(TestCase):
         self.assertEqual(set(notif.actores.values_list('username', flat=True)), {'ana', 'bob', 'caro', 'malo', 'fuera'})
         personas = {p.username: p for p in self.client.get(reverse('seguidores', args=['yo'])).context['personas']}
         self.assertTrue(personas['caro'].es_nuevo)
-        # en la lista de otra persona no se marca nada como «nuevo»
+        # en la lista de otra persona no se marca nada como “nuevo”
         self.assertFalse(any(p.es_nuevo for p in self.client.get(reverse('seguidores', args=['bob'])).context['personas']))
 
     def test_seguir_desde_la_lista_sin_recargar(self):
@@ -86,6 +86,6 @@ class ListasDeSeguidoresTest(TestCase):
     def test_notificacion_agrupada_lleva_a_tus_seguidores(self):
         notif = Notificacion.objects.get(destinatario=self.yo, tipo=Notificacion.TIPO_SEGUIDOR)
         self.assertEqual(notif.url(), reverse('seguidores', args=['yo']))
-        sola = Notificacion.objects.get(destinatario=self.bob, tipo=Notificacion.TIPO_SEGUIDOR)  # solo «yo» lo sigue
+        sola = Notificacion.objects.get(destinatario=self.bob, tipo=Notificacion.TIPO_SEGUIDOR)  # solo “yo” lo sigue
         self.assertEqual(sola.url(), reverse('perfil_usuario', args=['yo']))
         self.assertContains(self.client.get(reverse('notificaciones')), reverse('seguidores', args=['yo']))

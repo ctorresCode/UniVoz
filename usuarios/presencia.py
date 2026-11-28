@@ -1,14 +1,14 @@
 """
-«En línea» y «Activo hace…» en el chat.
+“En línea” y “Activo hace...” en el chat.
 
-Mientras alguien tiene UniVoz abierto y a la vista, su página avisa «sigo aquí» cada 20 s por el
+Mientras alguien tiene UniVoz abierto y a la vista, su página avisa “sigo aquí” cada 20 s por el
 websocket privado (foro/consumidores.py; sin websocket, sus consultas a /estado/ cuentan igual) y
 aquí se guarda la hora en la caché (Redis en producción). Está en línea si avisó hace menos de
 EN_LINEA_SEGUNDOS; si no, se muestra cuándo estuvo por última vez. Al volver a estar en línea se
 avisa al momento a sus amigos (websocket); el resto lo recogen las páginas cada 15 s.
 
-Solo lo ven sus amigos del chat (quienes se siguen mutuamente). Quien desactiva «Mostrar cuándo
-estoy en línea» deja de aparecer y, como en Instagram, tampoco ve el de los demás.
+Solo lo ven sus amigos del chat (quienes se siguen mutuamente). Quien desactiva “Mostrar cuándo
+estoy en línea” deja de aparecer y, como en Instagram, tampoco ve el de los demás.
 """
 import time
 
@@ -23,14 +23,14 @@ def _clave(usuario_id):
 
 
 def marcar(usuario_id):
-    """Anota «sigo aquí». Devuelve True si acaba de volver a estar en línea."""
+    """Anota “sigo aquí”. Devuelve True si acaba de volver a estar en línea."""
     anterior = cache.get(_clave(usuario_id))
     cache.set(_clave(usuario_id), int(time.time()), GUARDAR_SEGUNDOS)
     return not texto(anterior)[0]
 
 
 def ids_amigos(usuario_id):
-    """Quienes se siguen mutuamente con esta persona (los únicos que ven su «en línea»)."""
+    """Quienes se siguen mutuamente con esta persona (los únicos que ven su “en línea”)."""
     from usuarios.models import UsuarioForo
     Seguimiento = UsuarioForo.seguidos.through
     sigo = Seguimiento.objects.filter(from_usuarioforo_id=usuario_id).values('to_usuarioforo_id')
@@ -39,7 +39,7 @@ def ids_amigos(usuario_id):
 
 
 def avisar_que_volvio(usuario):
-    """Sus amigos con UniVoz abierto lo ven «En línea» al momento (websocket privado)."""
+    """Sus amigos con UniVoz abierto lo ven “En línea” al momento (websocket privado)."""
     if not getattr(usuario, 'mostrar_en_linea', True):
         return
     try:

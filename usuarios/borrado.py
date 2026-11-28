@@ -14,7 +14,7 @@ from django.db.models.functions import Concat, Greatest
 def borrar_contenido(usuario):
     """
     Lo que publicó y sus likes, justo antes de borrar la cuenta. Se llama SIEMPRE que se borra un
-    usuario (señal pre_delete en foro/signals.py): desde «Eliminar mi cuenta», el panel de
+    usuario (señal pre_delete en foro/signals.py): desde “Eliminar mi cuenta”, el panel de
     administración o la consola. Si no, sus hilos quedarían con autor vacío (on_delete=SET_NULL) y
     romperían el tablón de todos al intentar enlazar a un perfil que no existe.
     """
@@ -36,5 +36,5 @@ def eliminar_cuenta(usuario):
         )
         # Avisos que solo existían por algo que hizo esta persona ("X te siguió", "X comentó"...).
         avisos = list(Notificacion.objects.filter(actores=usuario).values_list('pk', flat=True))
-        usuario.delete()  # borrar_contenido (señal) y en cascada: mensajes, stickers, votos, likes, push…
+        usuario.delete()  # borrar_contenido (señal) y en cascada: mensajes, stickers, votos, likes, push...
         Notificacion.objects.filter(pk__in=avisos).annotate(n=Count('actores')).filter(n=0).delete()

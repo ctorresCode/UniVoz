@@ -1,5 +1,5 @@
 {% load univoz %}
-{# Filas de usuarios/seguidores.html; «Ver más» trae las siguientes (paginación por cursor). #}
+{# Filas de usuarios/seguidores.html; “Ver más” trae las siguientes (paginación por cursor). #}
 {% for persona in personas %}
     <div data-persona="{{ persona.username|lower }}" class="flex items-center gap-3 px-4 py-3">
         <a href="{% url 'perfil_usuario' persona.username %}" class="flex min-w-0 flex-1 items-center gap-3">

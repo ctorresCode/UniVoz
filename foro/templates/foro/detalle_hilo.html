@@ -1,7 +1,7 @@
 {% extends 'foro/app_base.html' %}
 {% block bienvenida_push %}{% include 'foro/partials/bienvenida_push.html' %}{% endblock %}
 {% load univoz %}
-{% block title %} {% if hilo.anonimo %}Hilo anónimo{% else %}Hilo de {{ hilo.autor.username }}{% endif %} · UniVoz {% endblock %}
+{% block title %} {% if hilo.anonimo %}Hilo anónimo{% else %}Hilo de {{ hilo.autor.username }}{% endif %} | UniVoz {% endblock %}
 
 {% block app %}
 <div class="mx-auto max-w-2xl">
@@ -40,13 +40,13 @@
         {% endif %}
 
         <p class="mt-5 text-sm font-bold text-tinta-suave">
-            <time datetime="{{ hilo.fecha_creacion|date:'c' }}">{{ hilo.fecha_creacion|date:"g:i A · j \d\e F, Y" }}</time>
+            <time datetime="{{ hilo.fecha_creacion|date:'c' }}">{{ hilo.fecha_creacion|date:"j \d\e F \d\e Y, g:i A" }}</time>
         </p>
 
         <footer class="-ml-2 mt-4 flex items-center gap-1 border-t-2 border-dashed border-tinta/20 pt-4">
             {% include 'foro/partials/boton_like.html' with hilo=hilo %}
             <span class="uv-accion pointer-events-none">
-                <svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h8M8 14h5m-9 6l2.6-2.6A2 2 0 018 17h10a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v14z"/></svg>
+                <svg class="h-[18px] w-[18px]" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20l1.3 -3.9c-2.324 -3.437 -1.426 -7.872 2.1 -10.374c3.526 -2.501 8.59 -2.296 11.845 .48c3.255 2.777 3.695 7.266 1.029 10.501c-2.666 3.235 -7.615 4.215 -11.574 2.293l-4.7 1"/></svg>
                 <span id="contador-respuestas-total">{{ total_respuestas }}</span><span class="hidden sm:inline">respuestas</span>
             </span>
             <button type="button" data-enviar-hilo="{% url 'enviar_hilo' hilo.public_id %}" data-enviar-enlace="{% url 'detalle_hilo' hilo.public_id %}" class="uv-accion" aria-label="Enviado por chat por {{ hilo.conteo_envios|default:'0' }} personas" title="Personas que lo enviaron por chat">
@@ -54,7 +54,7 @@
                 <span data-envios="{{ hilo.id }}">{{ hilo.conteo_envios|default:"0" }}</span>
             </button>
             <button type="button" data-enviar-hilo="{% url 'enviar_hilo' hilo.public_id %}" data-enviar-enlace="{% url 'detalle_hilo' hilo.public_id %}" class="uv-accion ml-auto" aria-label="Compartir">
-                <svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.7 10.7l6.6-3.4m-6.6 6l6.6 3.4M21 6a3 3 0 11-6 0 3 3 0 016 0zM9 12a3 3 0 11-6 0 3 3 0 016 0zm12 6a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                <svg class="h-[18px] w-[18px]" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M18 6m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M18 18m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M8.7 10.7l6.6 -3.4 M8.7 13.3l6.6 3.4"/></svg>
                 <span class="hidden sm:inline">Compartir</span>
             </button>
         </footer>
@@ -67,12 +67,12 @@
     </p>
     {% endif %}
     {% if request.user.is_authenticated %}
-    {% include 'foro/partials/form_respuesta.html' with form_id="form-respuesta-hilo" textarea_id="textarea-respuesta-hilo" placeholder="Suma tu voz a la conversación…" %}
+    {% include 'foro/partials/form_respuesta.html' with form_id="form-respuesta-hilo" textarea_id="textarea-respuesta-hilo" placeholder="Escribe un comentario..." %}
     {% else %}
     {# Sin cuenta (enlace compartido): en vez de la caja de comentar, la invitación #}
     <a href="{% url 'registro' %}?next={{ request.get_full_path|urlencode }}" class="uv-card mt-6 flex items-center gap-3 p-4 transition-transform hover:-translate-y-0.5">
         <span class="uv-avatar h-10 w-10 flex-shrink-0 bg-sol">{% icono 'mensaje' 'h-5 w-5' %}</span>
-        <span class="min-w-0 flex-1 truncate font-bold text-tinta-suave">Suma tu voz…</span>
+        <span class="min-w-0 flex-1 truncate font-bold text-tinta-suave">Escribe un comentario...</span>
         <span class="uv-btn uv-btn-azul uv-btn-sm flex-shrink-0">Únete para comentar</span>
     </a>
     {% endif %}
@@ -86,7 +86,7 @@
             <div id="mensaje-vacio-respuestas" class="rounded-[22px] border-2 border-dashed border-tinta/30 px-6 py-10 text-center">
                 <span class="uv-icono-sticker bg-azul-claro">{% icono 'mensaje' %}</span>
                 <p class="mt-2 font-extrabold">Nadie ha respondido todavía</p>
-                <p class="text-sm font-semibold text-tinta-suave">Rompe el hielo con la primera respuesta.</p>
+                <p class="text-sm font-semibold text-tinta-suave">¡Sé el primero en comentar!</p>
             </div>
         {% endfor %}
     </div>

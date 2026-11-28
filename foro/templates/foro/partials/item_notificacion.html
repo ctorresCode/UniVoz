@@ -21,10 +21,10 @@
         <p class="text-sm leading-snug">
             <span class="font-extrabold">{{ notif.texto_nombres|default:"Alguien" }}</span>
             {{ notif.texto_accion }}
-            <span class="font-semibold text-tinta-suave"> · {{ notif.ultima_actividad|hace }}</span>
+            <span class="mt-0.5 block text-xs font-semibold text-tinta-suave">{{ notif.ultima_actividad|hace }}</span>
         </p>
         {% if notif.tipo == 'comentario' and notif.respuesta %}
-            <p class="mt-0.5 truncate text-xs font-semibold text-tinta-suave">“{{ notif.respuesta.contenido|truncatechars:60 }}”</p>
+            <p class="mt-0.5 truncate text-xs font-semibold text-tinta-suave">{% if notif.respuesta.contenido %}“{{ notif.respuesta.contenido|truncatechars:60 }}”{% else %}{{ notif.respuesta.resumen }}{% endif %}</p>
         {% elif notif.tipo == 'mencion' %}
             {% with obj=notif.respuesta_sugerencia|default:notif.respuesta|default:notif.sugerencia|default:notif.hilo %}
                 {% if obj %}<p class="mt-0.5 truncate text-xs font-semibold text-tinta-suave">“{{ obj.contenido|truncatechars:60 }}”</p>{% endif %}

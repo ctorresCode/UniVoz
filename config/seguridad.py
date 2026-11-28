@@ -70,7 +70,7 @@ def _politica():
         'base-uri': ["'self'"],
         'form-action': ["'self'"],
         # Solo UniVoz puede meterse a sí misma en un marco (navegar durante una llamada sin cortarla,
-        # static/js/llamadas.js «modo marco»); cualquier otra web sigue sin poder (clickjacking).
+        # static/js/llamadas.js “modo marco”); cualquier otra web sigue sin poder (clickjacking).
         'frame-ancestors': ["'self'"],
     }
     return '; '.join(f"{k} {' '.join(v)}" for k, v in directivas.items())

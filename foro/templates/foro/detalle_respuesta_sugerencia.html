@@ -1,6 +1,6 @@
 {% extends 'foro/app_base.html' %}
 {% load univoz %}
-{% block title %} Comentario · Buzón de ideas · UniVoz {% endblock %}
+{% block title %} Comentario | Buzón de ideas | UniVoz {% endblock %}
 
 {% block app %}
 <div class="mx-auto max-w-2xl">
@@ -27,7 +27,7 @@
             <form method="post" action="{% url 'like_respuesta_sugerencia' respuesta_padre.pk %}" class="inline">
                 {% csrf_token %}
                 <button type="submit" class="uv-accion uv-accion-like {% if me_gusta %}activo{% endif %}" aria-pressed="{% if me_gusta %}true{% else %}false{% endif %}" aria-label="Me gusta">
-                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="{% if me_gusta %}currentColor{% else %}none{% endif %}" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 20.5s-7.4-4.4-9.1-8.9C1.6 8.2 3.8 4.8 7.2 4.8c2 0 3.6 1.1 4.8 2.7 1.2-1.6 2.8-2.7 4.8-2.7 3.4 0 5.6 3.4 4.3 6.8-1.7 4.5-9.1 8.9-9.1 8.9z"/></svg>
+                    <svg class="h-4 w-4" aria-hidden="true" viewBox="0 0 24 24" fill="{% if me_gusta %}currentColor{% else %}none{% endif %}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/></svg>
                     <span id="sug-resp-like-count-{{ respuesta_padre.pk }}">{{ respuesta_padre.likes.count }}</span>
                 </button>
             </form>
@@ -39,7 +39,7 @@
         {% csrf_token %}
         <label for="id_respuesta" class="sr-only">Respuesta</label>
         <textarea data-menciones aria-autocomplete="list" aria-controls="menciones-lista" name="contenido" id="id_respuesta" rows="2" maxlength="1000" required
-                  placeholder="Responde a {{ respuesta_padre.autor.username|default:'este usuario' }}…"
+                  placeholder="Responde a {{ respuesta_padre.autor.username|default:'este usuario' }}..."
                   class="w-full resize-none border-none bg-transparent p-0 text-base font-semibold text-tinta placeholder-tinta/45 outline-none focus:ring-0"></textarea>
         <div class="mt-2 flex justify-end">
             <button type="submit" class="uv-btn uv-btn-azul uv-btn-sm">Responder</button>
@@ -62,7 +62,7 @@
                     <form method="post" action="{% url 'like_respuesta_sugerencia' hija.pk %}" class="-ml-2 mt-1">
                         {% csrf_token %}
                         <button type="submit" class="uv-accion uv-accion-like {% if me_gusta %}activo{% endif %}" aria-label="Me gusta">
-                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="{% if me_gusta %}currentColor{% else %}none{% endif %}" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 20.5s-7.4-4.4-9.1-8.9C1.6 8.2 3.8 4.8 7.2 4.8c2 0 3.6 1.1 4.8 2.7 1.2-1.6 2.8-2.7 4.8-2.7 3.4 0 5.6 3.4 4.3 6.8-1.7 4.5-9.1 8.9-9.1 8.9z"/></svg>
+                            <svg class="h-4 w-4" aria-hidden="true" viewBox="0 0 24 24" fill="{% if me_gusta %}currentColor{% else %}none{% endif %}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/></svg>
                             <span id="sug-resp-like-count-{{ hija.pk }}" class="text-xs">{{ hija.likes.count }}</span>
                         </button>
                     </form>

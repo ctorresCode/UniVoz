@@ -44,7 +44,7 @@ def _enviar(suscripciones, datos, ttl=24 * 3600):
                 headers={'Urgency': 'high'},
             )
             # Sin datos personales: el tipo de aviso, el servicio (Google/Apple/Mozilla) y la respuesta
-            logger.info('Push «%s» → %s: %s%s', datos.get('etiqueta', ''), s['endpoint'].split('/')[2],
+            logger.info('Push “%s” → %s: %s%s', datos.get('etiqueta', ''), s['endpoint'].split('/')[2],
                         getattr(r, 'status_code', '?'), ' (en silencio)' if datos.get('silencioso') else '')
         except WebPushException as e:
             codigo = getattr(e.response, 'status_code', None)
@@ -63,7 +63,7 @@ def _enviar_en_hilo(suscripciones, datos, ttl=24 * 3600):
     """_enviar desde un hilo propio. Al borrar las suscripciones caducadas ese hilo toma una conexión del
     pool de la BD, y Django solo las devuelve al final de cada petición, no al terminar un hilo suelto:
     sin el close() se quedaba prestada para siempre. Con 10 así, UniVoz se quedaba sin conexiones
-    («couldn't get a connection after 10.00 sec») hasta reiniciarse."""
+    (“couldn't get a connection after 10.00 sec”) hasta reiniciarse."""
     from django.db import connection
     try:
         _enviar(suscripciones, datos, ttl)
@@ -75,12 +75,12 @@ def avisar(usuario, titulo, cuerpo, url='/', clave_antispam=None, etiqueta=None,
            repetir_en_silencio=False):
     """Envía un push a todos los dispositivos de `usuario` (en segundo plano, al confirmar).
 
-    `clave_antispam`: como mucho un aviso por minuto con esa clave; los demás no se mandan…
-    `repetir_en_silencio`: …salvo en los chats: ahí cada mensaje manda su aviso, pero los que llegan dentro
+    `clave_antispam`: como mucho un aviso por minuto con esa clave; los demás no se mandan...
+    `repetir_en_silencio`: ...salvo en los chats: ahí cada mensaje manda su aviso, pero los que llegan dentro
     del minuto reemplazan al anterior SIN sonar ni vibrar (antes no llegaban: de 3 notas de voz seguidas
     solo te enterabas de la primera).
-    `etiqueta`: un aviso nuevo con la misma etiqueta reemplaza al anterior (p. ej. «Llamada perdida»
-    sustituye a «te está llamando»). `extra` va tal cual al service worker (botones, vibración…).
+    `etiqueta`: un aviso nuevo con la misma etiqueta reemplaza al anterior (p. ej. “Llamada perdida”
+    sustituye a “te está llamando”). `extra` va tal cual al service worker (botones, vibración...).
     `ttl`: si el teléfono no lo recibe en ese tiempo, el servicio push lo descarta."""
     if not activo() or usuario is None or not usuario.is_active:  # una cuenta suspendida no recibe avisos
         return

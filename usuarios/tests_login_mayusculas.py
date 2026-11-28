@@ -35,7 +35,7 @@ class LoginSinMayusculasTest(TestCase):
         self.assertNotIn('_auth_user_id', self.client.session)
 
     def test_el_bloqueo_cuenta_las_mayusculas_como_el_mismo_usuario(self):
-        # 8 intentos fallidos repartidos entre «ruddydlcp», «RUDDYDLCP»…: bloquean igual
+        # 8 intentos fallidos repartidos entre “ruddydlcp”, “RUDDYDLCP”...: bloquean igual
         for i in range(8):
             self.entrar(['ruddydlcp', 'RUDDYDLCP', 'RuddyDLCP', 'rUdDyDlCp'][i % 4], 'mala')
         r = self.entrar('RuddyDLCP')  # con la contraseña buena, pero ya está bloqueado

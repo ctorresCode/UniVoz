@@ -2,7 +2,7 @@
 
    Grabar (como en WhatsApp): con la caja de texto vacía, el botón de enviar pasa a ser un micrófono.
    Mantener apretado graba, soltar envía, deslizar a la izquierda cancela. Menos de 1 s no se envía
-   (toque sin querer: sale «Mantén apretado para grabar»); a los 3 min se envía sola.
+   (toque sin querer: sale “Mantén apretado para grabar”); a los 3 min se envía sola.
    Formato: MP4/AAC si el navegador sabe (iPhone y Chrome actual: se oye en todos); si no, WebM/Opus.
    La onda (48 rayitas) se calcula aquí al grabar y viaja con el audio: la burbuja no descarga nada.
 
@@ -25,13 +25,13 @@
 
   const tiempo = function (s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   const duracionDe = function (nota, audio) {
-    // Los audios grabados en el navegador vienen «a trozos» y dicen durar lo que el primer trozo (0,3 s)
+    // Los audios grabados en el navegador vienen “a trozos” y dicen durar lo que el primer trozo (0,3 s)
     // hasta que se prepara (ver preparar): mientras tanto, la duración que se guardó al grabar
     return audio && audio._listo && isFinite(audio.duration) && audio.duration > 0 ? audio.duration : Number(nota.dataset.duracion) || 0;
   };
 
   // Para poder saltar a cualquier punto, el navegador tiene que conocer la duración real: se le pide ir
-  // «al final» (currentTime enorme) y así la calcula; luego se vuelve a donde toque. Una vez por nota.
+  // “al final” (currentTime enorme) y así la calcula; luego se vuelve a donde toque. Una vez por nota.
   function preparar(audio) {
     if (audio._preparando) return audio._preparando;
     audio._preparando = new Promise(function (listo) {
@@ -84,7 +84,7 @@
     audio.addEventListener('play', function () { if (preparada()) pintar(nota, audio.currentTime, true); });
     audio.addEventListener('pause', function () { if (preparada()) pintar(nota, audio.currentTime, false); });
     audio.addEventListener('ended', function () {
-      if (!preparada()) return;  // el «ir al final» de preparar no cuenta como terminar
+      if (!preparada()) return;  // el “ir al final” de preparar no cuenta como terminar
       audio.currentTime = 0;
       pintar(nota, 0, false);
       if (sonando && sonando.nota === nota) sonando = null;
@@ -246,7 +246,7 @@
     if (!tipo || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { ayuda('navegador'); return; }
     g = { x0: e.clientX, puntero: e.pointerId, inicio: 0, soltado: false, cancelado: false, niveles: [] };
     const actual = g;
-    // Primera vez: el navegador pregunta. Mientras sale el aviso no se puede «mantener», así que solo se pide permiso.
+    // Primera vez: el navegador pregunta. Mientras sale el aviso no se puede “mantener”, así que solo se pide permiso.
     if ((await permisoMicrofono()) === 'prompt') {
       try {
         const s = await navigator.mediaDevices.getUserMedia({ audio: true });

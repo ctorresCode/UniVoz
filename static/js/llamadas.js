@@ -7,13 +7,13 @@
    UNIVOZ.enviarPrivado. La llamada que está sonando también llega por /estado/ (sin websocket o al
    abrir el push).
 
-   Quien llama:  POST iniciar → «Llamando…» → evento «contestada» → oferta → respuesta → hablando.
-   Quien recibe: evento «entrante» → Contestar (micrófono, POST contestar) → recibe la oferta → respuesta.
-   Cualquiera:   Colgar (POST colgar) → evento «terminada» a los dos.
+   Quien llama:  POST iniciar → “Llamando...” → evento “contestada” → oferta → respuesta → hablando.
+   Quien recibe: evento “entrante” → Contestar (micrófono, POST contestar) → recibe la oferta → respuesta.
+   Cualquiera:   Colgar (POST colgar) → evento “terminada” a los dos.
 
    Modo marco: durante una llamada, ir a otra página de UniVoz la abre DENTRO de un marco a pantalla
    completa (#uv-marco) y esta página —la que lleva la llamada— sigue viva debajo. La barra de
-   direcciones y el título siguen a la página de dentro y «atrás» funciona. La página de dentro sabe
+   direcciones y el título siguen a la página de dentro y “atrás” funciona. La página de dentro sabe
    que está en el marco (window.parent.UNIVOZ_MARCO): no lleva llamadas propias, se las pide a esta. */
 (function () {
   'use strict';
@@ -46,7 +46,7 @@
   const vistas = new Set();    // llamadas entrantes ya mostradas (llegan por websocket y por /estado/)
   let tituloOriginal = document.title;
   let parpadeo = null;
-  // «Contestar» en la notificación abre /mensajes/<quien>/?llamada=<id>&contestar=1: se contesta sola
+  // “Contestar” en la notificación abre /mensajes/<quien>/?llamada=<id>&contestar=1: se contesta sola
   const parametros = new URLSearchParams(location.search);
   let contestarAlLlegar = parametros.get('contestar') === '1' ? parseInt(parametros.get('llamada'), 10) : null;
   if (parametros.has('llamada')) {
@@ -61,7 +61,7 @@
     let alterna = false;
     parpadeo = setInterval(function () {
       alterna = !alterna;
-      document.title = alterna ? 'Llamada de ' + quien + '…' : tituloOriginal;
+      document.title = alterna ? 'Llamada de ' + quien + '...' : tituloOriginal;
     }, 1000);
   }
   function pararTitulo() {
@@ -95,7 +95,7 @@
       audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.state === 'suspended') audioCtx.resume();
     } catch (_) { return; }
-    // «tuu… tuu» para quien llama; timbre doble para quien recibe
+    // “tuu... tuu” para quien llama; timbre doble para quien recibe
     const patron = tipo === 'timbre' ? { f: [880, 660], on: 0.35, ciclo: 1.6, vol: 0.12 } : { f: [440, 480], on: 1.5, ciclo: 4, vol: 0.06 };
     const repetir = function () {
       if (!audioCtx) return;
@@ -117,7 +117,7 @@
     tono = setInterval(repetir, patron.ciclo * 1000);
   }
   // Los navegadores no dejan sonar nada en una página que no has tocado. El primer toque en UniVoz
-  // (para bajar por los hilos, abrir un chat…) deja el audio listo: el timbre de la próxima llamada suena.
+  // (para bajar por los hilos, abrir un chat...) deja el audio listo: el timbre de la próxima llamada suena.
   function desbloquearAudio() {
     try {
       audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
@@ -227,7 +227,7 @@
       raiz.classList.remove('uv-ll-arrastrando');
       if (a.sitio) { try { localStorage.setItem(CLAVE_SITIO, JSON.stringify(a.sitio)); } catch (_) {} }
     } else if (e.type === 'pointerup') {
-      tamano(true);  // un toque sin moverla: en grande (no se espera al «click», que en algunos celulares no llega)
+      tamano(true);  // un toque sin moverla: en grande (no se espera al “click”, que en algunos celulares no llega)
     }
   }
   window.addEventListener('pointerup', soltar);
@@ -270,14 +270,14 @@
   }
 
   // Los pasos dependen del teléfono. Ojo: UniVoz es una web, el permiso es del NAVEGADOR (por eso
-  // «UniVoz» no sale en los ajustes del teléfono, salvo la app instalada en Android).
+  // “UniVoz” no sale en los ajustes del teléfono, salvo la app instalada en Android).
   function ayudaMicrofono(motivo) {
     const p = plataforma();
     if (p.enApp || motivo === 'navegador') {
       return {
         titulo: 'Abre UniVoz en tu navegador',
         texto: p.enApp ? 'Estás dentro de ' + p.enApp + ', que no deja usar el micrófono.' : 'Este navegador no permite llamadas.',
-        pasos: [p.ios ? 'Toca el botón de compartir o ⋯ y elige «Abrir en Safari».' : 'Toca ⋮ (arriba a la derecha) y elige «Abrir en Chrome» o «Abrir en el navegador».',
+        pasos: [p.ios ? 'Toca el botón de compartir o ⋯ y elige “Abrir en Safari”.' : 'Toca ⋮ (arriba a la derecha) y elige “Abrir en Chrome” o “Abrir en el navegador”.',
                 'Entra con tu cuenta y vuelve a llamar.'],
       };
     }
@@ -287,31 +287,31 @@
     }
     if (motivo === 'ocupado') {
       return { titulo: 'Otra app está usando el micrófono', texto: '',
-        pasos: ['Cierra la otra llamada o la app que lo esté usando (WhatsApp, Meet, la grabadora…).', 'Vuelve a intentarlo.'] };
+        pasos: ['Cierra la otra llamada o la app que lo esté usando (WhatsApp, Meet, la grabadora...).', 'Vuelve a intentarlo.'] };
     }
-    const texto = 'UniVoz es una página web: el permiso se le da al navegador, no a una app. Por eso «UniVoz» no aparece en los ajustes del teléfono.';
+    const texto = 'UniVoz es una página web: el permiso se le da al navegador, no a una app. Por eso “UniVoz” no aparece en los ajustes del teléfono.';
     if (p.ios && p.instalada) {
       return { titulo: 'Permite el micrófono', texto: texto, pasos: [
-        'Abre Ajustes del iPhone → Apps → Safari → Micrófono y elige «Preguntar» o «Permitir» (en iOS 17 o antes: Ajustes → Safari).',
-        'Cierra UniVoz del todo y vuelve a abrirlo.', 'Al llamar, toca «Permitir».'] };
+        'Abre Ajustes del iPhone → Apps → Safari → Micrófono y elige “Preguntar” o “Permitir” (en iOS 17 o antes: Ajustes → Safari).',
+        'Cierra UniVoz del todo y vuelve a abrirlo.', 'Al llamar, toca “Permitir”.'] };
     }
     if (p.ios) {
       return { titulo: 'Permite el micrófono', texto: texto, pasos: [
-        'En Safari, toca «aA» en la barra de la dirección.', 'Entra en «Configuración del sitio web» → «Micrófono» → «Permitir».',
-        'Si no ves esa opción: Ajustes del iPhone → Apps → Safari → Micrófono → «Preguntar» (en iOS 17 o antes: Ajustes → Safari).'] };
+        'En Safari, toca “aA” en la barra de la dirección.', 'Entra en “Configuración del sitio web” → “Micrófono” → “Permitir”.',
+        'Si no ves esa opción: Ajustes del iPhone → Apps → Safari → Micrófono → “Preguntar” (en iOS 17 o antes: Ajustes → Safari).'] };
     }
     if (p.android && p.instalada) {
       return { titulo: 'Permite el micrófono', texto: 'Con la app instalada, el permiso es de la app de UniVoz o de Chrome.', pasos: [
-        'Mantén presionado el ícono de UniVoz → «Información de la app» → «Permisos» → «Micrófono» → «Permitir».',
-        'Si no aparece ahí: Ajustes del teléfono → Aplicaciones → Chrome → Permisos → Micrófono → «Permitir mientras se usa la app».'] };
+        'Mantén presionado el ícono de UniVoz → “Información de la app” → “Permisos” → “Micrófono” → “Permitir”.',
+        'Si no aparece ahí: Ajustes del teléfono → Aplicaciones → Chrome → Permisos → Micrófono → “Permitir mientras se usa la app”.'] };
     }
     if (p.android) {
       return { titulo: 'Permite el micrófono', texto: texto, pasos: [
-        'Toca el ícono que está a la izquierda de la dirección (univoz.com.do).', 'Entra en «Permisos» → «Micrófono» → «Permitir».',
-        'Si sigue sin funcionar: Ajustes del teléfono → Aplicaciones → Chrome (o tu navegador) → Permisos → Micrófono → «Permitir mientras se usa la app».'] };
+        'Toca el ícono que está a la izquierda de la dirección (univoz.com.do).', 'Entra en “Permisos” → “Micrófono” → “Permitir”.',
+        'Si sigue sin funcionar: Ajustes del teléfono → Aplicaciones → Chrome (o tu navegador) → Permisos → Micrófono → “Permitir mientras se usa la app”.'] };
     }
     return { titulo: 'Permite el micrófono', texto: '', pasos: [
-      'Haz clic en el ícono que está a la izquierda de la dirección (univoz.com.do).', 'En «Micrófono», elige «Permitir».',
+      'Haz clic en el ícono que está a la izquierda de la dirección (univoz.com.do).', 'En “Micrófono”, elige “Permitir”.',
       'En Windows, revisa también Configuración → Privacidad y seguridad → Micrófono.'] };
   }
 
@@ -337,7 +337,7 @@
     }
   }
 
-  // La ayuda dentro de la misma tarjeta, con «reintentar» y «cerrar» (o «rechazar» si te están llamando)
+  // La ayuda dentro de la misma tarjeta, con “reintentar” y “cerrar” (o “rechazar” si te están llamando)
   let accionesAyuda = null;
   function mostrarAyuda(ayuda, acciones) {
     accionesAyuda = acciones;
@@ -369,7 +369,7 @@
     pc.onconnectionstatechange = function () {
       if (!actual || actual.pc !== pc) return;
       if (pc.connectionState === 'connected') hablando();
-      else if (pc.connectionState === 'disconnected') estado('Reconectando…');
+      else if (pc.connectionState === 'disconnected') estado('Reconectando...');
       else if (pc.connectionState === 'failed') { estado('Se perdió la conexión'); colgar(); }
     };
     actual.pc = pc;
@@ -417,15 +417,15 @@
     };
     pintar();
     actual.reloj = setInterval(pintar, 1000);
-    // «Sigo en la llamada»: si los dos navegadores dejan de decirlo, el servidor la da por terminada
+    // “Sigo en la llamada”: si los dos navegadores dejan de decirlo, el servidor la da por terminada
     actual.latido = setInterval(function () {
       if (actual && window.UNIVOZ && UNIVOZ.enviarPrivado) UNIVOZ.enviarPrivado({ t: 'llamada', id: actual.id, latido: 1 });
     }, 10000);
   }
 
-  // ------------------------------------------------------------------ aviso «En llamada» fuera de UniVoz
+  // ------------------------------------------------------------------ aviso “En llamada” fuera de UniVoz
   // Con la llamada en marcha y UniVoz fuera de la vista (otra app, la pantalla de inicio), una notificación
-  // fija dice con quién y cuánto tiempo va, con «Colgar»; tocarla vuelve a la llamada (sw.js). Se pone al
+  // fija dice con quién y cuánto tiempo va, con “Colgar”; tocarla vuelve a la llamada (sw.js). Se pone al
   // día cada segundo sin sonar ni vibrar, y se quita al volver a UniVoz (ahí ya se ve la ventanita).
   const ETIQUETA_EN_CURSO = 'llamada-en-curso';
   function avisoEnCurso(tiempo) {
@@ -436,7 +436,7 @@
     navigator.serviceWorker.ready.then(function (r) {
       if (!actual || !actual.hablando || !document.hidden) return;
       return r.showNotification('En llamada con ' + quien, {
-        body: tiempo + ' · Toca para volver a la llamada',
+        body: tiempo + '. Toca para volver a la llamada',
         tag: ETIQUETA_EN_CURSO, renotify: false, silent: true, requireInteraction: true, timestamp: desde,
         icon: '/static/img/icono-192.png', badge: '/static/img/badge-notificacion.png',
         actions: [{ action: 'colgar', title: 'Colgar' }],
@@ -486,11 +486,11 @@
     }
     const otro = { usuario: boton.dataset.llamar, avatar: boton.dataset.llamarAvatar || '', inicial: (boton.dataset.llamar || '?').slice(0, 1).toUpperCase() };
     actual = { id: null, rol: 'llamador', otro: otro };
-    mostrar(otro, 'Preparando el micrófono…', 'llamando');
+    mostrar(otro, 'Preparando el micrófono...', 'llamando');
     try {
       actual.stream = await microfono();
       if (!actual) return;
-      estado('Llamando…');
+      estado('Llamando...');
       sonar('espera');
       const r = await post(raiz.dataset.iniciar, { usuario: otro.usuario });
       if (!actual) return;  // colgó mientras tanto
@@ -502,7 +502,7 @@
       actual.tempranos = [];
       for (const d of tempranos) await alEvento(d);
       if (!actual || actual.pc) return;
-      // Si nadie contesta, «No contestó»
+      // Si nadie contesta, “No contestó”
       actual.sinRespuesta = setTimeout(function () { colgar('sin_respuesta'); }, (r.timbre || 40) * 1000);
       // Mientras suena, su teléfono vuelve a sonar y vibrar cada pocos segundos (como una llamada, no como un mensaje)
       const id = r.id;
@@ -528,7 +528,7 @@
     actual.contestando = true;
     callar();
     pararTitulo();
-    estado('Conectando…');
+    estado('Conectando...');
     modoBotones('hablando');
     try {
       actual.stream = await microfono();
@@ -590,7 +590,7 @@
       if (actual || vistas.has(d.id)) return;
       vistas.add(d.id);
       actual = { id: d.id, rol: 'receptor', otro: d.de, cola: [] };
-      mostrar(d.de, 'te está llamando…', 'entrante');
+      mostrar(d.de, 'te está llamando...', 'entrante');
       sonar('timbre');
       parpadearTitulo(d.de.usuario);
       if (contestarAlLlegar === d.id) {
@@ -611,7 +611,7 @@
       if (actual.rol === 'llamador' && !actual.pc) {
         clearTimeout(actual.sinRespuesta);
         callar();
-        estado('Conectando…');
+        estado('Conectando...');
         modoBotones('hablando');
         const pc = crearConexion();
         const oferta = await pc.createOffer({ offerToReceiveAudio: true });
@@ -667,9 +667,9 @@
   });
   // ------------------------------------------------------------------ altavoz / auricular
   // Cada aparato lo permite a su manera:
-  //  * computadora: se elige la salida de audio (setSinkId) entre las que tenga (altavoces, audífonos…);
-  //  * Android (Chrome): no deja elegir la salida, pero el micrófono «Speakerphone» suena por el
-  //    altavoz y «Headset earpiece» por el auricular: se cambia de micrófono sin cortar (replaceTrack);
+  //  * computadora: se elige la salida de audio (setSinkId) entre las que tenga (altavoces, audífonos...);
+  //  * Android (Chrome): no deja elegir la salida, pero el micrófono “Speakerphone” suena por el
+  //    altavoz y “Headset earpiece” por el auricular: se cambia de micrófono sin cortar (replaceTrack);
   //  * iPhone (Safari): con el micrófono abierto suena por el auricular (pegado a la oreja); para el
   //    altavoz, el audio se reproduce por Web Audio, que iOS saca por el altavoz.
   // Si el aparato no permite ninguna de las tres, el botón no aparece.
@@ -695,7 +695,7 @@
     }
     if (!modo && typeof $('[data-ll-audio]').setSinkId === 'function') {
       const todas = await dispositivos('audiooutput');
-      // «default» y «communications» son alias de otra salida: fuera si hay salidas de verdad
+      // “default” y “communications” son alias de otra salida: fuera si hay salidas de verdad
       const reales = todas.filter(function (d) { return d.deviceId !== 'default' && d.deviceId !== 'communications'; });
       const salidas = reales.length > 1 ? reales : todas;
       if (salidas.length > 1) modo = { tipo: 'salidas', salidas: salidas, indice: 0 };
@@ -778,7 +778,7 @@
   window.UNIVOZ.enLlamada = enLlamada;  // estado.js: reconectar enseguida si el servidor se reinicia
   window.UNIVOZ.ayudaMicrofono = ayudaMicrofono;  // notas_voz.js: los mismos pasos según el teléfono
 
-  // Volvió la conexión (p. ej. tras un reinicio del servidor): «sigo en la llamada» sin esperar al próximo latido
+  // Volvió la conexión (p. ej. tras un reinicio del servidor): “sigo en la llamada” sin esperar al próximo latido
   document.addEventListener('univoz:conectado', function () {
     if (actual && actual.hablando && UNIVOZ.enviarPrivado) UNIVOZ.enviarPrivado({ t: 'llamada', id: actual.id, latido: 1 });
   });
@@ -825,7 +825,7 @@
     if (!parpadeo) document.title = tituloOriginal;
   }
 
-  // «Atrás» hasta antes del marco: se vuelve a ver esta página tal como estaba
+  // “Atrás” hasta antes del marco: se vuelve a ver esta página tal como estaba
   window.addEventListener('popstate', function (e) {
     if (marco && !(e.state && e.state.uvMarco)) cerrarMarco();
   });
@@ -841,7 +841,7 @@
   };
 
   // Durante una llamada, los enlaces y formularios de UniVoz van al marco. Se escucha en window (lo último
-  // del recorrido del evento): si otro script ya se encargó (htmx, fetch…), no se toca.
+  // del recorrido del evento): si otro script ya se encargó (htmx, fetch...), no se toca.
   window.addEventListener('click', function (e) {
     if (!enLlamada() || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const a = e.target.closest && e.target.closest('a[href]');
@@ -862,11 +862,11 @@
   });
 
   // Tocar una notificación con una llamada en marcha no debe cortarla: el service worker pregunta
-  // primero a la página («abrir»), y ella decide (marco, o contestar si es la llamada que está sonando).
+  // primero a la página (“abrir”), y ella decide (marco, o contestar si es la llamada que está sonando).
   if (navigator.serviceWorker) {
     navigator.serviceWorker.addEventListener('message', function (e) {
       if (!e.data) return;
-      if (e.data.tipo === 'colgar') { if (actual && actual.id) colgar(); return; }  // «Colgar» del aviso «En llamada»
+      if (e.data.tipo === 'colgar') { if (actual && actual.id) colgar(); return; }  // “Colgar” del aviso “En llamada”
       if (e.data.tipo !== 'abrir') return;
       if (e.ports && e.ports[0]) e.ports[0].postMessage('ok');
       const u = new URL(e.data.url, location.href);

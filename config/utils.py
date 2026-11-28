@@ -26,7 +26,7 @@ def get_client_ip(request):
 
 
 def axes_username(request, credentials=None):
-    """Usuario para el bloqueo por intentos (django-axes) sin mayúsculas: «ruddydlcp» y «RuddyDLCP» cuentan
+    """Usuario para el bloqueo por intentos (django-axes) sin mayúsculas: “ruddydlcp” y “RuddyDLCP” cuentan
     como el mismo, porque el login ya no distingue mayúsculas (usuarios/forms.py LoginForm)."""
     datos = credentials or getattr(request, 'POST', {}) or {}
     return (datos.get('username') or '').strip().lower()

@@ -107,7 +107,7 @@ class UniversidadView(PaginaInfo):
         fila = next((f for f in datos['filas'] if f['nombre'] == uni['sigla']), None)
         return {**super().get_context_data(**kwargs), 'uni': uni, 'fila': fila, 'con_cifras': datos['con_cifras'],
                 'otras': [u for u in contenido.UNIVERSIDADES if u['slug'] != uni['slug']][:6], 'guias': contenido.GUIAS,
-                'og_titulo': f"{uni['sigla']}: {uni['nombre']} · UniVoz", 'og_descripcion': uni['resumen']}
+                'og_titulo': f"{uni['sigla']}: {uni['nombre']} | UniVoz", 'og_descripcion': uni['resumen']}
 
 
 class GuiasView(PaginaInfo):
@@ -116,7 +116,7 @@ class GuiasView(PaginaInfo):
 
     def get_context_data(self, **kwargs):
         return {**super().get_context_data(**kwargs), 'guias': contenido.GUIAS,
-                'og_titulo': 'Guías para universitarios dominicanos · UniVoz',
+                'og_titulo': 'Guías para universitarios dominicanos | UniVoz',
                 'og_descripcion': 'Pasantías, becas, CV y exámenes: guías prácticas para estudiantes universitarios en República Dominicana.'}
 
 
@@ -132,4 +132,4 @@ class GuiaView(PaginaInfo):
             raise Http404
         return {**super().get_context_data(**kwargs), 'guia': guia,
                 'otras': [g for g in contenido.GUIAS if g['slug'] != guia['slug']],
-                'og_titulo': f"{guia['titulo']} · UniVoz", 'og_descripcion': guia['resumen']}
+                'og_titulo': f"{guia['titulo']} | UniVoz", 'og_descripcion': guia['resumen']}

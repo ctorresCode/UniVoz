@@ -1,11 +1,11 @@
 {% extends 'foro/app_base.html' %}
 {% load univoz %}
 {% block adsense %}{% endblock %}{# sin contenido propio: sin anuncios (políticas de AdSense) #}
-{% block title %} Tu código de recuperación · UniVoz {% endblock %}
+{% block title %} Tu código de recuperación | UniVoz {% endblock %}
 
 {% block app %}
 <div class="mx-auto max-w-xl">
-    <div class="uv-nota uv-nota-0 uv-cinta p-6 pt-8 sm:p-8 sm:pt-9">
+    <div class="uv-nota uv-nota-0 p-6 pt-8 sm:p-8 sm:pt-9">
         <div class="flex items-center gap-4">
             <span class="uv-icono-sticker bg-superficie">{% icono 'llave' %}</span>
             <div>
@@ -15,7 +15,7 @@
         </div>
 
         <div class="mt-6 rounded-2xl border-2 border-tinta bg-superficie p-5 text-center shadow-[3px_3px_0_var(--color-sombra)]">
-            <p class="text-[11px] font-extrabold uppercase tracking-[0.18em] text-tinta-suave">Código de recuperación de @{{ request.user.username }}</p>
+            <p class="text-xs font-extrabold text-tinta-suave">Código de recuperación de @{{ request.user.username }}</p>
             <p id="codigo" class="mt-2 select-all whitespace-nowrap font-mono text-[clamp(1rem,5vw,1.5rem)] font-extrabold tracking-wide sm:text-3xl sm:tracking-wider">{{ codigo }}</p>
         </div>
 

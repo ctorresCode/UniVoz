@@ -3,8 +3,8 @@
 //
 //   [data-pwa-instalar]   botones que instalan la app (ocultos si no se puede o ya está instalada)
 //   [data-pwa-push]       botón que activa / desactiva las notificaciones (texto en [data-pwa-push-texto])
-//   [data-pwa-push-aviso] tarjeta «Activa las notificaciones» (sin ellas no llegan las llamadas con UniVoz
-//                         cerrada); sale si este dispositivo puede y aún no las tiene; «Ahora no» la calla 14 días
+//   [data-pwa-push-aviso] tarjeta “Activa las notificaciones” (sin ellas no llegan las llamadas con UniVoz
+//                         cerrada); sale si este dispositivo puede y aún no las tiene; “Ahora no” la calla 14 días
 //   #pwa-banner           aviso flotante en el móvil para instalar (se puede cerrar)
 //   #dialogo-ios          instrucciones para iPhone / iPad
 (function () {
@@ -26,7 +26,7 @@
   // versión vieja. Por eso se busca también al volver a UniVoz y cada 30 min; la nueva se activa al momento
   // (skipWaiting en sw.js), sin desactivar y activar las notificaciones.
   // Si el navegador no lo deja instalar (navegador dentro de WhatsApp/Instagram, modo privado, certificado no
-  // válido…), no hay notificaciones: se dice así en vez de quedarse en «Comprobando…».
+  // válido...), no hay notificaciones: se dice así en vez de quedarse en “Comprobando...”.
   let swFallo = false;
   window.addEventListener('load', () => {
     if (!('serviceWorker' in navigator)) { actualizarPush(); return; }
@@ -142,7 +142,7 @@
     if (!soportaPush()) {
       botones.forEach((b) => b.classList.add('hidden')); verAviso(false);
       ponerEstado(esIOS && !instalada
-        ? 'En iPhone solo llegan con UniVoz instalada: en Safari toca compartir → «Añadir a pantalla de inicio» y ábrela desde ahí.'
+        ? 'En iPhone solo llegan con UniVoz instalada: en Safari toca compartir → “Añadir a pantalla de inicio” y ábrela desde ahí.'
         : 'Este navegador no permite notificaciones aquí. Abre UniVoz en Chrome (no dentro de WhatsApp o Instagram) o instálala como app.', 'text-tinta-suave');
       return;
     }
@@ -170,7 +170,7 @@
   //  * si el servidor borró el registro, o el navegador lo renovó (sw.js pushsubscriptionchange), dejaban de llegar.
   // Se le recuerda al abrir UniVoz (una vez al día por cuenta y dispositivo; enseguida si algo cambió).
   // Si el permiso se dio desde los ajustes de Chrome (no con el botón), o al quitarlo y volverlo a dar ahí, el
-  // navegador queda «Permitido» pero SIN registro: la persona cree tenerlas y no le llegaba nada. Se registra
+  // navegador queda “Permitido” pero SIN registro: la persona cree tenerlas y no le llegaba nada. Se registra
   // sola, salvo que la haya apagado con el botón de UniVoz (CLAVE_APAGADO).
   const CLAVE_SINCRONIZADO = 'univoz:push-sincronizado';
   const CLAVE_APAGADO = 'univoz:push-apagado';
@@ -221,7 +221,7 @@
     aviso('¡Listo! Te avisaremos de respuestas, likes y mensajes.');
   }
 
-  // Bienvenida: una vez por dispositivo (y otra al abrir la app instalada, que es otro «sitio» para quien la usa),
+  // Bienvenida: una vez por dispositivo (y otra al abrir la app instalada, que es otro “sitio” para quien la usa),
   // solo si aún no decidió el permiso. Nunca encima de un chat abierto, de una llamada o de otra ventana.
   const CLAVE_BIENVENIDA = 'univoz:push-bienvenida' + (instalada ? ':app' : '');
   async function ofrecerBienvenida() {
@@ -232,13 +232,13 @@
       || (window.UNIVOZ && UNIVOZ.enLlamada && UNIVOZ.enLlamada())) return;
     try { if (await suscripcionActual()) return; } catch (e) {}
     try { localStorage.setItem(CLAVE_BIENVENIDA, String(Date.now())); } catch (e) { return; }
-    // «Ahora no» (o Escape): tampoco sale enseguida la tarjeta pequeña; vuelve a ofrecerse en 2 semanas
+    // “Ahora no” (o Escape): tampoco sale enseguida la tarjeta pequeña; vuelve a ofrecerse en 2 semanas
     d.addEventListener('close', () => {
       if (Notification.permission === 'default') { try { localStorage.setItem(CLAVE_AVISO_PUSH, String(Date.now())); } catch (e) {} }
       actualizarPush();
     }, { once: true });
     abrirSinScroll(d);
-    actualizarPush();  // la tarjeta «Activa las notificaciones» no sale a la vez
+    actualizarPush();  // la tarjeta “Activa las notificaciones” no sale a la vez
   }
 
   // Mientras la ventana está abierta, los hilos de detrás no se mueven
@@ -255,13 +255,13 @@
     const sitio = location.host;
     const android = /android/i.test(navigator.userAgent);
     if (esIOS) return ['Abre los <strong>Ajustes</strong> del iPhone y toca <strong>Notificaciones</strong>.',
-      'Busca <strong>UniVoz</strong> en la lista.', 'Activa <strong>«Permitir notificaciones»</strong>.'];
-    if (instalada && android) return ['Mantén apretado el <strong>icono de UniVoz</strong> en tu pantalla y toca <strong>«Información de la app»</strong> (ⓘ).',
-      'Toca <strong>Notificaciones</strong> y actívalas.', 'Vuelve aquí y toca <strong>«Ya lo hice»</strong>.'];
+      'Busca <strong>UniVoz</strong> en la lista.', 'Activa <strong>“Permitir notificaciones”</strong>.'];
+    if (instalada && android) return ['Mantén apretado el <strong>icono de UniVoz</strong> en tu pantalla y toca <strong>“Información de la app”</strong> (ⓘ).',
+      'Toca <strong>Notificaciones</strong> y actívalas.', 'Vuelve aquí y toca <strong>“Ya lo hice”</strong>.'];
     if (esMovil) return ['En Chrome, toca <strong>⋮</strong> (arriba a la derecha) → <strong>Configuración</strong> → <strong>Configuración de sitios</strong> → <strong>Notificaciones</strong>.',
-      `Busca <strong>${sitio}</strong> y cámbialo a <strong>«Permitir»</strong>.`, 'Vuelve aquí y toca <strong>«Ya lo hice»</strong>.'];
+      `Busca <strong>${sitio}</strong> y cámbialo a <strong>“Permitir”</strong>.`, 'Vuelve aquí y toca <strong>“Ya lo hice”</strong>.'];
     return [`Haz clic en el icono que está a la izquierda de <strong>${sitio}</strong>, arriba en la barra de direcciones.`,
-      'En <strong>Notificaciones</strong>, elige <strong>«Permitir»</strong>.', 'Toca <strong>«Ya lo hice, recargar»</strong>.'];
+      'En <strong>Notificaciones</strong>, elige <strong>“Permitir”</strong>.', 'Toca <strong>“Ya lo hice, recargar”</strong>.'];
   }
   function mostrarDesbloquear() {
     const d = document.querySelector('[data-pwa-push-desbloquear]');
@@ -273,7 +273,7 @@
   // Brave trae el servicio push de Google apagado: subscribe() falla sin decir por qué. Se le lleva a la guía.
   function falloAlActivar() {
     if (navigator.brave) {
-      aviso('En Brave hay que activar «Usar los servicios de Google para mensajes push». Te mostramos dónde.', 'error');
+      aviso('En Brave hay que activar “Usar los servicios de Google para mensajes push”. Te mostramos dónde.', 'error');
       setTimeout(() => { window.location.href = '/preguntas-frecuentes/#notificaciones'; }, 1800);
       return;
     }

@@ -1,5 +1,5 @@
 /* carnet.js — el carnet se voltea al tocar su código de barras: por detrás, un QR a su enlace de invitación
-   (usuarios/carnet_qr.py). «Guardar imagen» arma una foto del carnet con el QR (1080×1350, para historias y
+   (usuarios/carnet_qr.py). “Guardar imagen” arma una foto del carnet con el QR (1080×1350, para historias y
    WhatsApp): en el celular abre el menú de compartir; si no se puede, la descarga. */
 (function () {
   const giro = document.getElementById('carnet-giro');
@@ -54,7 +54,7 @@
     c.restore();
     c.lineWidth = 6; c.strokeStyle = TINTA; redondo(c, X, Y, CW, CH, 48); c.stroke();
     c.beginPath(); c.moveTo(X, Y + 150); c.lineTo(X + CW, Y + 150); c.stroke();
-    // «CARNET ESTUDIANTIL» y la marca
+    // “CARNET ESTUDIANTIL” y la marca
     c.font = '800 30px "Plus Jakarta Sans", sans-serif';
     const et = 'CARNET ESTUDIANTIL'; c.letterSpacing = '6px';
     const ew = c.measureText(et).width + 56;

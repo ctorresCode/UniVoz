@@ -1,12 +1,12 @@
 {% load univoz %}
 {% comment %}
-«Guerra de Campus»: el marcador semanal de universidades (foro/guerra.py resumen). Un «marcador de
-estadio»: tarjeta tinta con sombra amarilla y cinta, podio de verdad (2.º · 1.º · 3.º) y la frase de
+“Guerra de Campus”: el marcador semanal de universidades (foro/guerra.py resumen). Un “marcador de
+estadio”: tarjeta tinta con sombra amarilla y cinta, podio de verdad (2.º · 1.º · 3.º) y la frase de
 rivalidad. El tablón lo vuelve a pedir en vivo (/guerra-de-campus/) cuando alguien suma puntos.
 Colores fijos (no del tema): se ve igual en claro y oscuro.
 {% endcomment %}
 <section id="guerra-campus" aria-labelledby="guerra-titulo"
-         class="uv-cinta relative mb-6 mt-3 rounded-[22px] border-2 border-[#0f1b3d] bg-[#0f1b3d] text-white shadow-[5px_5px_0_#ffd23f]">
+         class="relative mb-6 mt-3 rounded-[22px] border-2 border-[#0f1b3d] bg-[#0f1b3d] text-white shadow-[5px_5px_0_#ffd23f]">
     {# Cabecera: trofeo, título, EN VIVO y cuánto falta #}
     <div class="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 pb-1 pt-4 sm:px-5">
         <span class="grid h-10 w-10 flex-shrink-0 -rotate-6 place-items-center rounded-xl border-2 border-[#0f1b3d] bg-[#ffd23f] text-[#0f1b3d] shadow-[2px_2px_0_#fff]">
@@ -14,14 +14,14 @@ Colores fijos (no del tema): se ve igual en claro y oscuro.
         </span>
         <div class="min-w-0">
             <h2 id="guerra-titulo" class="uv-titulo text-xl leading-none text-[#ffd23f] sm:text-2xl">Guerra de Campus</h2>
-            <p class="mt-1 flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-widest text-white/70">
+            <p class="mt-1 flex items-center gap-1.5 text-xs font-extrabold text-white/70">
                 <!--
                 <span class="relative flex h-2 w-2" aria-hidden="true">
                     <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#ff5a4e] opacity-75 motion-reduce:hidden"></span>
                     <span class="relative inline-flex h-2 w-2 rounded-full bg-[#ff5a4e]"></span>
                 </span>
                 -->
-                esta semana
+                Esta semana
             </p>
         </div>
         <div class="ml-auto flex items-center gap-2">
@@ -31,7 +31,7 @@ Colores fijos (no del tema): se ve igual en claro y oscuro.
         {# Minimizar / ver el podio (lo recuerda el navegador: ver el script de la Guerra en inicio.html) #}
         <button type="button" data-guerra-plegar aria-expanded="true" aria-label="Minimizar la Guerra de Campus" title="Minimizar"
                 class="grid h-8 w-8 flex-shrink-0 cursor-pointer place-items-center rounded-full border-2 border-white/25 text-white/90 transition-colors hover:border-[#ffd23f] hover:text-[#ffd23f]">
-            <svg class="h-4 w-4 transition-transform" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
+            <svg class="h-4 w-4 transition-transform" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6 -6l6 6"/></svg>
         </button>
         </div>
     </div>
@@ -49,7 +49,7 @@ Colores fijos (no del tema): se ve igual en claro y oscuro.
         <li class="text-sm font-bold text-white/70">Nadie suma todavía esta semana</li>
         {% endfor %}
         {% if guerra.mia and guerra.mia.posicion > 3 %}
-        <li class="text-xs font-bold text-white/60">· Tu uni: {{ guerra.mia.posicion }}.º</li>
+        <li class="text-xs font-bold text-white/60">Tu uni va en el {{ guerra.mia.posicion }}.º lugar</li>
         {% endif %}
     </ol>
 
@@ -66,7 +66,7 @@ Colores fijos (no del tema): se ve igual en claro y oscuro.
         <div class="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs font-bold text-white/70">
             <span>
                 {% if guerra.mia %}
-                    Tu uni: <strong class="text-white">{{ guerra.mia.universidad.nombre }}</strong> · {{ guerra.mia.posicion }}.º lugar · {{ guerra.mia.puntos|miles }} pts
+                    Tu uni: <strong class="text-white">{{ guerra.mia.universidad.nombre }}</strong>, {{ guerra.mia.posicion }}.º lugar con {{ guerra.mia.puntos|miles }} pts.
                 {% elif guerra.espera_dias and request.user.universidad_id %}
                     Tus puntos empiezan a contar en {{ guerra.espera_dias }} día{{ guerra.espera_dias|pluralize }} (cuenta nueva)
                 {% elif request.user.universidad_id %}
@@ -74,7 +74,7 @@ Colores fijos (no del tema): se ve igual en claro y oscuro.
                 {% else %}
                     Elige tu universidad en tu perfil para sumar puntos
                 {% endif %}
-                {% if guerra.campeona %}<span class="whitespace-nowrap"> · Corona: <strong class="text-white">{{ guerra.campeona.nombre }}</strong> {% corona 'inline h-3.5 w-3.5 align-[-2px]' %}</span>{% endif %}
+                {% if guerra.campeona %}<span class="whitespace-nowrap"> Corona: <strong class="text-white">{{ guerra.campeona.nombre }}</strong> {% corona 'inline h-3.5 w-3.5 align-[-2px]' %}</span>{% endif %}
             </span>
             <details class="open:w-full" data-guerra-reglas>
                 <summary class="cursor-pointer list-none text-right font-extrabold text-[#ffd23f] hover:underline">¿Cómo se ganan puntos?</summary>

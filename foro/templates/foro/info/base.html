@@ -2,7 +2,7 @@
 {% load static univoz %}
 {# Páginas públicas de información (foro/informacion.py): Acerca de, Universidades, Normas, Preguntas frecuentes y Contacto. Las lee cualquiera, sin cuenta, y Google también. #}
 
-{% block title %}{% block titulo_info %}{% endblock %} · UniVoz{% endblock %}
+{% block title %}{% block titulo_info %}{% endblock %} | UniVoz{% endblock %}
 {% block body_class %}uv-fondo antialiased{% endblock %}
 {% block head_extra %}<link rel="canonical" href="https://{{ request.get_host }}{{ request.path }}" />{% endblock %}
 
@@ -43,7 +43,7 @@
         {% for clave, ruta, texto in secciones_info %}<a href="{% url ruta %}" class="hover:underline">{{ texto }}</a>{% endfor %}
         <a href="{% url 'terminos' %}" class="hover:underline">Términos</a>
         <a href="{% url 'privacidad' %}" class="hover:underline">Privacidad</a>
-        <span>UniVoz · Hecho en RD</span>
+        <span>Hecho en RD</span>
     </footer>
 </div>
 {% endblock %}

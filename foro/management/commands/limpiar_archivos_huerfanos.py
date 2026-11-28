@@ -81,7 +81,7 @@ class Command(BaseCommand):
         for _, nombre in huerfanos[:20]:
             self.stdout.write(f'  {nombre}')
         if len(huerfanos) > 20:
-            self.stdout.write(f'  … y {len(huerfanos) - 20} más')
+            self.stdout.write(f'  ... y {len(huerfanos) - 20} más')
 
         if not huerfanos:
             self.stdout.write(self.style.SUCCESS('No hay nada que limpiar.'))

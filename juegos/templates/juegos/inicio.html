@@ -1,13 +1,13 @@
 {% extends 'foro/app_base.html' %}
 {% load static univoz %}
 {% block adsense %}{% endblock %}
-{% block title %} Juegos · UniVoz {% endblock %}
+{% block title %} Juegos | UniVoz {% endblock %}
 {# Portada de Juegos (juegos/views.inicio): retos que te esperan, tus partidas, amigos para retar y tus números. #}
 
 {% block app %}
 <div class="mx-auto max-w-3xl">
     <h1 class="uv-titulo text-4xl">Juegos</h1>
-    <p class="mt-1 font-semibold text-tinta-suave">Reta a tus amigos: los que tú sigues y te siguen a ti.</p>
+    <p class="mt-1 font-semibold text-tinta-suave">Reta a tus amigos (los que se siguen contigo).</p>
 
     {# ---- Retos que te esperan ---- #}
     {% for r in retos %}
@@ -15,7 +15,7 @@
             <div class="flex items-center gap-3.5">
                 <a href="{% url 'perfil_usuario' r.retador.username %}" class="uv-avatar h-14 w-14 flex-shrink-0 text-xl transition-transform hover:-rotate-3" aria-label="Carnet de {{ r.retador.username }}">{% if r.retador.avatar %}<img src="{{ r.retador.avatar.url }}" alt="">{% else %}{{ r.retador.username|inicial }}{% endif %}</a>
                 <div class="min-w-0 flex-1">
-                    <p class="text-[11px] font-extrabold uppercase tracking-wider text-tinta-suave">{% if r.revancha_de_id %}Te piden la revancha{% else %}Nuevo reto{% endif %}</p>
+                    <p class="text-xs font-extrabold text-tinta-suave">{% if r.revancha_de_id %}Te piden la revancha{% else %}Nuevo reto{% endif %}</p>
                     <p class="uv-titulo text-xl leading-tight sm:text-2xl"><a href="{% url 'perfil_usuario' r.retador.username %}" class="decoration-2 underline-offset-2 hover:underline">{{ r.retador.username }}</a> te retó a <span class="whitespace-nowrap">0 mata 0</span></p>
                 </div>
             </div>
@@ -34,7 +34,7 @@
             </span>
             <span class="block min-w-0 flex-1 sm:mt-3">
                 <span class="uv-titulo block text-xl">0 mata 0</span>
-                <span class="block text-xs font-semibold text-tinta-suave">2 jugadores · 1 minuto</span>
+                <span class="block text-xs font-semibold text-tinta-suave">2 jugadores, 1 minuto</span>
                 <span class="uv-btn uv-btn-tinta uv-btn-sm mt-2.5 gap-1.5">{% icono 'control' 'h-4 w-4' %} Jugar</span>
             </span>
         </a>
@@ -44,7 +44,7 @@
             </span>
             <span class="block min-w-0 flex-1 sm:mt-3">
                 <span class="uv-titulo block text-xl">Dominó</span>
-                <span class="block text-xs font-semibold text-tinta-suave">En parejas · a 200</span>
+                <span class="block text-xs font-semibold text-tinta-suave">En parejas, a 200 puntos</span>
                 <span class="uv-chip mt-2.5 inline-flex gap-1 bg-papel">{% icono 'reloj' 'h-3.5 w-3.5' %} Muy pronto</span>
             </span>
         </div>
@@ -64,7 +64,7 @@
             </span>
             <span class="block min-w-0 flex-1 sm:mt-3">
                 <span class="uv-titulo block text-xl">Billar</span>
-                <span class="block text-xs font-semibold text-tinta-suave">2 jugadores · bola 8</span>
+                <span class="block text-xs font-semibold text-tinta-suave">2 jugadores, bola 8</span>
                 <span class="uv-chip mt-2.5 inline-flex gap-1 bg-papel">{% icono 'reloj' 'h-3.5 w-3.5' %} Muy pronto</span>
             </span>
         </div>
@@ -78,8 +78,8 @@
                 <span class="uv-avatar h-11 w-11 flex-shrink-0">{% if p.rival.avatar %}<img src="{{ p.rival.avatar.url }}" alt="">{% else %}{{ p.rival.username|inicial }}{% endif %}</span>
                 <span class="min-w-0 flex-1">
                     <span class="block truncate font-extrabold">{{ p.rival.username }}</span>
-                    <span class="block text-xs font-semibold text-tinta-suave">0 mata 0 ·
-                        {% if p.estado == 'reto' %}Esperando a que acepte…{% elif p.te_toca %}<b class="text-tinta">¡Te toca a ti!</b>{% else %}Le toca a {{ p.rival.username }}{% endif %}</span>
+                    <span class="block text-xs font-semibold text-tinta-suave">0 mata 0.
+                        {% if p.estado == 'reto' %}Esperando a que acepte...{% elif p.te_toca %}<b class="text-tinta">¡Te toca a ti!</b>{% else %}Le toca a {{ p.rival.username }}{% endif %}</span>
                 </span>
                 <span class="uv-btn uv-btn-sm {% if p.te_toca %}uv-btn-tinta{% endif %}">{% if p.estado == 'reto' %}Ver{% else %}Jugar{% endif %}</span>
             </a>

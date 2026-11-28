@@ -1,13 +1,13 @@
 {% extends 'foro/app_base.html' %}
 {% load univoz %}
-{% block title %} Idea · Buzón de ideas · UniVoz {% endblock %}
+{% block title %} Idea | Buzón de ideas | UniVoz {% endblock %}
 
 {% block app %}
 <div class="mx-auto max-w-2xl">
     {% url 'sugerencias' as url_buzon %}
     {% include 'foro/partials/volver.html' with url=url_buzon texto="Buzón de ideas" %}
 
-    <article class="uv-nota {{ sugerencia.id|nota_color }} uv-cinta p-6 pt-8 sm:p-8 sm:pt-9" data-vivo-sugerencia="{{ sugerencia.id }}">
+    <article class="uv-nota {{ sugerencia.id|nota_color }} p-6 pt-8 sm:p-8 sm:pt-9" data-vivo-sugerencia="{{ sugerencia.id }}">
         <div class="flex items-center gap-2.5 text-sm font-bold text-tinta/70">
             {% if sugerencia.usuario %}
                 <a href="{% url 'perfil_usuario' sugerencia.usuario.username %}" class="flex min-w-0 items-center gap-2.5 rounded-full transition-colors hover:text-tinta" title="Ver el carnet de {{ sugerencia.usuario.username }}">
@@ -20,7 +20,7 @@
                 <span class="uv-avatar h-8 w-8 text-xs">?</span>
                 <span>Anónimo</span>
             {% endif %}
-            <span>· {{ sugerencia.created_at|hace }}{% if sugerencia.editada %} · editada{% endif %}</span>
+            <span class="text-tinta-suave">{{ sugerencia.created_at|hace }}{% if sugerencia.editada %} (editada){% endif %}</span>
             {% include 'foro/partials/menu_sugerencia.html' with destino=url_buzon %}
         </div>
         <p class="mt-4 whitespace-pre-line wrap-anywhere text-2xl font-semibold leading-snug">{{ sugerencia.contenido|con_menciones }}</p>

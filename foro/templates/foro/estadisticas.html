@@ -1,7 +1,7 @@
 {% extends 'foro/app_base.html' %}
 {% load univoz %}
 {% block adsense %}{% endblock %}{# sin contenido propio: sin anuncios (políticas de AdSense) #}
-{% block title %} Estadísticas · UniVoz {% endblock %}
+{% block title %} Estadísticas | UniVoz {% endblock %}
 
 {% block app %}
 <div class="mx-auto max-w-5xl">
@@ -9,7 +9,7 @@
     {% include 'foro/partials/volver.html' with url=url_inicio texto="Tablón" titulo="Estadísticas" %}
 
     <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <p class="flex items-center gap-2 text-sm font-semibold text-tinta-suave">{% icono 'candado' 'h-4 w-4' %} Solo tú (admin) puedes ver esta página · {{ hoy|date:"j \d\e F, Y" }}</p>
+        <p class="flex items-center gap-2 text-sm font-semibold text-tinta-suave">{% icono 'candado' 'h-4 w-4' %} Solo tú (admin) puedes ver esta página. Hoy es {{ hoy|date:"j \d\e F \d\e Y" }}.</p>
         <nav class="flex gap-2" aria-label="Periodo">
             {% for p in periodos %}
                 <a href="?dias={{ p }}" class="uv-pastilla {% if p == dias %}activo{% endif %}" {% if p == dias %}aria-current="page"{% endif %}>{{ p }} días</a>
@@ -21,42 +21,42 @@
     <h2 class="uv-titulo mb-3 text-xl">Resumen</h2>
     <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         <div class="uv-card p-4">
-            <p class="text-xs font-extrabold uppercase tracking-wide text-tinta-suave">Usuarios</p>
+            <p class="text-xs font-extrabold text-tinta-suave">Usuarios</p>
             <p class="uv-titulo mt-1 text-3xl">{{ total }}</p>
             <p class="mt-1 text-xs font-bold text-tinta-suave">+{{ nuevos_periodo }} en {{ dias }} días{% if crecimiento is not None %} (+{{ crecimiento }} %){% endif %}</p>
         </div>
         <div class="uv-card p-4">
-            <p class="text-xs font-extrabold uppercase tracking-wide text-tinta-suave">Nuevos hoy</p>
+            <p class="text-xs font-extrabold text-tinta-suave">Nuevos hoy</p>
             <p class="uv-titulo mt-1 text-3xl">{{ nuevos_hoy }}</p>
             <p class="mt-1 text-xs font-bold text-tinta-suave">registros de hoy</p>
         </div>
         <div class="uv-card p-4">
-            <p class="text-xs font-extrabold uppercase tracking-wide text-tinta-suave">Activos hoy</p>
+            <p class="text-xs font-extrabold text-tinta-suave">Activos hoy</p>
             <p class="uv-titulo mt-1 text-3xl">{{ dau }}</p>
             <p class="mt-1 text-xs font-bold text-tinta-suave">entraron o participaron</p>
         </div>
         <div class="uv-card p-4">
-            <p class="text-xs font-extrabold uppercase tracking-wide text-tinta-suave">Activos 7 días</p>
+            <p class="text-xs font-extrabold text-tinta-suave">Activos 7 días</p>
             <p class="uv-titulo mt-1 text-3xl">{{ wau }}</p>
             <p class="mt-1 text-xs font-bold text-tinta-suave">{% widthratio wau total 100 %} % de los usuarios</p>
         </div>
         <div class="uv-card p-4">
-            <p class="text-xs font-extrabold uppercase tracking-wide text-tinta-suave">Activos 30 días</p>
+            <p class="text-xs font-extrabold text-tinta-suave">Activos 30 días</p>
             <p class="uv-titulo mt-1 text-3xl">{{ mau }}</p>
             <p class="mt-1 text-xs font-bold text-tinta-suave">{% widthratio mau total 100 %} % de los usuarios</p>
         </div>
         <div class="uv-card p-4">
-            <p class="text-xs font-extrabold uppercase tracking-wide text-tinta-suave">Enganche</p>
+            <p class="text-xs font-extrabold text-tinta-suave">Enganche</p>
             <p class="uv-titulo mt-1 text-3xl">{{ pegajosidad }} %</p>
             <p class="mt-1 text-xs font-bold text-tinta-suave">activos diarios ÷ mensuales (bueno: 20 %+)</p>
         </div>
         <div class="uv-card p-4">
-            <p class="text-xs font-extrabold uppercase tracking-wide text-tinta-suave">Activación</p>
+            <p class="text-xs font-extrabold text-tinta-suave">Activación</p>
             <p class="uv-titulo mt-1 text-3xl">{{ activacion }} %</p>
             <p class="mt-1 text-xs font-bold text-tinta-suave">{{ activados }} de {{ nuevos_n }} nuevos participaron en su 1.ª semana</p>
         </div>
         <div class="uv-card p-4">
-            <p class="text-xs font-extrabold uppercase tracking-wide text-tinta-suave">Participaron</p>
+            <p class="text-xs font-extrabold text-tinta-suave">Participaron</p>
             <p class="uv-titulo mt-1 text-3xl">{{ participantes_periodo }}</p>
             <p class="mt-1 text-xs font-bold text-tinta-suave">publicaron, comentaron, escribieron o votaron en {{ dias }} días</p>
         </div>
@@ -79,7 +79,7 @@
     <section class="uv-card overflow-x-auto p-2 sm:p-3">
         <table class="w-full min-w-[560px] text-sm">
             <thead>
-                <tr class="text-left text-xs font-extrabold uppercase tracking-wide text-tinta-suave">
+                <tr class="text-left text-xs font-extrabold text-tinta-suave">
                     <th class="px-3 py-2">Universidad</th><th class="px-3 py-2 text-right">Usuarios</th><th class="px-3 py-2 text-right">Nuevos</th>
                     <th class="px-3 py-2 text-right">Activos</th><th class="px-3 py-2 text-right">Hilos</th>
                 </tr>
@@ -110,7 +110,7 @@
     <section class="uv-card overflow-x-auto p-2 sm:p-3">
         <table class="w-full min-w-[520px] text-sm">
             <thead>
-                <tr class="text-left text-xs font-extrabold uppercase tracking-wide text-tinta-suave">
+                <tr class="text-left text-xs font-extrabold text-tinta-suave">
                     <th class="px-3 py-2">Semana de registro</th><th class="px-3 py-2 text-right">Personas</th>
                     <th class="px-2 py-2 text-center">Sem. 1</th><th class="px-2 py-2 text-center">Sem. 2</th><th class="px-2 py-2 text-center">Sem. 3</th><th class="px-2 py-2 text-center">Sem. 4</th>
                 </tr>
@@ -131,7 +131,7 @@
                 {% endfor %}
             </tbody>
         </table>
-        <p class="px-3 pb-2 pt-1 text-[11px] font-semibold text-tinta-suave">«—» = esa semana aún no ha llegado o nadie se registró. Una red sana mantiene 25 %+ en la semana 4.</p>
+        <p class="px-3 pb-2 pt-1 text-[11px] font-semibold text-tinta-suave">“—” = esa semana aún no ha llegado o nadie se registró. Una red sana mantiene 25 %+ en la semana 4.</p>
     </section>
 
     {# ---------------------------------------------------------------- contenido #}
@@ -139,9 +139,9 @@
     <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {% for nombre, periodo, total_c in contenido %}
             <div class="uv-card p-4">
-                <p class="text-xs font-extrabold uppercase tracking-wide text-tinta-suave">{{ nombre }}</p>
+                <p class="text-xs font-extrabold text-tinta-suave">{{ nombre }}</p>
                 <p class="uv-titulo mt-1 text-2xl">{{ periodo }}</p>
-                <p class="mt-1 text-xs font-bold text-tinta-suave">en {{ dias }} días{% if total_c is not None %} · {{ total_c }} en total{% endif %}</p>
+                <p class="mt-1 text-xs font-bold text-tinta-suave">en {{ dias }} días{% if total_c is not None %} ({{ total_c }} en total){% endif %}</p>
             </div>
         {% endfor %}
     </div>
@@ -154,7 +154,7 @@
     <h2 class="uv-titulo mb-1 mt-9 text-xl">¿Cuándo hay más movimiento?</h2>
     <p class="mb-3 text-sm font-semibold text-tinta-suave">
         {% if pico %}El momento con más actividad: <strong class="text-tinta">{{ pico.dia }} a las {{ pico.hora }}:00</strong>.
-        Día más activo: <strong class="text-tinta">{{ mejor_dia }}</strong> · hora más activa: <strong class="text-tinta">{{ mejor_hora }}:00</strong>.
+        Día más activo: <strong class="text-tinta">{{ mejor_dia }}</strong>. Hora más activa: <strong class="text-tinta">{{ mejor_hora }}:00</strong>.
         Publica tus anuncios y avisos a esas horas.{% else %}Aún no hay actividad en este periodo.{% endif %}
     </p>
     <section class="uv-card overflow-x-auto p-3 sm:p-4">
@@ -165,7 +165,7 @@
                     {% for c in fila.celdas %}
                         <div class="group relative h-5 flex-1 rounded-[4px] {% if not c.valor %}border border-tinta/10{% endif %}"
                              {% if c.valor %}style="background: color-mix(in srgb, var(--color-azul) {{ c.intensidad }}%, var(--color-papel))"{% endif %}>
-                            <span class="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded-lg bg-tinta px-2 py-1 text-[11px] font-bold text-papel group-hover:block">{{ fila.dia }} {{ c.hora }}:00 · {{ c.valor }}</span>
+                            <span class="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded-lg bg-tinta px-2 py-1 text-[11px] font-bold text-papel group-hover:block">{{ fila.dia }} a las {{ c.hora }}:00: {{ c.valor }}</span>
                         </div>
                     {% endfor %}
                 </div>
@@ -184,7 +184,7 @@
             <p class="mb-3 text-sm font-semibold text-tinta-suave">Buenas candidatas para embajadores o staff.</p>
             <section class="uv-card overflow-x-auto p-2 sm:p-3">
                 <table class="w-full text-sm">
-                    <thead><tr class="text-left text-xs font-extrabold uppercase tracking-wide text-tinta-suave">
+                    <thead><tr class="text-left text-xs font-extrabold text-tinta-suave">
                         <th class="px-2 py-2">Persona</th><th class="px-2 py-2 text-right" title="Hilos">H</th><th class="px-2 py-2 text-right" title="Comentarios">C</th>
                         <th class="px-2 py-2 text-right" title="Mensajes">M</th><th class="px-2 py-2 text-right" title="Ideas">I</th><th class="px-2 py-2 text-right">Total</th>
                     </tr></thead>
@@ -202,7 +202,7 @@
                         {% empty %}<tr><td colspan="6" class="px-3 py-6 text-center font-semibold text-tinta-suave">Sin actividad en este periodo.</td></tr>{% endfor %}
                     </tbody>
                 </table>
-                <p class="px-2 pb-1 pt-1 text-[11px] font-semibold text-tinta-suave">H hilos · C comentarios · M mensajes · I ideas ({{ dias }} días)</p>
+                <p class="px-2 pb-1 pt-1 text-[11px] font-semibold text-tinta-suave">H: hilos, C: comentarios, M: mensajes, I: ideas ({{ dias }} días)</p>
             </section>
         </div>
         <div>
@@ -212,7 +212,7 @@
                 {% for h in top_hilos %}
                     <a href="{% url 'detalle_hilo' h.public_id %}" class="uv-card block p-3.5 transition-transform hover:-translate-y-0.5">
                         <p class="line-clamp-2 text-sm font-semibold">{{ h.contenido }}</p>
-                        <p class="mt-1.5 text-xs font-bold text-tinta-suave">@{{ h.autor.username|default:"cuenta eliminada" }} · {{ h.likes_count }} likes · {{ h.n_comentarios }} comentarios</p>
+                        <p class="mt-1.5 text-xs font-bold text-tinta-suave">@{{ h.autor.username|default:"cuenta eliminada" }} ({{ h.likes_count }} likes, {{ h.n_comentarios }} comentarios)</p>
                     </a>
                 {% empty %}<p class="uv-card p-6 text-center text-sm font-semibold text-tinta-suave">Sin hilos en este periodo.</p>{% endfor %}
             </div>
@@ -227,7 +227,7 @@
     </p>
     <div class="grid gap-4 lg:grid-cols-3">
         <div class="uv-card p-4">
-            <p class="text-xs font-extrabold uppercase tracking-wide text-tinta-suave">Visitantes únicos</p>
+            <p class="text-xs font-extrabold text-tinta-suave">Visitantes únicos</p>
             <p class="uv-titulo mt-1 text-3xl">{{ visitantes }}</p>
             <p class="mt-1 text-xs font-bold text-tinta-suave">{% if conversion is not None %}{{ conversion }} % se registró ({{ nuevos_periodo }} registros){% else %}sin cuenta, en {{ dias }} días{% endif %}</p>
         </div>
@@ -246,7 +246,7 @@
             {% empty %}<p class="mt-2 text-xs font-semibold text-tinta-suave">Sin registros en este periodo.</p>{% endfor %}
         </section>
     </div>
-    <p class="mt-2 text-xs font-semibold text-tinta-suave">«{{ directo }}» = sin red de origen: enlace pegado (casi siempre WhatsApp), escrito a mano o la app instalada. Truco: comparte enlaces con <code class="rounded bg-tinta/10 px-1">univoz.com.do/?utm_source=nombre</code> para medir cada campaña.</p>
+    <p class="mt-2 text-xs font-semibold text-tinta-suave">“{{ directo }}” = sin red de origen: enlace pegado (casi siempre WhatsApp), escrito a mano o la app instalada. Truco: comparte enlaces con <code class="rounded bg-tinta/10 px-1">univoz.com.do/?utm_source=nombre</code> para medir cada campaña.</p>
 
     {# ---------------------------------------------------------------- comunidad y moderación #}
     <div class="mt-9 grid gap-6 lg:grid-cols-2">
@@ -277,7 +277,7 @@
     </div>
 
     <p class="mt-8 text-xs font-semibold text-tinta-suave">
-        <strong>Cómo se cuenta:</strong> «activo» = entró a UniVoz o participó ese día. «Participó» = publicó, comentó, escribió, dejó una idea o votó.
+        <strong>Cómo se cuenta:</strong> “activo” = entró a UniVoz o participó ese día. “Participó” = publicó, comentó, escribió, dejó una idea o votó.
         Todo se calcula al abrir esta página, con datos agregados de UniVoz; nada sale a otras empresas.
     </p>
 </div>

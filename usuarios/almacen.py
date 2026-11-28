@@ -14,8 +14,8 @@ from django.core.cache import cache
 from django.core.files.storage import storages
 from django.utils.functional import LazyObject
 
-VIDA_ENLACE = 2 * 3600          # el enlace firmado sirve 2 horas…
-REUSO_ENLACE = VIDA_ENLACE - 600  # …y se reutiliza hasta 10 min antes de caducar
+VIDA_ENLACE = 2 * 3600          # el enlace firmado sirve 2 horas...
+REUSO_ENLACE = VIDA_ENLACE - 600  # ...y se reutiliza hasta 10 min antes de caducar
 
 
 def _almacen_privado():

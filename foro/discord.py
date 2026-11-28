@@ -32,7 +32,7 @@ def _mandar(url, texto, canal):
                 'content': texto[:1900],              # Discord admite 2000 caracteres
                 'allowed_mentions': {'parse': []},    # ningún @todos ni @rol por accidente
             }).encode(),
-            # Con el User-Agent de Python («Python-urllib») Discord (Cloudflare) puede rechazar la petición
+            # Con el User-Agent de Python (“Python-urllib”) Discord (Cloudflare) puede rechazar la petición
             headers={'Content-Type': 'application/json', 'User-Agent': 'UniVoz/1.0 (+https://univoz.com.do)'},
         )
         with urllib.request.urlopen(peticion, timeout=8) as respuesta:

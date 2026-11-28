@@ -48,7 +48,7 @@ class GruposTest(TestCase):
         self.assertEqual(r.json()['url'], reverse('chat_grupo', args=[self.grupo().pk]))
         integrantes = {i.usuario.username: i.admin for i in Integrante.objects.select_related('usuario')}
         self.assertEqual(integrantes, {'ana': True, 'bob': False, 'caro': False})
-        self.assertContains(self.ver(self.bob), 'ana creó el grupo «Cálculo II»')
+        self.assertContains(self.ver(self.bob), 'ana creó el grupo “Cálculo II”')
         self.assertEqual(self.ver(self.eva).status_code, 404)               # quien no es integrante: no existe
 
     def test_todos_leen_y_escriben_con_nombre_y_contador(self):
@@ -131,7 +131,7 @@ class GruposTest(TestCase):
         with mock.patch('usuarios.grupos.avisar') as avisar:
             self.escribir(self.bob, 'hola')
         llamada = avisar.call_args_list[0]
-        self.assertEqual(llamada.args[1], self.grupo().nombre)  # título: el grupo; «bob: hola» lo arma sw.js
+        self.assertEqual(llamada.args[1], self.grupo().nombre)  # título: el grupo; “bob: hola” lo arma sw.js
         self.assertEqual(llamada.kwargs['extra'], {'acumular': True, 'remitente': 'bob', 'grupo': self.grupo().nombre, 'icono': ''})
 
     def test_editar_borrar_y_nuevos_en_vivo(self):
@@ -153,5 +153,5 @@ class GruposTest(TestCase):
         url = reverse('denunciar_usuario', args=['bob']) + f'?grupo={self.grupo().pk}'
         self.assertEqual(self.client.post(url, {'motivo': 'acoso', 'detalle': 'Me molesta en el grupo'}).status_code, 200)
         r = Reporte.objects.get()
-        self.assertIn('[Grupo «Cálculo II»]', r.contenido_copia)
+        self.assertIn('[Grupo “Cálculo II”]', r.contenido_copia)
         self.assertIn('bob: algo feo en el grupo', r.contenido_copia)

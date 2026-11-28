@@ -1,4 +1,4 @@
-"""Enviar un hilo por el chat (botón «Enviar» con avión de papel)."""
+"""Enviar un hilo por el chat (botón “Enviar” con avión de papel)."""
 from django.core.cache import cache
 from django.test import TestCase
 from django.urls import reverse
@@ -79,7 +79,7 @@ class EnviarHiloTest(TestCase):
         self.assertEqual(self.enviar('ana').json()['envios'], 2)           # bob también: 2
         html = self.client.get(reverse('inicio')).content.decode()
         self.assertIn(f'<span data-envios="{self.hilo.id}">2</span>', html)
-        # «Compartir» abre la misma ventana (con copiar enlace y otras apps)
+        # “Compartir” abre la misma ventana (con copiar enlace y otras apps)
         self.assertEqual(html.count(f'data-enviar-hilo="{self.url}"'), 2)
 
     def test_el_boton_esta_en_el_tablon_y_en_el_hilo(self):

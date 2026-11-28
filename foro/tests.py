@@ -180,7 +180,7 @@ class ConsultasTest(BaseForoTest):
     def test_presupuesto_de_consultas(self):
         """Cada consulta es un viaje de red a la BD: si alguien añade consultas, este test avisa."""
         self.crear_contenido(3)
-        presupuesto = {'/': 4, '/sugerencias/': 3, '/perfil/bob/': 5, '/explorar/': 4, reverse('estado_tiempo_real'): 2}  # tablón: +1 «primeros pasos» (solo cuentas de <30 días); perfil: +1 por la pestaña de ideas; explorar: +2 por «personas que quizás conozcas»
+        presupuesto = {'/': 4, '/sugerencias/': 3, '/perfil/bob/': 5, '/explorar/': 4, reverse('estado_tiempo_real'): 2}  # tablón: +1 “primeros pasos” (solo cuentas de <30 días); perfil: +1 por la pestaña de ideas; explorar: +2 por “personas que quizás conozcas”
         for url in presupuesto:
             self.consultas(url)  # calienta cachés (sesión, universidades, avisos)
         for url, maximo in presupuesto.items():
@@ -1136,7 +1136,7 @@ class EditarEliminarSugerenciasTest(BaseForoTest):
         self.idea.refresh_from_db()
         self.assertEqual((self.idea.contenido, self.idea.editada), ('idea mejorada', True))
         self.assertEqual(self.idea.likes.count(), 1)  # los votos se mantienen
-        self.assertContains(self.client.get(reverse('sugerencias')), '· editada')
+        self.assertContains(self.client.get(reverse('sugerencias')), '(editada)')
 
     def test_guardar_sin_cambios_no_la_marca(self):
         self.client.post(reverse('editar_sugerencia', args=[self.idea.public_id]), {'contenido': 'idea original'})

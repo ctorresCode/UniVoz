@@ -1,12 +1,12 @@
 {% extends 'usuarios/auth_base.html' %}
 {% load univoz %}
-{% block title %} Confirmar correo · UniVoz {% endblock %}
+{% block title %} Confirmar correo | UniVoz {% endblock %}
 
 {% block enlace_cabecera %}
     <a href="{% url 'editar_perfil' %}" class="uv-btn uv-btn-sm">{% icono 'flecha_atras' 'h-4 w-4' %} Volver</a>
 {% endblock %}
 
-{% block poster_titulo %}Un último detalle: <span class="uv-subrayado">confirma que el correo es tuyo.</span>{% endblock %}
+{% block poster_titulo %}Un último detalle: confirma que el correo es tuyo.{% endblock %}
 
 {% block formulario %}
 <div class="uv-card p-6 sm:p-8">

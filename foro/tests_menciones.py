@@ -56,7 +56,7 @@ class MencionesTest(TestCase):
     def test_comentario(self):
         hilo = Hilo.objects.create(titulo='t', contenido='x', autor=self.bob)
         r = Respuesta.objects.create(hilo=hilo, autor=self.ana, contenido='@bob @caro miren esto')
-        # bob ya recibe «comentó en tu hilo»: no también la mención
+        # bob ya recibe “comentó en tu hilo”: no también la mención
         self.assertFalse(self.menciones(self.bob).exists())
         self.assertTrue(Notificacion.objects.filter(destinatario=self.bob, tipo=Notificacion.TIPO_COMENTARIO).exists())
         n = self.menciones(self.caro).get()
@@ -68,7 +68,7 @@ class MencionesTest(TestCase):
         self.assertEqual(self.menciones(self.bob).get().texto_accion(), 'te mencionó en una idea')
         RespuestaSugerencia.objects.create(sugerencia=s, autor=self.caro, contenido='Sí @kevin.ing y @ana')
         self.assertEqual(self.menciones(self.dani).get().texto_accion(), 'te mencionó en una respuesta a una idea')
-        self.assertFalse(self.menciones(self.ana).exists())  # ana es la dueña: ya recibe «respondió a tu sugerencia»
+        self.assertFalse(self.menciones(self.ana).exists())  # ana es la dueña: ya recibe “respondió a tu sugerencia”
 
     def test_se_ven_como_enlace_al_carnet(self):
         hilo = Hilo.objects.create(titulo='t', contenido='Hola @Bob y @nadie <b>ojo</b> @bob.', autor=self.ana)

@@ -1,4 +1,4 @@
-/* fondo_chat.js — «Fondo del chat» (usuarios/fondos.py): el botón de la paleta en la cabecera del chat
+/* fondo_chat.js — “Fondo del chat” (usuarios/fondos.py): el botón de la paleta en la cabecera del chat
    abre #dialogo-fondo. Vista previa al instante; al guardar se pinta en #chat-container sin recargar.
    Solo lo ve quien lo elige. */
 (function () {
@@ -72,7 +72,7 @@
     if (!d || !d.contains(e.target)) return;
     if (e.target.matches('input[name=preset]')) {
       previsualizar();
-      // «Tu foto» sin foto todavía: directo a elegir una
+      // “Tu foto” sin foto todavía: directo a elegir una
       if (e.target.value === 'foto' && !fotoDisponible()) $('[data-fondo-archivo]').click();
     }
     if (e.target.matches('[data-fondo-archivo]')) {
@@ -107,7 +107,7 @@
     if (preset === 'foto' && fotoNueva) datos.append('imagen', fotoNueva, 'fondo.jpg');
     const guardar = $('[data-fondo-guardar]');
     guardar.disabled = true;
-    guardar.textContent = 'Guardando…';
+    guardar.textContent = 'Guardando...';
     try {
       const res = await fetch(d.dataset.url, { method: 'POST', body: datos, headers: { 'X-CSRFToken': csrfToken(), 'X-Requested-With': 'XMLHttpRequest' } });
       const json = await res.json().catch(function () { return {}; });

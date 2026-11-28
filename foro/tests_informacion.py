@@ -28,7 +28,7 @@ class PaginasDeInformacionTest(TestCase):
         for nombre, titulo in PAGINAS.items():
             r = self.client.get(reverse(nombre))
             self.assertEqual(r.status_code, 200, nombre)
-            self.assertContains(r, f'<title>{titulo} · UniVoz</title>', html=False)
+            self.assertContains(r, f'<title>{titulo} | UniVoz</title>', html=False)
             self.assertContains(r, 'Únete gratis')                     # invitan a crear cuenta
             for otra in PAGINAS:                                       # y enlazan entre ellas
                 self.assertContains(r, f'href="{reverse(otra)}"')
@@ -97,13 +97,13 @@ class ContenidoPropioTest(TestCase):
         for u in UNIVERSIDADES:
             r = self.client.get(reverse('universidad', args=[u['slug']]))
             from django.utils.html import escape
-            self.assertContains(r, f"<title>{escape(u['sigla'])}: {u['nombre']} · UniVoz</title>", html=False)
+            self.assertContains(r, f"<title>{escape(u['sigla'])}: {u['nombre']} | UniVoz</title>", html=False)
             self.assertContains(r, u['web'])
             self.assertContains(r, SCRIPT)
             self.assertNotContains(r, 'noindex')
         for g in GUIAS:
             r = self.client.get(reverse('guia', args=[g['slug']]))
-            self.assertContains(r, f"<title>{g['titulo']} · UniVoz</title>", html=False)
+            self.assertContains(r, f"<title>{g['titulo']} | UniVoz</title>", html=False)
             self.assertContains(r, '"@type":"Article"', html=False)
             self.assertGreater(len(r.content.decode()), 9000)  # una guía de verdad, no una página vacía
 

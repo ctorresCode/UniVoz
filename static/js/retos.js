@@ -1,7 +1,7 @@
 /* retos.js — cartel al instante cuando un amigo te reta a un juego, en cualquier página de UniVoz.
    /estado/ trae el reto más reciente que te espera (juegos/servicio.reto_para_cartel); estado.js lo pide
    al momento cuando llega el aviso por el websocket privado (o cada pocos segundos sin él) y lanza
-   'univoz:estado'. Aquí se pinta el cartel con «Aceptar» y «Ahora no». Cerrarlo con la X no rechaza el reto:
+   'univoz:estado'. Aquí se pinta el cartel con “Aceptar” y “Ahora no”. Cerrarlo con la X no rechaza el reto:
    sigue en Juegos y en la campanita hasta que venza. */
 (function () {
   const VISTOS = 'univoz:retos-cerrados';
@@ -53,10 +53,10 @@
     el.innerHTML = `
       <div class="uv-card uv-reto-caja">
         <button type="button" class="uv-reto-x" data-que="cerrar" aria-label="Cerrar (el reto sigue en Juegos)">
-          <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24"><path stroke-linecap="round" d="M6 18L18 6M6 6l12 12"/></svg></button>
+          <svg class="h-3.5 w-3.5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6l-12 12 M6 6l12 12"/></svg></button>
         <div class="flex items-center gap-3 pr-6">
           <span class="relative flex-shrink-0"><span class="uv-avatar h-12 w-12 text-lg">${foto}</span>
-            <span class="uv-reto-control"><svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M6 11h4M8 9v4m7-1h.01M18 10h.01M17.32 5H6.68a4 4 0 00-3.98 3.59l-.87 8.4A2.5 2.5 0 004.32 20c.88 0 1.68-.46 2.13-1.2L8 16h8l1.55 2.8A2.5 2.5 0 0019.68 20a2.5 2.5 0 002.49-3.01l-.87-8.4A4 4 0 0017.32 5z"/></svg></span></span>
+            <span class="uv-reto-control"><svg class="h-3.5 w-3.5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5h3.5a5 5 0 0 1 0 10h-5.5l-4.015 4.227a2.3 2.3 0 0 1 -3.923 -2.035l1.634 -8.173a5 5 0 0 1 4.904 -4.019h3.4z M14 15l4.07 4.284a2.3 2.3 0 0 0 3.925 -2.023l-1.6 -8.232 M8 9v2 M7 10h2 M14 10h2"/></svg></span></span>
           <p class="min-w-0 text-sm leading-snug"><b class="font-extrabold">${esc(reto.de)}</b> ${texto}</p>
         </div>
         <div class="mt-3 grid grid-cols-2 gap-2">

@@ -110,7 +110,7 @@ class TiposDeFotoTest(TestCase):
 
 
 class NombreSinMayusculasTest(TestCase):
-    """«Cubedube» y «cubedube» no pueden ser dos cuentas (feedback de seguridad, oct-2026)."""
+    """“Cubedube” y “cubedube” no pueden ser dos cuentas (feedback de seguridad, oct-2026)."""
 
     def setUp(self):
         cache.clear()

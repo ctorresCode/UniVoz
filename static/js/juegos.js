@@ -24,8 +24,8 @@
   try { sonido = localStorage.getItem('univoz:juegos-sonido') !== 'no'; } catch (e) {}
   function pintarSonido() {
     $('jg-sonido').innerHTML = sonido
-      ? '<svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4V5zm5.5 3.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg>'
-      : '<svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4V5zm6 4l4 6m0-6l-4 6"/></svg>';
+      ? '<svg class="h-4 w-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 8a5 5 0 0 1 0 8 M17.7 5a9 9 0 0 1 0 14 M6 15h-2a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h2l3.5 -4.5a.8 .8 0 0 1 1.5 .5v14a.8 .8 0 0 1 -1.5 .5l-3.5 -4.5"/></svg>'
+      : '<svg class="h-4 w-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 8a5 5 0 0 1 1.912 4.934m-1.377 2.602a5 5 0 0 1 -.535 .464 M17.7 5a9 9 0 0 1 2.362 11.086m-1.676 2.299a9 9 0 0 1 -.686 .615 M9.069 5.054l.431 -.554a.8 .8 0 0 1 1.5 .5v2m0 4v8a.8 .8 0 0 1 -1.5 .5l-3.5 -4.5h-2a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h2l1.294 -1.664 M3 3l18 18"/></svg>';
     $('jg-sonido').setAttribute('aria-pressed', sonido ? 'true' : 'false');
   }
   $('jg-sonido').addEventListener('click', () => {
@@ -155,14 +155,17 @@
     }
   }
 
+  // Lo que viene de otra persona (nombre, foto) se limpia antes de meterlo en la página.
+  const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
   function pintarAviso() {
     const caja = $('jg-aviso');
-    const nombre = E.otro.nombre;
-    const av = (p) => `<span class="uv-avatar h-16 w-16 text-2xl">${p.avatar ? `<img src="${p.avatar}" alt="">` : p.nombre[0].toUpperCase()}</span>`;
+    const nombre = esc(E.otro.nombre);
+    const av = (p) => `<span class="uv-avatar h-16 w-16 text-2xl">${p.avatar ? `<img src="${esc(p.avatar)}" alt="">` : esc(p.nombre[0].toUpperCase())}</span>`;
     if (E.estado === 'reto' && E.soy_retador) {
       caja.innerHTML = `<div class="uv-card jg-entra mt-4 p-6 text-center">
         <div class="flex items-center justify-center gap-3">${av(E.yo)}<span class="uv-titulo text-xl">vs</span>${av(E.otro)}</div>
-        <p class="uv-titulo mt-4 text-2xl">Esperando a ${nombre}…</p>
+        <p class="uv-titulo mt-4 text-2xl">Esperando a ${nombre}...</p>
         <p class="mt-1 font-semibold text-tinta-suave">Le enviamos tu reto. Cuando acepte, la partida empieza aquí mismo.</p>
         <div class="jg-puntos mt-5" aria-hidden="true"><i></i><i></i><i></i></div>
         <button type="button" class="uv-btn mt-5" data-accion="rechazar">Cancelar reto</button></div>`;
@@ -189,7 +192,7 @@
     $('jg-rendirse').classList.toggle('hidden', E.estado !== 'jugando');
     if (E.estado !== 'terminada') { caja.innerHTML = ''; return; }
     const recien = anterior && anterior.estado !== 'terminada';
-    const nombre = E.otro.nombre;
+    const nombre = esc(E.otro.nombre);
     let titulo, texto, fondo;
     if (E.gane === true) {
       titulo = '¡Ganaste!'; fondo = 'bg-menta-claro';
@@ -205,7 +208,7 @@
     let extra = '';
     const r = E.revancha;
     if (r && r.estado === 'jugando') { location.href = r.url; return; }
-    if (r && r.estado === 'reto' && r.la_pedi) boton = `<span class="uv-btn justify-center opacity-70">Esperando a ${nombre}…</span>`;
+    if (r && r.estado === 'reto' && r.la_pedi) boton = `<span class="uv-btn justify-center opacity-70">Esperando a ${nombre}...</span>`;
     if (r && r.estado === 'reto' && !r.la_pedi) { extra = `<p class="mt-2 font-extrabold">¡${nombre} quiere la revancha!</p>`; boton = `<button type="button" class="uv-btn uv-btn-tinta justify-center gap-1.5 jg-late" data-accion="revancha">${ICONO_REPETIR} ¡Acepto!</button>`; }
     if (r && ['rechazada', 'vencida', 'cancelada'].includes(r.estado)) boton = `<span class="uv-btn justify-center opacity-70">Sin revancha</span>`;
     const racha = E.racha >= 2 ? `<span class="jg-racha">${ICONO_LLAMA} ¡${E.racha} seguidas!</span>` : '';
@@ -220,14 +223,14 @@
       else SON.empate();
     }
   }
-  const ICONO_REPETIR = '<svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 4v6h6M20 20v-6h-6M5.6 15a7 7 0 0011.8 2.4L20 14M4 10l2.6-3.4A7 7 0 0118.4 9"/></svg>';
-  const ICONO_LLAMA = '<svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 01-10 0c0-2 1-3.5 2-4.5.3 1.6 1.2 2.6 2.2 2.8C10.8 9 11 6 12 3z"/></svg>';
+  const ICONO_REPETIR = '<svg class="h-4 w-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4 M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></svg>';
+  const ICONO_LLAMA = '<svg class="h-4 w-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12c2 -2.96 0 -7 -1 -8c0 3.038 -1.773 4.741 -3 6c-1.226 1.26 -2 3.24 -2 5a6 6 0 1 0 12 0c0 -1.532 -1.056 -3.94 -2 -5c-1.786 3 -2.791 3 -4 2z"/></svg>';
 
   function pintarTurno(anterior) {
     if (E.estado !== 'jugando') { cancelAnimationFrame(reloj); return; }
     $('jg-reloj').classList.toggle('suyo', !E.te_toca);
     $('jg-estado').innerHTML = E.te_toca ? '¡Te toca! <span class="jg-seg" id="jg-seg"></span>'
-      : `<span class="jg-pensando">${E.otro.nombre} está pensando <i></i><i></i><i></i></span>`;
+      : `<span class="jg-pensando">${esc(E.otro.nombre)} está pensando <i></i><i></i><i></i></span>`;
     if (E.te_toca && anterior && !anterior.te_toca && anterior.estado === 'jugando') { SON.turno(); vibrar(40); }
     limite = performance.now() + E.quedan_ms; ultimoTic = 0;
     cancelAnimationFrame(reloj); reloj = requestAnimationFrame(correReloj);
@@ -323,5 +326,5 @@
     if (!conSocket || Date.now() % 10000 < 2600) consultar();
   }, 2500);
 
-  aplicar(E);  // primera pintura (sin animaciones: el «anterior» es el mismo estado)
+  aplicar(E);  // primera pintura (sin animaciones: el “anterior” es el mismo estado)
 })();

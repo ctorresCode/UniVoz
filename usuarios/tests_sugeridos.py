@@ -99,14 +99,26 @@ class ExplorarSugeridasTest(TestCase):
         busqueda = self.client.get(reverse('explorar'), {'q_usuarios': 'uno'})
         self.assertNotContains(busqueda, 'Personas que quizás conozcas')
 
-    def test_seguir_trae_otra_tarjeta_que_no_este_en_pantalla(self):
-        url = reverse('accion_persona_sugerida', args=['uno', 'seguir'])
-        r = self.client.post(url, {'mostrados': ['uno', 'dos']})
+    def test_seguir_deja_la_tarjeta_con_siguiendo(self):
+        r = self.client.post(reverse('accion_persona_sugerida', args=['uno', 'seguir']), {'mostrados': ['uno', 'dos']})
         self.assertTrue(self.yo.seguidos.filter(username='uno').exists())
+        self.assertContains(r, 'value="uno"')        # la misma persona, que sigue contando como "mostrada"
+        self.assertContains(r, 'Siguiendo')
+        self.assertNotContains(r, 'No me interesa')  # ya no es sugerencia: sin X
+
+    def test_seguir_y_deshacer_desde_la_misma_tarjeta(self):
+        self.client.post(reverse('accion_persona_sugerida', args=['uno', 'seguir']), {'mostrados': ['uno']}, HTTP_HX_REQUEST='true')
+        self.assertTrue(self.yo.seguidos.filter(username='uno').exists())
+        r = self.client.post(reverse('seguir_usuario', args=['uno']), {'vista': 'explorar'}, HTTP_HX_REQUEST='true')
+        self.assertFalse(self.yo.seguidos.filter(username='uno').exists())
+        self.assertContains(r, '+ Seguir')
+
+    def test_quitar_trae_otra_tarjeta_que_no_este_en_pantalla(self):
+        r = self.client.post(reverse('accion_persona_sugerida', args=['uno', 'descartar']), {'mostrados': ['uno', 'dos']})
         self.assertContains(r, 'value="tres"')
         self.assertNotContains(r, 'value="dos"')
         # ya no queda nadie más que mostrar: la tarjeta se va sin reemplazo
-        r = self.client.post(reverse('accion_persona_sugerida', args=['dos', 'seguir']), {'mostrados': ['dos', 'tres']})
+        r = self.client.post(reverse('accion_persona_sugerida', args=['dos', 'descartar']), {'mostrados': ['dos', 'tres']})
         self.assertEqual(r.content, b'')
 
     def test_descartar_es_para_siempre(self):

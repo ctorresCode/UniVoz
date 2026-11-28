@@ -1,9 +1,9 @@
-/* estado.js — estado privado: campanita, mensajes y moderación (websocket /ws/privado/ con /estado/ de respaldo) y «en línea».
+/* estado.js — estado privado: campanita, mensajes y moderación (websocket /ws/privado/ con /estado/ de respaldo) y “en línea”.
    Antes iba escrito dentro de cada página (usuarios/templates/base.html); en un archivo aparte el
    navegador lo guarda en caché una sola vez. Se carga en el mismo punto que el script original. */
 // Estado privado (notificaciones, mensajes) consultado a Django con la sesión del usuario.
 // Nunca se emiten por /vivo/: allí todo es público.
-// Al instante: el websocket privado (/ws/privado/) avisa «cambió algo tuyo» y se consulta en el
+// Al instante: el websocket privado (/ws/privado/) avisa “cambió algo tuyo” y se consulta en el
 // momento (por él no viaja ningún dato). Sin websocket, se consulta cada `intervalo`.
 // Una página puede acelerar ese intervalo con window.UNIVOZ_INTERVALO_ESTADO (ms) y escuchar
 // el evento 'univoz:estado' en document.
@@ -90,7 +90,7 @@
     socket.onclose = function () {
       socket = null; socketAbierto = false;
       // En una llamada se reconecta enseguida y aunque la pantalla esté apagada (celular en la oreja):
-      // si el servidor se reinició, la voz sigue (no pasa por él), pero los latidos y el «colgó» sí.
+      // si el servidor se reinició, la voz sigue (no pasa por él), pero los latidos y el “colgó” sí.
       const llamando = function () { return !!(window.UNIVOZ.enLlamada && UNIVOZ.enLlamada()); };
       const espera = llamando() ? 2000 : ESPERAS[Math.min(intentos, ESPERAS.length - 1)] * (0.75 + Math.random() / 2);
       intentos++;
@@ -98,7 +98,7 @@
     };
   }
 
-  // «En línea»: mientras la página está a la vista, avisa cada 20 s (ver usuarios/presencia.py).
+  // “En línea”: mientras la página está a la vista, avisa cada 20 s (ver usuarios/presencia.py).
   function enviar(datos) {
     if (socketAbierto) { try { socket.send(JSON.stringify(datos)); } catch (_) {} }
   }
@@ -114,15 +114,15 @@
     enviar({ t: 'latido' });
   });
   // Un teléfono dormido (o una pestaña que el navegador congela) deja de contestar y Heroku acaba cortando
-  // el websocket como «H15 Idle connection» (lo cuenta como error crítico). Se cierra antes, limpiamente:
+  // el websocket como “H15 Idle connection” (lo cuenta como error crítico). Se cierra antes, limpiamente:
   //  * celular: en cuanto UniVoz pasa a segundo plano (esperar no sirve: Android congela la página casi
   //    al instante y ningún temporizador llega a ejecutarse). Las llamadas que entran llegan por push.
-  //  * computadora: solo cuando el navegador congela la pestaña («freeze»); una pestaña de fondo normal
-  //    sigue conectada para que suene si te llaman. Al volver («resume») se reconecta.
+  //  * computadora: solo cuando el navegador congela la pestaña (“freeze”); una pestaña de fondo normal
+  //    sigue conectada para que suene si te llaman. Al volver (“resume”) se reconecta.
   // Durante una llamada nunca se cierra. Al volver a UniVoz se reconecta y se pone al día.
   function cerrarAhora() {
     if (!socket || (window.UNIVOZ.enLlamada && UNIVOZ.enLlamada())) return;
-    // Se olvida ya (sin esperar a su «onclose», que tras una pestaña congelada llega tarde): así, al volver,
+    // Se olvida ya (sin esperar a su “onclose”, que tras una pestaña congelada llega tarde): así, al volver,
     // conectar() abre una nueva en el acto. Cerrada a propósito: no se intenta reconectar sola.
     const viejo = socket;
     socket = null; socketAbierto = false;
@@ -139,5 +139,5 @@
   });
   document.addEventListener('DOMContentLoaded', function () { consultar(); conectar(); });
   window.UNIVOZ.modoPrivado = function () { return socketAbierto ? 'websocket' : 'consultas'; };
-  window.UNIVOZ.enviarPrivado = enviar;  // p. ej. «escribiendo…» desde el chat
+  window.UNIVOZ.enviarPrivado = enviar;  // p. ej. “escribiendo...” desde el chat
 })();

@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from usuarios.bloqueos import ids_bloqueo
 from usuarios.almacen import almacen_chat
-from usuarios.models import Mensaje, Universidad
+from usuarios.models import MINUTOS_PARA_EDITAR, Mensaje, Universidad
 
 
 class HiloQuerySet(models.QuerySet):
@@ -70,7 +70,7 @@ class Hilo(models.Model):
     # Lo ocultó la suspensión de su autor (usuarios/suspension.py): al reactivar la cuenta vuelve a verse.
     # Lo ocultado por un reporte o por el equipo no lleva esta marca y sigue oculto.
     oculto_por_suspension = models.BooleanField(default=False)
-    # «🎭 Anónimo de <universidad>»: nadie ve quién lo publicó (ni en el tablón, ni en su carnet, ni en
+    # “🎭 Anónimo de <universidad>”: nadie ve quién lo publicó (ni en el tablón, ni en su carnet, ni en
     # los avisos en vivo); el equipo de moderación sí, si lo reportan. Ver foro/anonimo.py.
     anonimo = models.BooleanField(default=False)
 
@@ -157,8 +157,40 @@ class Respuesta(models.Model):
     # Lo ocultado por un reporte o por el equipo no lleva esta marca y sigue oculto.
     oculto_por_suspension = models.BooleanField(default=False)
     likes = models.ManyToManyField(settings.AUTH_USER_MODEL, related_name='respuestas_likeadas', blank=True)  
+    # Adjuntos (foro/adjuntos_respuesta.py): una foto, o un sticker. Las fotos pasan por el filtro de imágenes.
+    # El sticker es uno del paquete de UniVoz (static/stickers/<clave>.webp) o una COPIA pública de uno de
+    # “Mis stickers” (esos viven en el almacén privado del chat y las respuestas se pueden leer sin cuenta).
+    imagen = models.ImageField(upload_to='respuestas/', null=True, blank=True)
+    sticker_univoz = models.CharField(max_length=20, blank=True, default='')
+    sticker_imagen = models.ImageField(upload_to='stickers_respuestas/', null=True, blank=True)
+    # Su autor la puede editar los primeros MINUTOS_PARA_EDITAR (15, como el chat): así no se cambia lo dicho
+    # después de que otros le dieron like o le respondieron. Queda la marca “editado”.
+    editado = models.BooleanField(default=False)
 
     objects = RespuestaQuerySet.as_manager()
+
+    @property
+    def se_puede_editar(self):
+        from datetime import timedelta
+        return self.activo and timezone.now() - self.fecha_creacion <= timedelta(minutes=MINUTOS_PARA_EDITAR)
+
+    @property
+    def tiene_sticker(self):
+        return bool(self.sticker_univoz or self.sticker_imagen)
+
+    @property
+    def sticker_url(self):
+        if self.sticker_imagen:
+            return self.sticker_imagen.url
+        if self.sticker_univoz:
+            from django.templatetags.static import static
+            return static(f'stickers/{self.sticker_univoz}.webp')
+        return ''
+
+    @property
+    def resumen(self):
+        """El texto, o “Sticker” / “Foto” si respondió solo con eso (notificaciones, reportes)."""
+        return self.contenido or ('Sticker' if self.tiene_sticker else 'Foto' if self.imagen else '')
 
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)
@@ -247,7 +279,7 @@ class Notificacion(models.Model):
         if self.hilo_id:
             return reverse('detalle_hilo', kwargs={'public_id': self.hilo.public_id})
         if self.tipo == self.TIPO_SEGUIDOR and len(self.actores.all()) > 1:
-            # «ana, bob y 5 más empezaron a seguirte» → la lista de tus seguidores (no solo el primero)
+            # “ana, bob y 5 más empezaron a seguirte” → la lista de tus seguidores (no solo el primero)
             return reverse('seguidores', kwargs={'username': self.destinatario.username})
         actor = actor or self.primer_actor
         if actor is not None:
@@ -443,7 +475,7 @@ class Reporte(models.Model):
 
 class PruebaReporte(models.Model):
     """
-    Foto que adjunta quien denuncia a alguien desde el chat (capturas de acoso, amenazas…), o copia de
+    Foto que adjunta quien denuncia a alguien desde el chat (capturas de acoso, amenazas...), o copia de
     una nota de voz de la persona denunciada (se copia al denunciar: así la prueba sigue aunque ella la
     borre). Va al bucket PRIVADO: solo la ve el equipo de moderación, con enlaces firmados que caducan.
     """
@@ -471,7 +503,7 @@ class ActividadDiaria(models.Model):
 
 
 class ContadorDiario(models.Model):
-    """Contadores agregados por día (visitas de la portada, de dónde llegan, fotos bloqueadas…). Sin datos personales."""
+    """Contadores agregados por día (visitas de la portada, de dónde llegan, fotos bloqueadas...). Sin datos personales."""
     fecha = models.DateField()
     clave = models.CharField(max_length=60)
     valor = models.PositiveIntegerField(default=0)
@@ -483,9 +515,9 @@ class ContadorDiario(models.Model):
 
 class LikesSemana(models.Model):
     """
-    Likes que dio cada persona A OTRA en una semana (para la «Guerra de Campus», foro/guerra.py). Los
+    Likes que dio cada persona A OTRA en una semana (para la “Guerra de Campus”, foro/guerra.py). Los
     likes no guardan fecha, así que se cuentan aquí al darlos y se restan al quitarlos. Por parejas,
-    para poner un tope a lo que dos cuentas pueden «alimentarse» entre ellas.
+    para poner un tope a lo que dos cuentas pueden “alimentarse” entre ellas.
     """
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='likes_por_semana')
     destinatario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='+')
