@@ -63,6 +63,15 @@
 </div>
 
 <script>
+// El tablón guardado para "volver donde estabas" tiene esta tarjeta como era al salir: al abrir el hilo se avisa
+// que hay que pedirla de nuevo (si comentas o das like aquí, al volver salen los números al día).
+try {
+    const cambios = JSON.parse(sessionStorage.getItem('univoz:tablon:cambios') || '{}');
+    if (cambios['hilo-card-{{ respuesta.hilo.id }}'] !== 'quitar') cambios['hilo-card-{{ respuesta.hilo.id }}'] = 'actualizar';
+    sessionStorage.setItem('univoz:tablon:cambios', JSON.stringify(cambios));
+} catch (_) {}
+</script>
+<script>
 document.addEventListener('DOMContentLoaded', () => {
     
     const miUsuarioId = Number("{{ request.user.id }}");
