@@ -1,7 +1,7 @@
 {% load univoz %}
 <div id="respuesta-{{ hijo.id }}" class="uv-entrada flex gap-3">
     <a href="{% url 'perfil_usuario' hijo.autor.username %}" class="uv-avatar mt-1 h-10 w-10 text-sm transition-transform hover:-rotate-3" aria-label="Perfil de {{ hijo.autor.username }}">
-        {% if hijo.autor.avatar %}<img decoding="async" src="{{ hijo.autor.avatar.url }}" alt="">{% else %}{{ hijo.autor.username|inicial }}{% endif %}
+        {% if hijo.autor.avatar %}<img src="{{ hijo.autor.avatar.url }}" alt="">{% else %}{{ hijo.autor.username|inicial }}{% endif %}
     </a>
 
     <div data-url="{% url 'detalle_respuesta' hijo.public_id %}"

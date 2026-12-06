@@ -11,7 +11,7 @@
     <span class="uv-avatar h-11 w-11 uv-avatar-anonimo" aria-hidden="true">{% icono 'mascaras' 'h-6 w-6' %}</span>
     {% else %}
     <a href="{% url 'perfil_usuario' hilo.autor.username %}" class="uv-avatar h-11 w-11 text-base transition-transform hover:-rotate-3" aria-label="Perfil de {{ hilo.autor.username }}">
-      {% if hilo.autor.avatar %}<img decoding="async" src="{{ hilo.autor.avatar.url }}" alt="">{% else %}{{ hilo.autor.username|inicial }}{% endif %}
+      {% if hilo.autor.avatar %}<img src="{{ hilo.autor.avatar.url }}" alt="">{% else %}{{ hilo.autor.username|inicial }}{% endif %}
     </a>
     {% endif %}
 

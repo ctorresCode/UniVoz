@@ -27,7 +27,7 @@ quitarla, el motivo y su Seguir trae la siguiente sugerencia (usuarios.views.acc
     </a>
     <div class="flex flex-1 items-start gap-3 px-3 pb-3 sm:flex-col sm:items-center sm:gap-0 sm:px-4 sm:pb-4 sm:text-center">
         <a href="{% url 'perfil_usuario' u.username %}" class="uv-avatar -mt-5 h-14 w-14 flex-shrink-0 rotate-[-3deg] text-xl shadow-[3px_3px_0_var(--color-sombra)] sm:-mt-9 sm:h-[4.5rem] sm:w-[4.5rem] sm:text-3xl" aria-label="Carnet de {{ u.username }}">
-            {% if u.avatar %}<img decoding="async" src="{{ u.avatar.url }}" alt="">{% else %}{{ u.username|inicial }}{% endif %}
+            {% if u.avatar %}<img src="{{ u.avatar.url }}" alt="">{% else %}{{ u.username|inicial }}{% endif %}
         </a>
         <div class="min-w-0 flex-1 pt-1.5 sm:mt-2.5 sm:flex sm:w-full sm:flex-col sm:items-center sm:pt-0">
             <a href="{% url 'perfil_usuario' u.username %}" class="block max-w-full truncate font-extrabold decoration-2 underline-offset-2 hover:underline">{{ u.username }}</a>

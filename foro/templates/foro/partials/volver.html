@@ -1,6 +1,6 @@
 {# Botón "volver" + título de página. Parámetros: url, texto, titulo (opcional), subtitulo (opcional) #}
 <div class="mb-6 flex flex-wrap items-center gap-x-4 gap-y-3">
-    <a href="{{ url }}" class="uv-btn uv-btn-sm">
+    <a href="{{ url }}" class="uv-btn uv-btn-sm" data-volver>
         <svg class="h-4 w-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l14 0 M5 12l6 6 M5 12l6 -6"/></svg>
         {{ texto }}
     </a>

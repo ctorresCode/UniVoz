@@ -12,7 +12,7 @@
                     <span class="truncate text-sm font-extrabold">Anónimo</span>
                     {% else %}
                     <span class="uv-avatar h-7 w-7 flex-shrink-0 text-xs">
-                        {% if h.autor.avatar %}<img decoding="async" src="{{ h.autor.avatar.url }}" alt="">{% else %}{{ h.autor.username|inicial }}{% endif %}
+                        {% if h.autor.avatar %}<img src="{{ h.autor.avatar.url }}" alt="">{% else %}{{ h.autor.username|inicial }}{% endif %}
                     </span>
                     <span class="truncate text-sm font-extrabold">{{ h.autor.username }}</span>
                     {% endif %}

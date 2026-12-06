@@ -131,7 +131,7 @@ window.getVivo = function () {
   const VISTAS = {
     foro_hilo: { tarjeta: 'hilo-card-', url: '/hilo/ID/tarjeta/', detalle: 'data-vivo-hilo', aviso: 'Esta publicación ya no está disponible.', volver: '/', texto: 'Volver al tablón' },
     foro_sugerencia: { tarjeta: 'sugerencia-', url: '/sugerencia/ID/tarjeta/', detalle: 'data-vivo-sugerencia', aviso: 'Esta idea ya no está disponible.', volver: '/sugerencias/', texto: 'Volver al buzón' },
-    foro_respuesta: { tarjeta: 'respuesta-', url: '', detalle: 'data-vivo-respuesta', aviso: 'Este comentario ya no está disponible.', volver: '/', texto: 'Volver al tablón' },
+    foro_respuesta: { tarjeta: 'respuesta-', url: '/respuesta/ID/tarjeta/', detalle: 'data-vivo-respuesta', aviso: 'Este comentario ya no está disponible.', volver: '/', texto: 'Volver al tablón' },
   };
   const pendientesCambio = {};
 
@@ -156,6 +156,25 @@ window.getVivo = function () {
     if (document.querySelector('[' + vista.detalle + '="' + fila.id + '"]')) avisarRetirado(vista);
   }
 
+  // Cambia la tarjeta vieja por la nueva sin parpadeo: sin la animación de entrada y reusando las fotos que
+  // ya estaban cargadas (misma dirección), para que Safari no las vuelva a pintar en blanco.
+  function cambiarSinParpadeo(vieja, nueva) {
+    nueva.classList.remove('uv-entrada');
+    const fotos = {};
+    vieja.querySelectorAll('img').forEach(function (img) { (fotos[img.src] = fotos[img.src] || []).push(img); });
+    nueva.querySelectorAll('img').forEach(function (img) {
+      const antes = (fotos[img.src] || []).shift();
+      if (!antes) return;
+      for (const a of img.attributes) if (antes.getAttribute(a.name) !== a.value) antes.setAttribute(a.name, a.value);
+      img.replaceWith(antes);
+    });
+    vieja.replaceWith(nueva);
+    if (window.htmx) htmx.process(nueva);
+  }
+
+  // Si alguien está escribiendo en esa tarjeta (editando su comentario), no se le pisa el texto
+  function seEstaEditando(elemento) { return !!(elemento && elemento.querySelector('form[data-editando]')); }
+
   async function refrescar(tabla, fila) {
     const vista = VISTAS[tabla];
     const tarjeta = document.getElementById(vista.tarjeta + fila.id);
@@ -168,7 +187,7 @@ window.getVivo = function () {
           const tmp = document.createElement('div');
           tmp.innerHTML = (await res.text()).trim();
           const nueva = tmp.firstElementChild;
-          if (nueva && tarjeta.isConnected) { tarjeta.replaceWith(nueva); if (window.htmx) htmx.process(nueva); }
+          if (nueva && tarjeta.isConnected && !seEstaEditando(tarjeta)) cambiarSinParpadeo(tarjeta, nueva);
         }
       }
       if (detalle) {
@@ -177,7 +196,7 @@ window.getVivo = function () {
         if (!res.ok) return;
         const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
         const nueva = doc.querySelector('[' + vista.detalle + '="' + fila.id + '"]');
-        if (nueva && detalle.isConnected) { detalle.replaceWith(nueva); if (window.htmx) htmx.process(nueva); }
+        if (nueva && detalle.isConnected && !seEstaEditando(detalle)) cambiarSinParpadeo(detalle, nueva);
       }
     } catch (e) { /* sin conexión: se verá al recargar */ }
   }
@@ -188,7 +207,6 @@ window.getVivo = function () {
       const fila = cambio.eventType === 'DELETE' ? cambio.old : cambio.new;
       if (!fila || fila.id == null) return;
       if (cambio.eventType === 'DELETE' || fila.activo === false) { quitar(tabla, fila); return; }
-      if (tabla === 'foro_respuesta') return;  // los comentarios no se editan
       const clave = tabla + fila.id;
       clearTimeout(pendientesCambio[clave]);  // varios cambios seguidos: se pide una sola vez
       pendientesCambio[clave] = setTimeout(function () { delete pendientesCambio[clave]; refrescar(tabla, fila); }, 300);

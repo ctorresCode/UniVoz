@@ -5,7 +5,7 @@
         {% for usuario in usuarios %}
             <a href="{% url 'perfil_usuario' usuario.username %}" class="uv-card-sm uv-card-hover flex items-center gap-3 p-3">
                 <span class="uv-avatar h-11 w-11 text-lg">
-                    {% if usuario.avatar %}<img decoding="async" src="{{ usuario.avatar.url }}" alt="">{% else %}{{ usuario.username|inicial }}{% endif %}
+                    {% if usuario.avatar %}<img src="{{ usuario.avatar.url }}" alt="">{% else %}{{ usuario.username|inicial }}{% endif %}
                 </span>
                 <span class="min-w-0 flex-1">
                     <span class="block truncate font-extrabold">{{ usuario.username }}</span>

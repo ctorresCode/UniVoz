@@ -273,6 +273,8 @@ html[data-tema="oscuro"] {
     color: #fff; font-family: var(--font-display); font-weight: 800; text-transform: uppercase;
   }
   .uv-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  /* Con foto, el fondo es neutro: el azul (de las iniciales) se veía un instante en Safari mientras pintaba la foto */
+  .uv-avatar:has(> img) { background: var(--color-papel-2); }
 
   /* ---------- Stickers de universidad ---------- */
   .uv-chip {

@@ -4,7 +4,7 @@
     <div data-persona="{{ persona.username|lower }}" class="flex items-center gap-3 px-4 py-3">
         <a href="{% url 'perfil_usuario' persona.username %}" class="flex min-w-0 flex-1 items-center gap-3">
             <span class="uv-avatar h-12 w-12 flex-shrink-0 text-lg">
-                {% if persona.avatar %}<img decoding="async" src="{{ persona.avatar.url }}" alt="">{% else %}{{ persona.username|inicial }}{% endif %}
+                {% if persona.avatar %}<img src="{{ persona.avatar.url }}" alt="">{% else %}{{ persona.username|inicial }}{% endif %}
             </span>
             <span class="min-w-0">
                 <span class="block truncate font-extrabold">{{ persona.username }}</span>

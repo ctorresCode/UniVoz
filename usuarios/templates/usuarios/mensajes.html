@@ -545,7 +545,7 @@
             var doc = new DOMParser().parseFromString(await htmlResponse.text(), 'text/html');
             var newContainer = doc.getElementById('chat-container');
             if (newContainer) {
-                document.getElementById('chat-container').innerHTML = newContainer.innerHTML;
+                pintarSinParpadeo(document.getElementById('chat-container'), newContainer.innerHTML);
                 scrollToBottom();
             }
         }
@@ -921,6 +921,22 @@
 {% endif %}
 
 <script>
+// Cambia el contenido de `contenedor` por `html` reutilizando las fotos que ya estaban pintadas (mismo src):
+// así los avatares y fotos no parpadean en Safari cada vez que se refresca la lista o la conversación.
+window.pintarSinParpadeo = function (contenedor, html) {
+    if (!contenedor || contenedor.innerHTML === html) return false;
+    const viejas = {};
+    contenedor.querySelectorAll('img').forEach(function (img) { (viejas[img.src] = viejas[img.src] || []).push(img); });
+    contenedor.innerHTML = html;
+    contenedor.querySelectorAll('img').forEach(function (nueva) {
+        const vieja = (viejas[nueva.src] || []).shift();
+        if (!vieja) return;
+        for (const a of nueva.attributes) if (vieja.getAttribute(a.name) !== a.value) vieja.setAttribute(a.name, a.value);
+        nueva.replaceWith(vieja);
+    });
+    return true;
+};
+
 // Chat "en vivo" sin exponer mensajes: base.html consulta /estado/ (con la sesión) en cuanto el
 // websocket privado avisa, y lanza 'univoz:estado'. Con un chat abierto se piden SOLO los mensajes
 // nuevos (/mensajes/<usuario>/nuevos/); la conversación entera solo si se editó o eliminó algo.
@@ -941,16 +957,13 @@ window.UNIVOZ_INTERVALO_ESTADO = 4000;
             if (newChat && currentChat && newChat.innerHTML !== currentChat.innerHTML) {
                 const estabaAbajo = currentChat.scrollHeight - currentChat.scrollTop - currentChat.clientHeight < 80;
                 if (window.cerrarSeleccionMensaje) window.cerrarSeleccionMensaje();
-                currentChat.innerHTML = newChat.innerHTML;
+                pintarSinParpadeo(currentChat, newChat.innerHTML);
                 if (estabaAbajo) currentChat.scrollTop = currentChat.scrollHeight;
             }
 
             const newSidebar = doc.getElementById('lista-amigos-sidebar');
             const currentSidebar = document.getElementById('lista-amigos-sidebar');
-            if (newSidebar && currentSidebar) {
-                currentSidebar.innerHTML = newSidebar.innerHTML;
-                filtrarChats();
-            }
+            if (newSidebar && currentSidebar && pintarSinParpadeo(currentSidebar, newSidebar.innerHTML)) filtrarChats();
         } catch (error) {
             console.error('Error en chat en vivo:', error);
         }
@@ -1048,7 +1061,7 @@ window.UNIVOZ_INTERVALO_ESTADO = 4000;
                 svg.setAttribute('aria-label', 'Leído');
             });
             const lista = document.getElementById('lista-amigos-sidebar');
-            if (lista && d.amigos && lista.innerHTML !== d.amigos) { lista.innerHTML = d.amigos; filtrarChats(); }
+            if (lista && d.amigos && pintarSinParpadeo(lista, d.amigos)) filtrarChats();
             pintarPresencia(d.presencia);
         } catch (error) {
             console.error('Error en chat en vivo:', error);

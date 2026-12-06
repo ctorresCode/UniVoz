@@ -30,7 +30,7 @@
         <a href="{% url 'chat_usuario' amigo.username %}" class="flex min-w-0 flex-1 items-center gap-3 p-2.5">
             <span class="relative flex-shrink-0">
                 <span class="uv-avatar h-12 w-12 text-lg">
-                    {% if amigo.avatar %}<img decoding="async" src="{{ amigo.avatar.url }}" alt="">{% else %}{{ amigo.username|inicial }}{% endif %}
+                    {% if amigo.avatar %}<img src="{{ amigo.avatar.url }}" alt="">{% else %}{{ amigo.username|inicial }}{% endif %}
                 </span>
                 <span class="uv-en-linea{% if not amigo.en_linea %} hidden{% endif %}" data-en-linea="{{ amigo.username }}" title="En línea"><span class="sr-only">En línea</span></span>
                 {% if amigo.mensajes_sin_leer > 0 %}

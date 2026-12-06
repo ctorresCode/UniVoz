@@ -240,3 +240,17 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }).observe(document.body, { childList: true, subtree: true });
 });
+
+// “← Volver” (foro/partials/volver.html): si la página anterior es justo esa, se vuelve con “atrás” en vez de
+// abrirla de nuevo. Así el navegador puede enseñarla tal cual la dejaste, al instante y sin recargar nada
+// (bfcache): las fotos ya pintadas, el scroll donde estaba. Si se llegó por otro camino, el enlace normal.
+document.addEventListener('click', function (e) {
+  const a = e.target.closest && e.target.closest('a[data-volver]');
+  if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  let antes;
+  try { antes = new URL(document.referrer); } catch (_) { return; }
+  const destino = new URL(a.href, location.href);
+  if (antes.origin !== location.origin || antes.pathname !== destino.pathname || history.length < 2) return;
+  e.preventDefault();
+  history.back();
+});

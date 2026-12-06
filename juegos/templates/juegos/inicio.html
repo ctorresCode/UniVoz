@@ -9,9 +9,10 @@
     <h1 class="uv-titulo text-4xl">Juegos</h1>
     <p class="mt-1 font-semibold text-tinta-suave">Reta a tus amigos (los que se siguen contigo).</p>
 
-    {# ---- Retos que te esperan ---- #}
+    {# ---- Retos que te esperan (se pone al día solo: ver el script de abajo) ---- #}
+    <div id="jg-retos">
     {% for r in retos %}
-        <div class="uv-card jg-entra mt-5 bg-sol-claro p-4 sm:p-5">
+        <div data-reto="{{ r.pk }}" class="uv-card jg-entra mt-5 bg-sol-claro p-4 sm:p-5">
             <div class="flex items-center gap-3.5">
                 <a href="{% url 'perfil_usuario' r.retador.username %}" class="uv-avatar h-14 w-14 flex-shrink-0 text-xl transition-transform hover:-rotate-3" aria-label="Carnet de {{ r.retador.username }}">{% if r.retador.avatar %}<img src="{{ r.retador.avatar.url }}" alt="">{% else %}{{ r.retador.username|inicial }}{% endif %}</a>
                 <div class="min-w-0 flex-1">
@@ -25,6 +26,7 @@
             </div>
         </div>
     {% endfor %}
+    </div>
 
     {# ---- Los juegos ---- #}
     <div class="mt-6 grid gap-3 sm:grid-cols-2 md:grid-cols-4">
@@ -71,6 +73,7 @@
     </div>
 
     {# ---- Tus partidas ---- #}
+    <div id="jg-partidas">
     {% if en_curso %}
         <h2 class="jg-seccion">Tus partidas</h2>
         {% for p in en_curso %}
@@ -85,6 +88,7 @@
             </a>
         {% endfor %}
     {% endif %}
+    </div>
 
     {# ---- Retar a un amigo ---- #}
     <h2 id="amigos" class="jg-seccion scroll-mt-24">Retar a un amigo</h2>
@@ -92,11 +96,12 @@
         <div class="uv-card mb-2.5 flex items-center gap-3 p-3">
             <a href="{% url 'perfil_usuario' a.username %}" class="relative flex-shrink-0 transition-transform hover:-rotate-3" aria-label="Carnet de {{ a.username }}">
                 <span class="uv-avatar h-11 w-11">{% if a.avatar %}<img src="{{ a.avatar.url }}" alt="">{% else %}{{ a.username|inicial }}{% endif %}</span>
-                {% if a.en_linea %}<span class="jg-en-linea" aria-hidden="true"></span>{% endif %}
+                <span class="jg-en-linea {% if not a.en_linea %}hidden{% endif %}" data-en-linea="{{ a.username }}" aria-hidden="true"></span>
             </a>
             <span class="min-w-0 flex-1">
                 <a href="{% url 'perfil_usuario' a.username %}" class="block truncate font-extrabold decoration-2 underline-offset-2 hover:underline">{{ a.username }}</a>
-                {% if a.en_linea %}<span class="block text-xs font-extrabold text-menta-oscuro">● En línea</span>{% elif a.universidad %}<span class="block truncate text-xs font-semibold text-tinta-suave">{{ a.universidad.nombre }}</span>{% endif %}
+                <span class="{% if a.en_linea %}block{% else %}hidden{% endif %} text-xs font-extrabold text-menta-oscuro" data-texto-en-linea="{{ a.username }}">● En línea</span>
+                {% if a.universidad %}<span class="{% if a.en_linea %}hidden{% else %}block{% endif %} truncate text-xs font-semibold text-tinta-suave" data-texto-uni="{{ a.username }}">{{ a.universidad.nombre }}</span>{% endif %}
             </span>
             <form method="post" action="{% url 'juegos_retar' a.username %}">
                 {% csrf_token %}
@@ -113,10 +118,82 @@
 
     {# ---- Tus números ---- #}
     <h2 class="jg-seccion">Tus números</h2>
-    <div class="grid grid-cols-3 gap-2.5">
+    <div id="jg-numeros" class="grid grid-cols-3 gap-2.5">
         <div class="jg-numero bg-menta-claro"><b>{{ numeros.ganadas }}</b><span>Ganadas</span></div>
         <div class="jg-numero bg-coral-claro"><b>{{ numeros.perdidas }}</b><span>Perdidas</span></div>
         <div class="jg-numero bg-azul-claro"><b>{{ numeros.empates }}</b><span>Empates</span></div>
     </div>
 </div>
+
+<script>
+// En vivo, sin recargar:
+//  * Retos, «Tus partidas» y tus números: cada cambio en una partida tuya llega por el websocket privado
+//    ('univoz:juego', ver juegos/servicio._avisar) y se vuelve a pedir esta página para cambiar solo esas partes.
+//  * «En línea» de tus amigos: igual que en Mensajes (cada 15 s, al volver a la ventana y al instante
+//    cuando alguien se conecta, 'univoz:presencia').
+(function () {
+    const PARTES = ['jg-retos', 'jg-partidas', 'jg-numeros'];
+    let pendiente = null, enCurso = false, otraVez = false;
+
+    // Cambia el contenido sin parpadeo: reusa las fotos ya cargadas y no repite la animación de los retos que ya estaban.
+    function cambiar(viejo, nuevo) {
+        if (viejo.innerHTML === nuevo.innerHTML) return;
+        const fotos = {};
+        viejo.querySelectorAll('img').forEach(function (img) { (fotos[img.src] = fotos[img.src] || []).push(img); });
+        const yaEstaban = new Set([...viejo.querySelectorAll('[data-reto]')].map(function (r) { return r.dataset.reto; }));
+        nuevo.querySelectorAll('[data-reto]').forEach(function (r) { if (yaEstaban.has(r.dataset.reto)) r.classList.remove('jg-entra'); });
+        nuevo.querySelectorAll('img').forEach(function (img) {
+            const antes = (fotos[img.src] || []).shift();
+            if (!antes) return;
+            for (const a of img.attributes) if (antes.getAttribute(a.name) !== a.value) antes.setAttribute(a.name, a.value);
+            img.replaceWith(antes);
+        });
+        viejo.replaceChildren(...nuevo.childNodes);
+    }
+
+    async function ponerAlDia() {
+        if (enCurso) { otraVez = true; return; }
+        enCurso = true;
+        try {
+            const res = await fetch(location.pathname, { cache: 'no-store' });
+            if (!res.ok) return;
+            const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+            PARTES.forEach(function (id) {
+                const viejo = document.getElementById(id), nuevo = doc.getElementById(id);
+                if (viejo && nuevo) cambiar(viejo, nuevo);
+            });
+        } catch (_) { /* sin conexión: al volver a la ventana se intenta otra vez */ }
+        finally {
+            enCurso = false;
+            if (otraVez) { otraVez = false; ponerAlDia(); }
+        }
+    }
+    function pronto() { clearTimeout(pendiente); pendiente = setTimeout(ponerAlDia, 300); }  // varios avisos seguidos: una sola vez
+
+    document.addEventListener('univoz:juego', pronto);
+
+    function pintarAmigo(nombre, enLinea) {
+        document.querySelectorAll('[data-en-linea="' + CSS.escape(nombre) + '"]').forEach(function (p) { p.classList.toggle('hidden', !enLinea); });
+        document.querySelectorAll('[data-texto-en-linea="' + CSS.escape(nombre) + '"]').forEach(function (t) { t.classList.toggle('hidden', !enLinea); t.classList.toggle('block', enLinea); });
+        document.querySelectorAll('[data-texto-uni="' + CSS.escape(nombre) + '"]').forEach(function (t) { t.classList.toggle('hidden', enLinea); t.classList.toggle('block', !enLinea); });
+    }
+    async function presencias() {
+        if (document.hidden) return;
+        try {
+            const res = await fetch('{% url "presencia_amigos" %}', { cache: 'no-store' });
+            if (!res.ok) return;
+            const amigos = (await res.json()).amigos || {};
+            document.querySelectorAll('[data-en-linea]').forEach(function (p) {
+                const a = amigos[p.dataset.enLinea];
+                pintarAmigo(p.dataset.enLinea, !!(a && a.en_linea));
+            });
+        } catch (_) {}
+    }
+    setInterval(presencias, 15000);
+    document.addEventListener('univoz:presencia', function (e) { if (e.detail && e.detail.de) pintarAmigo(e.detail.de, true); });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) { presencias(); ponerAlDia(); } });
+    // Al volver con «atrás» (la página sale de la memoria del navegador tal como estaba): al día enseguida
+    window.addEventListener('pageshow', function (e) { if (e.persisted) { presencias(); ponerAlDia(); } });
+})();
+</script>
 {% endblock %}
