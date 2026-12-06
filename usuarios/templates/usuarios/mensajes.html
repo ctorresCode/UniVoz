@@ -40,7 +40,7 @@
     </section>
 
     {# ---------- Conversación ---------- #}
-    <section class="uv-card relative flex min-h-0 flex-col overflow-hidden {% if chat_activo or grupo_activo %}h-[calc(var(--alto-app,100dvh)-110px-env(safe-area-inset-bottom))] md:h-auto{% else %}hidden md:flex{% endif %}">
+    <section id="chat-seccion" class="uv-card relative flex min-h-0 flex-col overflow-hidden {% if chat_activo or grupo_activo %}h-[calc(var(--alto-app,100dvh)-110px-env(safe-area-inset-bottom))] md:h-auto{% else %}hidden md:flex{% endif %}">
         {% if chat_activo or grupo_activo %}
             {# Barra que aparece al mantener presionado (o clic derecho en) un mensaje #}
             <div id="barra-mensaje" role="toolbar" aria-label="Opciones del mensaje"
@@ -259,20 +259,34 @@
             <script>
             (function () {
                 var raiz = document.documentElement, c = document.getElementById('chat-container');
+                // ¿Se está viendo lo último? Se anota al desplazarse, ANTES de que el teclado achique el chat
+                // (medirlo después ya no sirve: con el chat más bajo, lo último queda escondido y parecía que no).
+                var abajo = true;
+                if (c) c.addEventListener('scroll', function () { abajo = c.scrollHeight - c.scrollTop - c.clientHeight < 120; }, { passive: true });
+                function bajar() { if (c && abajo) c.scrollTop = c.scrollHeight; }
                 function medir() {
                     var vv = window.visualViewport;  // (× scale: hacer zoom con los dedos no encoge el chat; el teclado sí)
                     var alto = Math.round(vv ? vv.height * vv.scale : window.innerHeight);
                     if (!alto) return;
                     var antes = raiz.style.getPropertyValue('--alto-app');
                     raiz.style.setProperty('--alto-app', alto + 'px');
-                    // si cambió y se estaba viendo lo último, seguir abajo
-                    if (antes !== alto + 'px' && c && c.scrollHeight - c.scrollTop - c.clientHeight < 120) c.scrollTop = c.scrollHeight;
+                    // En iPhone, al abrir el teclado Safari corre la página hacia arriba: el chat (fijo) sigue a lo que se ve.
+                    raiz.style.setProperty('--vv-arriba', Math.max(0, Math.round(vv ? vv.offsetTop : 0)) + 'px');
+                    // Teclado abierto: sin el margen de la barra de inicio del teléfono (quedaba un hueco encima del teclado)
+                    raiz.classList.toggle('uv-teclado', !!vv && window.innerHeight - vv.height * vv.scale > 150);
+                    if (antes !== alto + 'px') bajar();  // lo último sigue a la vista, como en WhatsApp
                 }
                 medir();
                 [150, 500, 1200].forEach(function (ms) { setTimeout(medir, ms); });
                 window.addEventListener('resize', medir);
                 window.addEventListener('pageshow', medir);
-                if (window.visualViewport) window.visualViewport.addEventListener('resize', medir);
+                if (window.visualViewport) {
+                    window.visualViewport.addEventListener('resize', medir);
+                    window.visualViewport.addEventListener('scroll', medir);
+                }
+                // Al tocar la caja de escribir: el teclado tarda en subir; se baja al final mientras aparece
+                var entrada = document.getElementById('chat-input');
+                if (entrada) entrada.addEventListener('focus', function () { [50, 300, 600].forEach(function (ms) { setTimeout(function () { medir(); bajar(); }, ms); }); });
                 document.addEventListener('visibilitychange', function () { if (!document.hidden) { medir(); setTimeout(medir, 300); } });
             })();
             </script>

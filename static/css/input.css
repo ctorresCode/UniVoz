@@ -358,6 +358,19 @@ html[data-tema="oscuro"] {
     /* El espacio de abajo es para el dock, que en el chat no está: sobraba y hacía desplazable la página */
     body.uv-chat-abierto #contenido-app { padding-bottom: calc(.75rem + env(safe-area-inset-bottom)); }
     body.uv-chat-abierto #pwa-banner { display: none !important; }
+    /* Como WhatsApp: el chat ocupa toda la pantalla (sin la barra de UniVoz ni la tarjeta alrededor) y se queda
+       pegado a lo que se ve, también con el teclado abierto: en iPhone Safari corre la página hacia arriba al
+       abrirlo y el chat se iba con ella (--vv-arriba y --alto-app los mide mensajes.html). */
+    body.uv-chat-abierto [data-barra-app] { display: none; }
+    body.uv-chat-abierto #chat-seccion {
+      /* !important: las clases de Tailwind de la sección (relative, uv-card, h-[...]) ganarían si no */
+      position: fixed !important; left: 0; right: 0; top: var(--vv-arriba, 0px); z-index: 45;
+      height: var(--alto-app, 100dvh) !important;
+      border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+    }
+    body.uv-chat-abierto #chat-cabecera { padding-top: calc(.75rem + env(safe-area-inset-top)); }
+    body.uv-chat-abierto #chat-form { padding-bottom: calc(.75rem + env(safe-area-inset-bottom)); }
+    html.uv-teclado body.uv-chat-abierto #chat-form { padding-bottom: .75rem; }
   }
 
   /* Mensajes en tablet/computadora: la página no se desplaza; solo la lista de chats y la
