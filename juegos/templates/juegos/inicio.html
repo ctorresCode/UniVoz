@@ -92,8 +92,9 @@
 
     {# ---- Retar a un amigo ---- #}
     <h2 id="amigos" class="jg-seccion scroll-mt-24">Retar a un amigo</h2>
+    <div id="jg-amigos">
     {% for a in amigos %}
-        <div class="uv-card mb-2.5 flex items-center gap-3 p-3">
+        <div data-amigo="{{ a.username }}" class="uv-card mb-2.5 flex items-center gap-3 p-3">
             <a href="{% url 'perfil_usuario' a.username %}" class="relative flex-shrink-0 transition-transform hover:-rotate-3" aria-label="Carnet de {{ a.username }}">
                 <span class="uv-avatar h-11 w-11">{% if a.avatar %}<img src="{{ a.avatar.url }}" alt="">{% else %}{{ a.username|inicial }}{% endif %}</span>
                 <span class="jg-en-linea {% if not a.en_linea %}hidden{% endif %}" data-en-linea="{{ a.username }}" aria-hidden="true"></span>
@@ -115,6 +116,7 @@
             <a href="{% url 'explorar' %}" class="uv-btn uv-btn-sm mt-3">Buscar gente</a>
         </div>
     {% endfor %}
+    </div>
 
     {# ---- Tus números ---- #}
     <h2 class="jg-seccion">Tus números</h2>
@@ -177,6 +179,27 @@
         document.querySelectorAll('[data-texto-en-linea="' + CSS.escape(nombre) + '"]').forEach(function (t) { t.classList.toggle('hidden', !enLinea); t.classList.toggle('block', enLinea); });
         document.querySelectorAll('[data-texto-uni="' + CSS.escape(nombre) + '"]').forEach(function (t) { t.classList.toggle('hidden', enLinea); t.classList.toggle('block', !enLinea); });
     }
+    // Los que están en línea van primero (y después por nombre), igual que al abrir la página. Al cambiar de
+    // sitio, cada tarjeta se desliza desde donde estaba en vez de saltar.
+    function ordenarAmigos() {
+        const lista = document.getElementById('jg-amigos');
+        if (!lista) return;
+        const tarjetas = [...lista.querySelectorAll(':scope > [data-amigo]')];
+        const enLinea = function (t) { const p = t.querySelector('[data-en-linea]'); return p && !p.classList.contains('hidden'); };
+        const nombre = function (t) { return t.dataset.amigo.toLowerCase(); };
+        const ordenadas = tarjetas.slice().sort(function (a, b) {
+            return (enLinea(b) - enLinea(a)) || (nombre(a) < nombre(b) ? -1 : nombre(a) > nombre(b) ? 1 : 0);
+        });
+        if (ordenadas.every(function (t, i) { return t === tarjetas[i]; })) return;
+        const antes = new Map(tarjetas.map(function (t) { return [t, t.getBoundingClientRect().top]; }));
+        ordenadas.forEach(function (t) { lista.appendChild(t); });
+        if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        ordenadas.forEach(function (t) {
+            const salto = antes.get(t) - t.getBoundingClientRect().top;
+            if (salto) t.animate([{ transform: 'translateY(' + salto + 'px)' }, { transform: 'none' }], { duration: 350, easing: 'ease-out' });
+        });
+    }
+
     async function presencias() {
         if (document.hidden) return;
         try {
@@ -187,10 +210,11 @@
                 const a = amigos[p.dataset.enLinea];
                 pintarAmigo(p.dataset.enLinea, !!(a && a.en_linea));
             });
+            ordenarAmigos();
         } catch (_) {}
     }
     setInterval(presencias, 15000);
-    document.addEventListener('univoz:presencia', function (e) { if (e.detail && e.detail.de) pintarAmigo(e.detail.de, true); });
+    document.addEventListener('univoz:presencia', function (e) { if (e.detail && e.detail.de) { pintarAmigo(e.detail.de, true); ordenarAmigos(); } });
     document.addEventListener('visibilitychange', function () { if (!document.hidden) { presencias(); ponerAlDia(); } });
     // Al volver con «atrás» (la página sale de la memoria del navegador tal como estaba): al día enseguida
     window.addEventListener('pageshow', function (e) { if (e.persisted) { presencias(); ponerAlDia(); } });
