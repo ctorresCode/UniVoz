@@ -215,7 +215,10 @@
             let cambios = {};
             try { cambios = JSON.parse(sessionStorage.getItem('univoz:tablon:cambios') || '{}'); sessionStorage.removeItem('univoz:tablon:cambios'); } catch (_) {}
             if (!datos || nav === 'reload' || Date.now() - datos.t > VIDA) return;
-            lista.innerHTML = datos.html;
+            // Las fotos ya están en la memoria del navegador: sin decoding="async" Safari las pinta junto con la
+            // tarjeta en vez de enseñar un instante el recuadro vacío (se veía al volver de un hilo en iPhone/iPad).
+            // Tampoco se repite la animación de entrada: al volver, las tarjetas ya estaban ahí.
+            lista.innerHTML = datos.html.replace(/ decoding="async"/g, '').replace(/\buv-entrada\b(?!-)/g, '');
             // Hilos que borraste o editaste mientras tanto (eliminar_hilo / editar_hilo): el borrado se quita
             // antes de pintar (y su vecino ocupa su sitio); el editado se pide de nuevo con su texto nuevo.
             Object.keys(cambios).forEach(function (id) {
@@ -231,13 +234,36 @@
                 }
                 fetch('/hilo/' + id.slice(10) + '/tarjeta/', { cache: 'no-store' }).then(function (res) {
                     if (res.status === 404) { tarjeta.remove(); return; }
-                    if (res.ok) return res.text().then(function (html) { tarjeta.outerHTML = html; if (window.htmx) htmx.process(document.getElementById(id) || lista); });
+                    if (res.ok) return res.text().then(function (html) {
+                        // La tarjeta nueva trae las mismas fotos: se cambia cuando ya están listas para pintarse,
+                        // así no parpadea el recuadro vacío (máx. 1,5 s de espera; los contadores no corren prisa).
+                        // Un <div> y no un <template>: dentro de un template las fotos no se cargan y decode() no acabaría.
+                        const molde = document.createElement('div');
+                        molde.innerHTML = html.trim();
+                        const nueva = molde.firstElementChild;
+                        if (!nueva) return;
+                        nueva.classList.remove('uv-entrada');
+                        const fotos = [...nueva.querySelectorAll('img')].map(function (img) {
+                            img.loading = 'eager'; img.removeAttribute('decoding');
+                            return img.decode ? img.decode().catch(function () {}) : Promise.resolve();
+                        });
+                        Promise.race([Promise.all(fotos), new Promise(function (ok) { setTimeout(ok, 1500); })]).then(function () {
+                            if (!tarjeta.isConnected) return;
+                            tarjeta.replaceWith(nueva);
+                            if (window.htmx) htmx.process(nueva);
+                        });
+                    });
                 }).catch(function () {});
             });
             const ancla = datos.ancla && document.getElementById(datos.ancla);
             if (!ancla) return;
             if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
             window.scrollTo(0, ancla.getBoundingClientRect().top + window.scrollY - datos.arriba);
+            // Las fotos que quedan a la vista (o casi) se piden ya, sin esperar el turno de loading="lazy".
+            lista.querySelectorAll('img[loading="lazy"]').forEach(function (img) {
+                const r = img.getBoundingClientRect();
+                if (r.bottom > -window.innerHeight && r.top < window.innerHeight * 2) img.loading = 'eager';
+            });
             // Lo publicado mientras tanto: a la pastilla “↑ N hilos nuevos” (ver hilosNuevos, más abajo).
             const ids = [...lista.querySelectorAll('[id^="hilo-card-"]')].map(function (c) { return Number(c.id.slice(10)); });
             const masNuevo = Math.max.apply(null, ids);
