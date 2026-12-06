@@ -10,16 +10,16 @@
         {# Navegación principal (escritorio) #}
         <nav class="mx-auto hidden items-center gap-1 rounded-full border-2 border-tinta bg-superficie p-1 shadow-[3px_3px_0_var(--color-sombra)] md:flex" aria-label="Principal">
             <a href="{% url 'inicio' %}" {% if ruta == 'inicio' or ruta == 'detalle_hilo' or ruta == 'detalle_respuesta' %}aria-current="page"{% endif %}
-               class="rounded-full px-4 py-2 text-sm font-extrabold text-tinta transition-colors hover:bg-papel aria-[current=page]:bg-tinta aria-[current=page]:text-papel">Tablón</a>
+               class="whitespace-nowrap rounded-full px-3 py-2 text-sm font-extrabold lg:px-4 text-tinta transition-colors hover:bg-papel aria-[current=page]:bg-tinta aria-[current=page]:text-papel">Tablón</a>
             <a href="{% url 'explorar' %}" {% if ruta == 'explorar' %}aria-current="page"{% endif %}
-               class="rounded-full px-4 py-2 text-sm font-extrabold text-tinta transition-colors hover:bg-papel aria-[current=page]:bg-tinta aria-[current=page]:text-papel">Explorar</a>
+               class="whitespace-nowrap rounded-full px-3 py-2 text-sm font-extrabold lg:px-4 text-tinta transition-colors hover:bg-papel aria-[current=page]:bg-tinta aria-[current=page]:text-papel">Explorar</a>
             <a href="{% url 'juegos' %}" {% if ruta == 'juegos' or ruta == 'juegos_partida' %}aria-current="page"{% endif %}
-               class="relative inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-extrabold text-tinta transition-colors hover:bg-papel aria-[current=page]:bg-tinta aria-[current=page]:text-papel">
+               class="relative inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-2 text-sm font-extrabold lg:px-4 text-tinta transition-colors hover:bg-papel aria-[current=page]:bg-tinta aria-[current=page]:text-papel">
                 {% icono 'control' 'h-[18px] w-[18px]' %} Juegos
                 <span id="badge-juegos-desktop" class="uv-punto absolute right-1 top-0.5 hidden" aria-label="Tienes retos o te toca jugar"></span>
             </a>
             <a href="{% url 'sugerencias' %}" {% if ruta == 'sugerencias' or ruta == 'detalle_sugerencia' or ruta == 'detalle_respuesta_sugerencia' %}aria-current="page"{% endif %}
-               class="rounded-full px-4 py-2 text-sm font-extrabold text-tinta transition-colors hover:bg-papel aria-[current=page]:bg-tinta aria-[current=page]:text-papel">Buzón de ideas</a>
+               class="whitespace-nowrap rounded-full px-3 py-2 text-sm font-extrabold lg:px-4 text-tinta transition-colors hover:bg-papel aria-[current=page]:bg-tinta aria-[current=page]:text-papel">Buzón<span class="hidden lg:inline"> de ideas</span></a>
         </nav>
 
         <div class="ml-auto flex items-center gap-2 md:ml-0">
@@ -38,11 +38,11 @@
             {# Menú del perfil #}
             <div class="relative">
                 <button type="button" onclick="toggleLogoutMenu(event)" aria-haspopup="menu" aria-label="Menú de tu cuenta"
-                        class="flex items-center gap-2 rounded-full border-2 border-tinta bg-superficie p-1 pr-1 shadow-[2px_2px_0_var(--color-sombra)] transition-transform hover:-translate-y-px md:pr-3">
+                        class="flex items-center gap-2 rounded-full border-2 border-tinta bg-superficie p-1 pr-1 shadow-[2px_2px_0_var(--color-sombra)] transition-transform hover:-translate-y-px lg:pr-3">
                     <span class="uv-avatar h-8 w-8 text-sm">
                         {% if request.user.avatar %}<img src="{{ request.user.avatar.url }}" alt="">{% else %}{{ request.user.username|inicial }}{% endif %}
                     </span>
-                    <span class="hidden max-w-[110px] truncate text-sm font-extrabold md:inline">{{ request.user.username }}</span>
+                    <span class="hidden max-w-[110px] truncate text-sm font-extrabold lg:inline">{{ request.user.username }}</span>
                 </button>
                 <div id="logout-menu" role="menu" class="uv-card absolute right-0 top-full z-50 mt-3 hidden w-60 p-2">
                     <div class="mb-1 border-b-2 border-dashed border-tinta/20 px-3 pb-2.5 pt-1.5">
