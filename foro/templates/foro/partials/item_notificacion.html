@@ -8,7 +8,7 @@
     {% with actor=notif.primer_actor %}
         <span class="relative flex-shrink-0">
             <span class="uv-avatar h-11 w-11 text-sm">
-                {% if actor.avatar %}<img src="{{ actor.avatar.url }}" alt="" loading="lazy">{% else %}{{ actor.username|default:"V"|inicial }}{% endif %}
+                {% if actor.avatar %}<img src="{{ actor.avatar.url }}" alt="">{% else %}{{ actor.username|default:"V"|inicial }}{% endif %}
             </span>
             <span class="absolute -bottom-1.5 -right-1.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-tinta text-[11px]
                 {% if notif.tipo == 'reto' %}bg-sol{% elif notif.tipo == 'mencion' %}bg-lila-claro{% elif notif.tipo == 'like_hilo' or notif.tipo == 'like_respuesta' %}bg-coral-claro{% elif notif.tipo == 'comentario' %}bg-azul-claro{% elif notif.tipo == 'seguidor' %}bg-menta-claro{% else %}bg-lila-claro{% endif %}" aria-hidden="true">

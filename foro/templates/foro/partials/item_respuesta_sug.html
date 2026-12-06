@@ -3,7 +3,7 @@
     <div class="flex gap-3">
         {% if resp.autor %}
             <a href="{% url 'perfil_usuario' resp.autor.username %}" class="uv-avatar mt-1 h-9 w-9 flex-shrink-0 text-xs" title="Ver el carnet de {{ resp.autor.username }}">
-                {% if resp.autor.avatar %}<img src="{{ resp.autor.avatar.url }}" alt="" loading="lazy">{% else %}{{ resp.autor.username|inicial }}{% endif %}
+                {% if resp.autor.avatar %}<img src="{{ resp.autor.avatar.url }}" alt="">{% else %}{{ resp.autor.username|inicial }}{% endif %}
             </a>
         {% else %}
             <span class="uv-avatar mt-1 h-9 w-9 text-xs">?</span>

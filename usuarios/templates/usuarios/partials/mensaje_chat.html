@@ -25,7 +25,7 @@ que solo envía los mensajes nuevos.
 {% if en_grupo and msj.mostrar_autor and msj.remitente_id != request.user.id %}
     {# En un grupo: quién habla (solo cuando cambia de persona) #}
     <div class="uv-sobre-fondo -mb-2 ml-1 flex w-fit items-center gap-1.5 rounded-full pr-2">
-        <span class="uv-avatar h-5 w-5 text-[9px]">{% if msj.remitente.avatar %}<img src="{{ msj.remitente.avatar.url }}" alt="" loading="lazy">{% else %}{{ msj.remitente.username|inicial }}{% endif %}</span>
+        <span class="uv-avatar h-5 w-5 text-[9px]">{% if msj.remitente.avatar %}<img src="{{ msj.remitente.avatar.url }}" alt="">{% else %}{{ msj.remitente.username|inicial }}{% endif %}</span>
         <span class="text-xs font-extrabold {{ msj.remitente_id|color_persona }}">{{ msj.remitente.username }}</span>
     </div>
 {% endif %}

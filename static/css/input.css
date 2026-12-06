@@ -786,3 +786,14 @@ html:has(body.uv-pag-foto) { background-color: var(--color-papel); }
 .uv-ep-modo { display: grid; grid-template-columns: 1fr 1fr; gap: .25rem; padding: .25rem; border: 2px solid var(--color-tinta); border-radius: 999px; }
 .uv-ep-modo button { display: flex; align-items: center; justify-content: center; gap: .4rem; padding: .45rem; border-radius: 999px; font-size: .85rem; font-weight: 800; cursor: pointer; }
 .uv-ep-modo button[aria-pressed="true"] { background: var(--color-tinta); color: var(--color-papel); }
+
+/* Fotos de hilos mientras cargan (foro/partials/mosaico_imagenes.html): un recuadro con brillo suave en vez de una
+   franja finita que luego salta. La clase se quita en el onload de la imagen. */
+.uv-foto-cargando {
+  background-image: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--color-superficie) 55%, transparent) 50%, transparent 70%);
+  background-size: 220% 100%;
+  animation: uv-foto-brillo 1.3s linear infinite;
+}
+.uv-foto-cargando.uv-foto-unica { min-height: 13rem; }
+@keyframes uv-foto-brillo { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+@media (prefers-reduced-motion: reduce) { .uv-foto-cargando { animation: none; } }

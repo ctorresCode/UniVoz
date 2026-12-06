@@ -36,7 +36,7 @@
 
         {% include 'foro/partials/encuesta.html' %}
         {% if hilo.imagen or hilo.imagen2 or hilo.imagen3 or hilo.imagen4 %}
-            {% include 'foro/partials/mosaico_imagenes.html' with obj=hilo alto="h-48 sm:h-64" alto_unica="max-h-[560px]" %}
+            {% include 'foro/partials/mosaico_imagenes.html' with obj=hilo alto="h-48 sm:h-64" alto_unica="max-h-[560px]" prioridad=True %}
         {% endif %}
 
         <p class="mt-5 text-sm font-bold text-tinta-suave">

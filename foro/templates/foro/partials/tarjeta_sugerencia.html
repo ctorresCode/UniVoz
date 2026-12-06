@@ -8,7 +8,7 @@
         {% if sugerencia.usuario %}
             <a href="{% url 'perfil_usuario' sugerencia.usuario.username %}" class="flex min-w-0 items-center gap-2 hover:text-tinta" title="Ver el carnet de {{ sugerencia.usuario.username }}">
                 <span class="uv-avatar h-6 w-6 text-[10px]">
-                    {% if sugerencia.usuario.avatar %}<img src="{{ sugerencia.usuario.avatar.url }}" alt="" loading="lazy">{% else %}{{ sugerencia.usuario.username|inicial }}{% endif %}
+                    {% if sugerencia.usuario.avatar %}<img src="{{ sugerencia.usuario.avatar.url }}" alt="">{% else %}{{ sugerencia.usuario.username|inicial }}{% endif %}
                 </span>
                 <span class="truncate hover:underline">{{ sugerencia.usuario.username }}</span>
             </a>

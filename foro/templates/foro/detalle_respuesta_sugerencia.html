@@ -50,7 +50,7 @@
         {% for hija in respuestas %}
             <div class="flex gap-3">
                 <span class="uv-avatar mt-1 h-9 w-9 text-xs">
-                    {% if hija.autor.avatar %}<img src="{{ hija.autor.avatar.url }}" alt="" loading="lazy">{% else %}{{ hija.autor.username|default:"?"|inicial }}{% endif %}
+                    {% if hija.autor.avatar %}<img src="{{ hija.autor.avatar.url }}" alt="">{% else %}{{ hija.autor.username|default:"?"|inicial }}{% endif %}
                 </span>
                 <div class="uv-card-sm min-w-0 flex-1 rounded-tl-md px-4 pb-2 pt-3">
                     <div class="flex items-baseline gap-2">

@@ -80,6 +80,15 @@ def validar_imagen(archivo, max_mb=5):
         return 'La imagen es demasiado grande en dimensiones.'
     return None
 
+def _tiene_transparencia(img):
+    """¿Algún píxel es (semi)transparente? Un PNG con canal alfa pero todo opaco cuenta como que no."""
+    if img.mode in ('RGBA', 'LA', 'PA'):
+        return img.getchannel('A').getextrema()[0] < 255
+    if img.mode == 'P' and 'transparency' in img.info:
+        return _tiene_transparencia(img.convert('RGBA'))
+    return False
+
+
 def limpiar_imagen(archivo, max_lado=MAX_LADO):
     """
     Re-codifica la imagen: quita EXIF (GPS, cámara, etc.), aplica la rotación real,
@@ -99,11 +108,18 @@ def limpiar_imagen(archivo, max_lado=MAX_LADO):
     for clave in ('exif', 'xmp', 'XML:com.adobe.xmp', 'comment'):
         img.info.pop(clave, None)
 
+    # Una captura de pantalla en PNG pesa de 3 a 10 veces más que en JPG y tarda en cargar con datos móviles.
+    # Si no usa transparencia se guarda como JPG; con transparencia (stickers) sigue en PNG.
+    if formato == 'PNG' and not _tiene_transparencia(img):
+        formato = 'JPEG'
+
     opciones = {}
     if formato == 'JPEG':
         if img.mode not in ('RGB', 'L'):
             img = img.convert('RGB')
-        opciones = {'quality': 88, 'optimize': True, 'exif': b''}
+        # 85 se ve igual que 88 en el celular y pesa ~25 % menos; progresiva: se dibuja completa y borrosa
+        # primero en vez de ir apareciendo de arriba abajo con internet lento.
+        opciones = {'quality': 85, 'optimize': True, 'progressive': True, 'exif': b''}
     elif formato == 'WEBP':
         opciones = {'quality': 88, 'exif': b''}
     elif formato == 'PNG':

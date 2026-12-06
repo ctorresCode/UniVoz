@@ -64,7 +64,7 @@ class CrearHiloTest(BaseForoTest):
         self.publicar(titulo='T', contenido='Hola', imagen=[imagen_png(), imagen_png()])
         hilo = Hilo.objects.get()
         self.assertEqual(hilo.universidad, self.uni)
-        self.assertRegex(hilo.imagen.name, r'[0-9a-f]{32}\.png$')
+        self.assertRegex(hilo.imagen.name, r'[0-9a-f]{32}\.jpg$')  # PNG sin transparencia: se guarda en JPG (pesa menos)
         self.assertTrue(hilo.imagen2)
 
     def test_rechaza_contenido_invalido(self):
