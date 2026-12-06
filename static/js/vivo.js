@@ -107,6 +107,14 @@ window.getVivo = function () {
       conectar();  // el celular pudo cerrar la conexión mientras estaba en segundo plano
     });
     document.addEventListener('freeze', cerrarAhora);
+    // Safari guarda la página al irte y la devuelve con «atrás» sin websocket (ver estado.js): al volver, reconectar
+    // y pedir lo que pasó mientras tanto.
+    window.addEventListener('pagehide', function (e) { if (e.persisted) cerrarAhora(); });
+    window.addEventListener('pageshow', function (e) {
+      if (!e.persisted) return;
+      if (socket && socket.readyState !== WebSocket.OPEN) { socket.onclose = null; socket = null; socketAbierto = false; }
+      consultar(); conectar();
+    });
     document.addEventListener('resume', function () { if (!document.hidden) { consultar(); conectar(); } });
   }
 

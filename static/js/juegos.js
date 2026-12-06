@@ -314,6 +314,7 @@
     else if (E.revancha && d.id === E.revancha.id) consultar();
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) consultar(); });
+  window.addEventListener('pageshow', (e) => { if (e.persisted) consultar(); });  // Safari: volver con «atrás»
   // Sin websocket (redes que lo bloquean, o el servidor de desarrollo): se consulta cada 2,5 s mientras la
   // partida esté a la vista, también después de terminar (stickers y revancha siguen llegando). Con websocket,
   // solo de vez en cuando por si se perdió un aviso. Se deja de consultar tras 15 min sin cambios.

@@ -1103,11 +1103,12 @@ window.UNIVOZ_INTERVALO_ESTADO = 4000;
         } catch (_) {}
     }
     setInterval(actualizarPresencias, 15000);
-    document.addEventListener('visibilitychange', function () {
-        if (document.hidden) return;
+    function alVolver() {
         actualizarPresencias();   // al volver a la ventana, al día al momento
         if (chatUsuario || grupoId) traerNuevos();
-    });
+    }
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) alVolver(); });
+    window.addEventListener('pageshow', function (e) { if (e.persisted) alVolver(); });  // Safari: volver con «atrás»
     // Alguien se acaba de conectar: el servidor lo avisa por el websocket privado.
     document.addEventListener('univoz:presencia', function (e) {
         pintarAmigo(e.detail.de, { en_linea: true, texto: 'En línea' });

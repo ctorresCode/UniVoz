@@ -133,6 +133,15 @@
     if (window.matchMedia && matchMedia('(pointer: coarse)').matches) cerrarAhora();
   }
   document.addEventListener('freeze', cerrarAhora);
+  // Safari (iPhone/iPad) guarda la página en memoria al irte a otra y te la devuelve tal cual con «atrás», pero
+  // con el websocket cortado. Chrome no guarda las páginas con websocket, por eso solo pasaba en iPhone. Se
+  // cierra limpio al irse y, al volver, se reconecta y se pone al día enseguida (no al minuto).
+  window.addEventListener('pagehide', function (e) { if (e.persisted) cerrarAhora(); });
+  window.addEventListener('pageshow', function (e) {
+    if (!e.persisted) return;
+    if (socket && socket.readyState !== WebSocket.OPEN) { socket.onclose = null; socket = null; socketAbierto = false; }
+    consultar(); conectar(); enviar({ t: 'latido' });
+  });
   document.addEventListener('resume', function () {
     const movil = window.matchMedia && matchMedia('(pointer: coarse)').matches;
     if (!document.hidden) { consultar(); conectar(); } else if (!movil) conectar();  // pestaña de fondo en la PC: que suene si te llaman
