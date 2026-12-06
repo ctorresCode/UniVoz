@@ -332,7 +332,8 @@ class PaginasTest(BaseJuegos):
         self.assertContains(r, 'badge-juegos-desktop')
         self.assertContains(r, 'badge-juegos-mobile')
         self.assertContains(r, 'aria-label="Buzón de ideas"')  # en la barra de abajo
-        self.assertContains(r, '>Buzón de ideas</a>')           # y en el menú de arriba, al lado de Juegos
+        # y en el menú de arriba, al lado de Juegos (en tablet dice solo “Buzón” para caber en una línea)
+        self.assertContains(r, '>Buzón<span class="hidden lg:inline"> de ideas</span></a>')
 
     def test_sin_sesion_no_entra(self):
         r = self.client.get(reverse('juegos'))
