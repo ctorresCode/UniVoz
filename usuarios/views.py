@@ -1,4 +1,6 @@
+import json
 import logging
+import re
 from datetime import timedelta
 
 from django.contrib import messages
@@ -8,6 +10,7 @@ from django.contrib.auth.views import LoginView
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.password_validation import validate_password
+from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Count, Exists, F, IntegerField, OuterRef, Q, Subquery, Value
@@ -874,6 +877,36 @@ class ChatView(LoginRequiredMixin, TemplateView):
 
 def enviar_mensaje(request, conversacion, destino, notificar):
     """
+    Como _guardar_mensaje, pero cada envío del navegador trae una marca única (`envio_id`, static: mensajes.html):
+    si la misma llega dos veces (doble toque, o la red que reintenta tras cortarse con la foto ya subida), el
+    mensaje se guarda una sola vez y la segunda recibe la misma respuesta. Si el envío falla, la marca se libera
+    para poder reintentar.
+    """
+    envio = (request.POST.get('envio_id') or '').strip()
+    if not re.fullmatch(r'[A-Za-z0-9-]{8,64}', envio):
+        return _guardar_mensaje(request, conversacion, destino, notificar)
+    clave = f'chat-envio:{request.user.pk}:{envio}'
+    if not cache.add(clave, 'en-curso', ENVIO_RECORDAR_SEGUNDOS):
+        anterior = cache.get(clave)
+        return JsonResponse({'status': 'success', 'id': anterior if isinstance(anterior, int) else None, 'repetido': True})
+    try:
+        respuesta = _guardar_mensaje(request, conversacion, destino, notificar)
+    except Exception:
+        cache.delete(clave)
+        raise
+    datos = json.loads(respuesta.content) if isinstance(respuesta, JsonResponse) else {}
+    if datos.get('status') == 'success':
+        cache.set(clave, datos.get('id') or 'hecho', ENVIO_RECORDAR_SEGUNDOS)
+    else:
+        cache.delete(clave)
+    return respuesta
+
+
+ENVIO_RECORDAR_SEGUNDOS = 15 * 60
+
+
+def _guardar_mensaje(request, conversacion, destino, notificar):
+    """
     Guarda un mensaje (texto, hasta 4 fotos, sticker, nota de voz y/o respuesta a otro) en un chat de dos o en un
     grupo (usuarios/grupos.py). `conversacion`: los mensajes de esa conversación (para validar a cuál
     se responde); `destino`: {'destinatario': u} o {'grupo': g}; `notificar(texto)`: el aviso push.
@@ -901,12 +934,12 @@ def enviar_mensaje(request, conversacion, destino, notificar):
                 return JsonResponse({'error': 'Ese sticker ya no existe.'}, status=400)
         elif sticker_univoz not in CLAVES_UNIVOZ:
             return JsonResponse({'error': 'Ese sticker ya no existe.'}, status=400)
-        Mensaje.objects.create(
+        nuevo = Mensaje.objects.create(
             remitente=request.user, mensaje_respondido=mensaje_padre,
             sticker=sticker, sticker_univoz='' if sticker else sticker_univoz, **destino,
         )
         notificar('🖼️ Sticker')
-        return JsonResponse({'status': 'success'})
+        return JsonResponse({'status': 'success', 'id': nuevo.id})
 
     nota = request.FILES.get('audio')
     if nota:
@@ -927,7 +960,7 @@ def enviar_mensaje(request, conversacion, destino, notificar):
                 nuevo_mensaje.audio.delete(save=False)
             return JsonResponse({'error': 'No se pudo enviar la nota de voz. Intenta de nuevo.'}, status=500)
         notificar(f'🎤 Nota de voz ({nuevo_mensaje.duracion_audio})')
-        return JsonResponse({'status': 'success'})
+        return JsonResponse({'status': 'success', 'id': nuevo_mensaje.id})
 
     archivos_subidos = request.FILES.getlist('imagen')
     if len(archivos_subidos) > 4:
@@ -961,8 +994,8 @@ def enviar_mensaje(request, conversacion, destino, notificar):
 
     notificar(contenido or '📷 Foto')
 
-    if request.headers.get('x-requested-with') == 'XMLHttpRequest' or request.headers.get('HX-Request'):
-        return JsonResponse({'status': 'success'})
+    if request.headers.get('x-requested-with') == 'XMLHttpRequest' or request.headers.get('HX-Request') or request.POST.get('envio_id'):
+        return JsonResponse({'status': 'success', 'id': nuevo_mensaje.id})
     return None
 
 

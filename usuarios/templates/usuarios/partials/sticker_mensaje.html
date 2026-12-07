@@ -15,13 +15,14 @@
         {% else %}
             <img loading="lazy" decoding="async" src="{% static 'stickers/'|add:msj.sticker_univoz|add:'.webp' %}" alt="Sticker: {{ msj.nombre_sticker }}" width="160" height="160" class="h-36 w-36 object-contain sm:h-40 sm:w-40">
         {% endif %}
-        <div class="mt-0.5 flex items-center gap-1.5 rounded-full border-2 border-tinta/10 bg-superficie px-2 py-0.5">
-            <button type="button" onclick="prepararRespuesta('{{ msj.id }}', '{{ msj.remitente.username|escapejs }}', 'Sticker')" class="-m-1.5 cursor-pointer rounded-md p-1.5 text-tinta-suave/70 hover:text-azul" title="Responder" aria-label="Responder">
+        {# Los tuyos, en azul como tus mensajes: así el visto se pone amarillo igual que en ellos #}
+        <div class="mt-0.5 flex items-center gap-1.5 rounded-full border-2 px-2 py-0.5 {% if msj.remitente_id == request.user.id %}border-tinta bg-azul{% else %}border-tinta/10 bg-superficie{% endif %}">
+            <button type="button" onclick="prepararRespuesta('{{ msj.id }}', '{{ msj.remitente.username|escapejs }}', 'Sticker')" class="-m-1.5 cursor-pointer rounded-md p-1.5 {% if msj.remitente_id == request.user.id %}text-white/70 hover:text-white{% else %}text-tinta-suave/70 hover:text-azul{% endif %}" title="Responder" aria-label="Responder">
                 <svg class="h-3.5 w-3.5" style="transform: scaleX(-1);" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14l-4 -4l4 -4 M5 10h11a4 4 0 1 1 0 8h-1"/></svg>
             </button>
-            <span class="text-[10px] font-bold text-tinta-suave">{{ msj.fecha_envio|time:"g:i A" }}</span>
+            <span class="text-[10px] font-bold {% if msj.remitente_id == request.user.id %}text-white/80{% else %}text-tinta-suave{% endif %}">{{ msj.fecha_envio|time:"g:i A" }}</span>
             {% if msj.remitente_id == request.user.id %}
-                <svg data-si="text-azul" data-no="text-tinta-suave/50" class="h-3.5 w-3.5  {% if msj.leido or msj.leido_por_todos %}text-azul{% else %}text-tinta-suave/50{% endif %}" aria-label="{% if msj.leido or msj.leido_por_todos %}Leído{% else %}Enviado{% endif %}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 12l5 5l10 -10 M2 12l5 5m5 -5l5 -5"/></svg>
+                <svg data-si="text-sol" data-no="text-white/60" class="h-3.5 w-3.5  {% if msj.leido or msj.leido_por_todos %}text-sol{% else %}text-white/60{% endif %}" aria-label="{% if msj.leido or msj.leido_por_todos %}Leído{% else %}Enviado{% endif %}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 12l5 5l10 -10 M2 12l5 5m5 -5l5 -5"/></svg>
             {% else %}
                 {% if msj.sticker %}
                     <button type="button" data-guardar-sticker="{% url 'guardar_sticker' msj.id %}" class="-m-1 cursor-pointer rounded-md p-1.5 text-tinta-suave/60 hover:text-menta" title="Guardar en Mis stickers" aria-label="Guardar en Mis stickers">
